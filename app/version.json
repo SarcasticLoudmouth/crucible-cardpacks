@@ -1,11 +1,11 @@
 {
- "version": 41,
- "build": "v41",
+ "version": 42,
+ "build": "v42",
  "date": "2026-12-14",
- "notes": "Draw bonus icons are now clearly visible (green card-with-plus), and bonus icons are a bit bigger.",
+ "notes": "Fixed: exploring Gormangeist mansion rooms and picking Heist locks now work. Adventure cards that check shared houses count extra house icons.",
  "file": "index.html",
- "size": 4304441,
- "sha256": "dac7f363bc3e2b764ae7171b347de469a70b9fffb0f9f61dfe64f5903d8f0201",
+ "size": 4304854,
+ "sha256": "e09d0a6d2551e377e6d78f39cdedd59cb246709eb415a67830695c4d611dd8d3",
  "minShell": 0,
  "android": {
   "shell": 2,

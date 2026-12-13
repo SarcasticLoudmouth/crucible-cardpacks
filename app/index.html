@@ -6344,12 +6344,12 @@ keyraken:{
   },
   async krArchive(g,n){ for(let i=0;i<n;i++){ const x=await drawAdv(g); if(x){ g.st.discard.pop(); g.st.arch.push(x); } } if(n) g.log(`The Keyraken archives ${n} adventure card${n>1?'s':''}.`,'boss'); },
   async mayLowerInstead(g){ if(g.st.tide!=='high') return false; const ok=g.p[0].isAI?true:await g.ui.option('The tide is high: lower it instead of resolving this card?',[{label:'Lower the tide instead',value:true},{label:'Resolve the card',value:false}]); if(ok){ await advSetTide(g,false); return true; } return false; },
-  shareHouse(g,c){ const L=g.p[0].line; return L.filter(x=>x!==c&&x.def.house===c.def.house); },
+  shareHouse(g,c){ const L=g.p[0].line; return L.filter(x=>x!==c&&KF.sharesHouse(x,c)); },
   buildDeck(g){ const C=this.cards, boss=g.p[1], st=()=>g.st, self=this, me=()=>g.p[0];
     return deckFrom(g,[
       [2,C.crushing],[2,C.grappling],[2,C.lashing],[2,C.shield],[2,C.slippery],[2,C.tenacious],
       [1,{name:'Beast of Dark Legend',num:'RotK 014',type:'action',text:'The Keyraken gains 1Æ for each of your unforged keys. If the tide is high, the Keyraken archives 1 adventure card.',run:async g=>{ await g.gain(boss,Math.max(0,3-me().keys)); if(st().tide==='high') await self.krArchive(g,1); }}],
-      [2,{name:'Behold Its Grandeur',num:'RotK 015-016',type:'action',text:'The Keyraken gains 1Æ for each creature you control that shares a house with one of its neighbors (max 4).',run:async g=>{ const L=me().line; const n=Math.min(4,L.filter(c=>g.neighbors(c).some(x=>x.def.house===c.def.house)).length); await g.gain(boss,n); }}],
+      [2,{name:'Behold Its Grandeur',num:'RotK 015-016',type:'action',text:'The Keyraken gains 1Æ for each creature you control that shares a house with one of its neighbors (max 4).',run:async g=>{ const L=me().line; const n=Math.min(4,L.filter(c=>g.neighbors(c).some(x=>KF.sharesHouse(x,c))).length); await g.gain(boss,n); }}],
       [1,{name:'Crimson Churning',num:'RotK 017',type:'action',bonus:1,text:'Æ bonus. Deal 1 damage to each of your creatures. If the tide is high, the Keyraken archives 1 adventure card.',run:async g=>{ for(const c of me().line.slice()) await g.damage(c,1); if(st().tide==='high') await self.krArchive(g,1); }}],
       [2,{name:'Defend the Keyraken!',num:'RotK 018-019',type:'action',bonus:1,text:'Æ bonus. Ward the Keyraken and each of its creatures.',run:async g=>{ for(const c of [st().core,...boss.line]) if(g.inPlay(c)){ c.ward=true; await g.fx({type:'ward',c}); } }}],
       [3,{name:'Devour Whole',num:'RotK 020-022',type:'action',text:'For the rest of the turn the Keyraken gains skirmish and "prey – the least powerful creature". It fights, then readies (it fights again when it is used).',run:async g=>{ st().devour=true; await self.krFight(g,'least',true); st().core.exhausted=false; }}],
@@ -6597,15 +6597,15 @@ abyssal:{
   actions(g,p){
     const s=g.st;
     const A=[{id:'map',label:'🗺 Map',enabled:true,hint:'View the depths. You move in your "forge a key" step at the start of your turn.'}];
-    if(s.vault){ const act=p.line.filter(c=>!c.exhausted&&!c.stun&&(c.def.house===p.house||g.kw(c,'versatile'))); A.push({id:'vbtide',label:'🔱 Vaultbinder: raise tide',enabled:s.tide==='low'&&act.length>0,hint:s.tide==='high'?'The tide is already high.':'Omni: exhaust a friendly creature of the active house to raise the tide.'}); }
+    if(s.vault){ const act=p.line.filter(c=>!c.exhausted&&!c.stun&&(isHouse(c.def,p.house)||g.kw(c,'versatile'))); A.push({id:'vbtide',label:'🔱 Vaultbinder: raise tide',enabled:s.tide==='low'&&act.length>0,hint:s.tide==='high'?'The tide is already high.':'Omni: exhaust a friendly creature of the active house to raise the tide.'}); }
     return A;
   },
   async doAction(g,p,id,arg){
     const s=g.st;
     if(id==='map'){ if(!p.isAI) await g.ui.advPanel(this.panel(g,false)); return; }
-    if(id==='vbtide'&&s.vault&&s.tide==='low'){ const R=p.line.filter(c=>!c.exhausted&&!c.stun&&(c.def.house===p.house||g.kw(c,'versatile'))); const c=await g.chooseOne(p,R,'Vaultbinder: exhaust a friendly creature of the active house','searcher',{p}); if(!c) return; c.exhausted=true; await advSetTide(g,true,'the Vaultbinder hums'); }
+    if(id==='vbtide'&&s.vault&&s.tide==='low'){ const R=p.line.filter(c=>!c.exhausted&&!c.stun&&(isHouse(c.def,p.house)||g.kw(c,'versatile'))); const c=await g.chooseOne(p,R,'Vaultbinder: exhaust a friendly creature of the active house','searcher',{p}); if(!c) return; c.exhausted=true; await advSetTide(g,true,'the Vaultbinder hums'); }
   },
-  async aiActions(g,p,when){ const s=g.st; if(when==='end'&&s.vault&&s.tide==='low'&&this.loc(g).gate){ const R=p.line.filter(c=>!c.exhausted&&!c.stun&&(c.def.house===p.house||g.kw(c,'versatile'))); if(R.length) await this.doAction(g,p,'vbtide'); else await g.raiseTideOmni(p); } },
+  async aiActions(g,p,when){ const s=g.st; if(when==='end'&&s.vault&&s.tide==='low'&&this.loc(g).gate){ const R=p.line.filter(c=>!c.exhausted&&!c.stun&&(isHouse(c.def,p.house)||g.kw(c,'versatile'))); if(R.length) await this.doAction(g,p,'vbtide'); else await g.raiseTideOmni(p); } },
   panelLabel:'🗺 Map',
   panel(g,interactive,start){
     const s=g.st, p=g.p[0]; const mv=interactive?this.moves(g,p):[]; const here=this.loc(g);
@@ -7636,7 +7636,7 @@ const GameUI={
   },
   async advAct(id,arg){ this.undoPt=null;
     if(this.busy||!this.mainRes) return; const g=this.g;
-    const a=(g.adv.actions(g,g.p[0])||[]).find(x=>x.id===id); if(a&&!a.enabled){ App.toast(a.hint||'Not available right now.'); return; }
+    const a=(g.adv.actions(g,g.p[0])||[]).find(x=>x.id===id&&(arg==null||x.arg==null||String(x.arg)===String(arg))); if(a&&!a.enabled){ App.toast(a.hint||'Not available right now.'); return; }
     this.closeSheet(); this.busy=true; this.render();
     this.record({t:'adv',id,arg:arg==null?null:arg});
     try{ await g.adv.doAction(g,g.p[0],id,arg); await g.checkDeaths(); g.checkWin(); }catch(e){ console.error(e); App.toast('Error: '+e.message,true); }
@@ -7876,7 +7876,7 @@ const GameUI={
     }
     else if(cs){ mid=`<div class="prompt">${esc(cs.prompt)}${cs.max>1?(cs.min>=cs.max?` (choose ${cs.max} — ${cs.picked.length}/${cs.max})`:` (up to ${cs.max})`):''}</div><div class="mbtn">${(cs.min===0||cs.max>1)?`<button id="cDone" ${cs.picked.length<Math.min(cs.min,cs.cands.length)?'disabled':''}>${cs.picked.length?'Confirm':(cs.min>0?'Choose':'Skip')}</button>`:''}</div>`; }
     else if(g.over) mid=`<div class="prompt">${esc(g.over.reason||'')}</div>`;
-    else if(this.mainRes){ const n=legal.length; mid=`<div class="prompt">${this.busy?'Resolving…':(n?'Tap a glowing card to play or use it.':'Nothing left to do.')}${g.turn===1&&!g.adv?' <i>(First turn: play 1 card)</i>':''}</div><div class="mbtn">${g._rogue&&!this.busy&&typeof Rogue!=='undefined'?`<span class="advbtns">${Rogue.battleButtons(g)}</span> `:''}${g.adv&&g.adv.actions&&!this.busy?`<span class="advbtns">${g.adv.actions(g,me).map(a=>`<button class="sm advbtn" data-adv-act="${a.id}" title="${esc(a.hint||'')}" ${a.enabled?'':'disabled'}>${esc(a.label)}</button>`).join('')}</span> `:''}${g.tideInUse&&g.tide!==0&&!this.busy&&!(g.adv&&g.adv.customTide)?`<button id="tideB" class="ghost sm" title="Omni: Raise the tide. Gain 3 chains.">🌊 Raise tide</button> `:''}${this.undoPt&&!this.busy&&!this.replay?`<button id="undoB" class="ghost sm" title="Take back your last action (only offered when nothing random or hidden happened)">↶ Undo</button> `:''}<button id="endT" class="${n?'ghost':''}" ${this.busy?'disabled':''}>End turn<span class="kbd">E</span></button></div>`; }
+    else if(this.mainRes){ const n=legal.length; mid=`<div class="prompt">${this.busy?'Resolving…':(n?'Tap a glowing card to play or use it.':'Nothing left to do.')}${g.turn===1&&!g.adv?' <i>(First turn: play 1 card)</i>':''}</div><div class="mbtn">${g._rogue&&!this.busy&&typeof Rogue!=='undefined'?`<span class="advbtns">${Rogue.battleButtons(g)}</span> `:''}${g.adv&&g.adv.actions&&!this.busy?`<span class="advbtns">${g.adv.actions(g,me).map(a=>`<button class="sm advbtn" data-adv-act="${a.id}"${a.arg!=null?` data-adv-arg="${esc(String(a.arg))}"`:''} title="${esc(a.hint||'')}" ${a.enabled?'':'disabled'}>${esc(a.label)}</button>`).join('')}</span> `:''}${g.tideInUse&&g.tide!==0&&!this.busy&&!(g.adv&&g.adv.customTide)?`<button id="tideB" class="ghost sm" title="Omni: Raise the tide. Gain 3 chains.">🌊 Raise tide</button> `:''}${this.undoPt&&!this.busy&&!this.replay?`<button id="undoB" class="ghost sm" title="Take back your last action (only offered when nothing random or hidden happened)">↶ Undo</button> `:''}<button id="endT" class="${n?'ghost':''}" ${this.busy?'disabled':''}>End turn<span class="kbd">E</span></button></div>`; }
     else mid=`<div class="prompt dim">${g.p[g.cur].name}'s turn…${g.cur!==0&&!this.replay&&!this.skipAI&&this.spd()!==0?' <button class="ghost sm" id="skipAI">⏭ Skip to my turn</button>':''}</div>`;
     $('#midBar').innerHTML=mid;
     { const k=$('#mulKeep'), m=$('#mulMull'); if(k) k.onclick=()=>this.pickMull(false); if(m) m.onclick=()=>this.pickMull(true); }
@@ -7888,7 +7888,7 @@ const GameUI={
     const et=$('#endT'); if(et) et.onclick=()=>this.endTurn();
     const ub=$('#undoB'); if(ub) ub.onclick=()=>App.undo();
     const sk=$('#skipAI'); if(sk) sk.onclick=()=>{ this.skipAI=true; this.render(); };
-    document.querySelectorAll('[data-adv-act]').forEach(b=>b.onclick=()=>this.advAct(b.dataset.advAct));
+    document.querySelectorAll('[data-adv-act]').forEach(b=>b.onclick=()=>this.advAct(b.dataset.advAct,b.dataset.advArg!=null?b.dataset.advArg:undefined));
     document.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>this.rogueAct(+b.dataset.rg));
     const apb=$('#advPanelB'); if(apb) apb.onclick=()=>{ if(g.adv.actions&&g.adv.actions(g,me).some(a=>a.id==='map')&&this.mainRes&&!this.busy) this.advAct('map'); else this.advPanel(g.adv.panel(g,false)); };
     const tb=$('#tideB'); if(tb) tb.onclick=async()=>{ if(this.busy) return; const ok=await App.modal('<p><b>Omni: Raise the tide.</b> Gain 3 chains.</p><p class="small muted">The tide becomes high for you and low for your opponent.</p>',[{label:'Raise the tide',value:true},{label:'Cancel',value:false,cls:'ghost'}]); if(!ok) return; this.busy=true; this.record({t:'tide'}); await g.raiseTideOmni(g.p[0]); this.busy=false; this.render(); };
@@ -8728,7 +8728,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v41';
+const BUILD_ID='v42';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -8836,6 +8836,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:42,items:['Fixed adventure buttons that act on a specific card: exploring Gormangeist mansion rooms and picking Heist locks now work (tapping them did nothing before).','Adventure cards that check shared houses now count cards with extra house icons.']},
   {v:41,items:['Draw bonus icons are now clearly visible: a green card-with-plus icon on your cards (they were hidden behind the power badge). Bonus icons are slightly bigger.']},
   {v:40,items:['Duel opponents now play real KeyForge cards with real card art: 40 new decks, 10 per difficulty, each built from a single set like a real deck.','Better card ratings for real cards.']},
   {v:39,date:'2026-12',items:[
