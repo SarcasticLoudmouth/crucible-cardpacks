@@ -245,14 +245,15 @@ body{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left)
 .card.hc .ar{right:28px}
 .bigcard.realcard{padding:0;width:min(300px,72vw);background:none;border:none;overflow:visible}.bigcard.realcard img{width:100%;display:block;border-radius:16px;box-shadow:0 0 0 2px #f2c14e88,0 20px 60px #000c}
 .sfull{display:block;width:min(260px,70%);margin:8px auto;border-radius:12px;box-shadow:0 8px 30px #000a}
-.pips2{display:inline-flex;gap:2px;vertical-align:middle}.pips2 i{font-style:normal;display:inline-grid;place-items:center;min-width:15px;height:15px;border-radius:50%;font-size:9px;font-weight:900;line-height:1}
+.pips2{display:inline-flex;gap:2px;vertical-align:middle}.pips2 i{font-style:normal;display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:50%;font-size:10px;font-weight:900;line-height:1}
 .pipwrap{position:relative}.sfullw{width:min(260px,70%);margin:8px auto}.sfullw .sfull{width:100%;margin:0}.pvfull{width:100%;display:block;border-radius:10px;margin:6px 0}
 .pipbare{height:44px}.pipbare .pipcol{flex-direction:row;top:6px;left:6px}
 .pipcol{position:absolute;left:3.6%;top:calc(16.5% + var(--po,0) * 8.6%);display:flex;flex-direction:column;gap:4px;z-index:3;pointer-events:none}
 .pipcol .po{width:clamp(22px,10.5%,36px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:clamp(11px,4.6vw,17px);line-height:1;border:2px solid #fff;box-shadow:0 0 0 1px #000,0 3px 8px #000c;color:#fff;background:#2b2f4a}
-.pipcol .pa{background:radial-gradient(circle,#fff3c4,#f2c14e);color:#5a3d00}.pipcol .pc{background:#3b6fd8}.pipcol .pd{background:#e0761f}.pipcol .pw{background:#2f9e5b}.pipcol .px{background:#d32626}.pipcol .pp,.pips2 .pp{background:#8a3fd1;color:#fff}
+.pipcol .pa{background:radial-gradient(circle,#fff3c4,#f2c14e);color:#5a3d00}.pipcol .pc{background:#3b6fd8}.pipcol .pd{background:#e0761f}.pipcol .pdr{background:#2f9e5b}.pipcol .px{background:#d32626}.pipcol .pp,.pips2 .pp{background:#8a3fd1;color:#fff}
 .pips2 .px{background:#d32626 !important;border-color:#ff9a9a !important}
-.pips2 .pa{background:radial-gradient(circle,#fff3c4,#f2c14e);color:#5a3d00}.pips2 .pc,.pips2 .pd,.pips2 .pw,.pips2 .px{background:#2b2f4a;border:1px solid #ffffff44}
+.pips2 .pa{background:radial-gradient(circle,#fff3c4,#f2c14e);color:#5a3d00}.pips2 .pc,.pips2 .pd,.pips2 .pdr,.pips2 .px{background:#2b2f4a;border:1px solid #ffffff44}.pips2 .pdr{background:#2f9e5b;border-color:#bff5d2}
+.dicon{width:1.05em;height:1.05em;display:inline-block;vertical-align:-.15em}.pips2 .pdr .dicon{width:15px;height:15px}.pipcol .pdr .dicon{width:72%;height:72%}
 /* adventure themes */
 #ambient{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 #game{position:relative;z-index:1}
@@ -7199,15 +7200,18 @@ const store={ get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.pars
 
 // ---- Card art: images the player loads themselves, kept in this browser (IndexedDB) ----
 // all bonus icons (printed Æmber + enhancements) in the order they resolve
+// a clear 'draw a card' icon (the playing-card emoji shows as a thin line on many phones)
+const DRAW_ICON='<svg class="dicon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="#fff" stroke="#0b3d22" stroke-width="1.6"/><path d="M12 8v8M8 12h8" stroke="#1f8f4e" stroke-width="2.8" stroke-linecap="round"/></svg>';
+const DECK_ICON='<svg class="dicon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="12" height="16" rx="2" fill="#8a93c9"/><rect x="4.5" y="5.5" width="12" height="16" rx="2" fill="#d8dcf5" stroke="#4b5394" stroke-width="1.2"/></svg>';
 // bonus icons drawn on the card art, in the column under the house symbol where they're printed.
 // On real card scans the printed Æmber is already visible, so only enhancements are added below it.
 function pipOverlay(d,real){ const b=d.bonus||{}; const printed=real?Math.min(b.amber||0,d.printedAmber||0):0; const L=[];
   const add=(n,cls,sym,t)=>{ for(let i=0;i<(n||0);i++) L.push(`<i class="po ${cls}" title="${t}">${sym}</i>`); };
-  add((b.amber||0)-printed,'pa','Æ','Æmber bonus'); add(b.capture,'pc','✊','Capture bonus'); add(b.damage,'pd','💥','Damage bonus'); add(b.draw,'pw','🂠','Draw bonus'); add(b.discard,'px','🗑','Discard bonus'); add(b.power,'pp','+1','+1 power bonus');
+  add((b.amber||0)-printed,'pa','Æ','Æmber bonus'); add(b.capture,'pc','✊','Capture bonus'); add(b.damage,'pd','💥','Damage bonus'); add(b.draw,'pdr',DRAW_ICON,'Draw bonus'); add(b.discard,'px','🗑','Discard bonus'); add(b.power,'pp','+1','+1 power bonus');
   for(const h of (d.extraHouses||[])){ const m=houseMeta(h); L.push(`<i class="po ph" style="background:${m.c}" title="Also counts as ${esc(h)}">${m.g}</i>`); }
   return L.length?`<div class="pipcol" style="--po:${printed}">${L.join('')}</div>`:''; }
 function pipsHTML(d,max=6){ const b=d.bonus||{}; const L=[]; const add=(n,sym,cls,title)=>{ for(let i=0;i<(n||0);i++) L.push(`<i class="pip ${cls}" title="${title}">${sym}</i>`); };
-  add(b.amber,'Æ','pa','Æmber bonus: gain 1Æ'); add(b.capture,'✊','pc','Capture bonus: a friendly creature captures 1Æ'); add(b.damage,'💥','pd','Damage bonus: deal 1 damage to a creature'); add(b.draw,'🂠','pw','Draw bonus: draw a card'); add(b.discard,'🗑','px','Discard bonus: discard a card from your hand'); add(b.power,'+1','pp','Power bonus: give a friendly creature a +1 power counter'); for(const h of (d.extraHouses||[])){ const m=houseMeta(h); L.push(`<i class="pip ph" style="background:${m.c}" title="House bonus: also counts as ${h}">${m.g}</i>`); }
+  add(b.amber,'Æ','pa','Æmber bonus: gain 1Æ'); add(b.capture,'✊','pc','Capture bonus: a friendly creature captures 1Æ'); add(b.damage,'💥','pd','Damage bonus: deal 1 damage to a creature'); add(b.draw,DRAW_ICON,'pdr','Draw bonus: draw a card'); add(b.discard,'🗑','px','Discard bonus: discard a card from your hand'); add(b.power,'+1','pp','Power bonus: give a friendly creature a +1 power counter'); for(const h of (d.extraHouses||[])){ const m=houseMeta(h); L.push(`<i class="pip ph" style="background:${m.c}" title="House bonus: also counts as ${h}">${m.g}</i>`); }
   return L.length?`<span class="pips2">${L.slice(0,max).join('')}${L.length>max?`<b>+${L.length-max}</b>`:''}</span>`:''; }
 function pipsText(d){ const b=d.bonus||{}; const P=[]; if(b.amber) P.push(`${b.amber}Æ`); if(b.capture) P.push(`${b.capture} capture`); if(b.damage) P.push(`${b.damage} damage`); if(b.draw) P.push(`${b.draw} draw`); if(b.discard) P.push(`${b.discard} discard`); if(b.power) P.push(`${b.power} +1 power`); for(const h of (d.extraHouses||[])) P.push(`also ${h}`); return P.join(' · '); }
 const KW_HELP={elusive:'The first time it is attacked each turn, no damage is dealt.',taunt:'Its neighbors can\'t be attacked unless they also have taunt.',skirmish:'Takes no damage back when it attacks.',poison:'Any damage it deals in a fight destroys the creature.',deploy:'Can be played anywhere in your battleline, not just on a flank.',alpha:'Can only be played before you do anything else this step.',omega:'After you play it, the "play, use, discard" step ends.',invulnerable:'Cannot be dealt damage or destroyed.',versatile:'Can be used as if it belonged to the active house.',assault:'Before it fights, deal this much damage to the creature it attacks.',hazardous:'Before it is attacked, deal this much damage to the attacker.','splash-attack':'When it fights, deal this much damage to the defender\'s neighbors.',treachery:'Enters play under your opponent\'s control.',exalt:'Place 1Æ on it.',haunted:'You are haunted while 10 or more cards are in your discard pile.',entrench:'During your ready step you may leave it exhausted; many entrench creatures have an effect while exhausted.',ward:'The next time it would be damaged or destroyed, remove the ward instead.',enrage:'It must fight if it can; the enrage ends after it fights.',overwhelmed:'You are overwhelmed while your opponent controls more creatures than you.',gigantic:'Played with both halves of the card together.',rampage:'Rampage: see card text.'};
@@ -7841,7 +7845,7 @@ const GameUI={
       <div class="keys">${g.adv&&g.adv.keyCostMod?'':keys(op)}</div>
       ${g.adv&&g.adv.panel?`<button class="panelBtn" id="advPanelB">${g.adv.panelLabel||'Info'}</button>`:''}
       ${tr?`<div class="tracks" id="track">${[].concat(tr).map(t=>{ const danger=t.plain?false:t.good?(t.max&&t.value<=3):(t.max&&t.value>=t.max-2); return `<div class="track ${danger?'danger':''} ${t.good?'good':''}">${esc(t.label)} <b>${t.value}${t.max?'/'+t.max:''}</b>${t.max&&!t.plain?`<div class="tbar"><i style="width:${Math.max(0,Math.min(100,t.value/t.max*100))}%"></i></div>`:''}</div>`; }).join('')}</div>`:''}
-      ${!op.isBoss?`<div class="pmeta">✋${op.hand.length} 🂠${op.deck.length} <button class="pile" data-pile="1:discard" title="View their discard pile">🗑${op.discard.length}${op.discard.length>=10?' 👻':''}</button><button class="pile" data-pile="1:archives">📦${op.archives.length}</button> ⛓${op.chains}</div>`:''}`;
+      ${!op.isBoss?`<div class="pmeta">✋${op.hand.length} ${DECK_ICON}${op.deck.length} <button class="pile" data-pile="1:discard" title="View their discard pile">🗑${op.discard.length}${op.discard.length>=10?' 👻':''}</button><button class="pile" data-pile="1:archives">📦${op.archives.length}</button> ⛓${op.chains}</div>`:''}`;
     $('#oppBZ').innerHTML='';
     const bzHTML=(op.bzone||[]).length?`<div class="bzwrap">${op.bzone.map(c=>this.cardHTML(c,{inPlay:true})).join('')}</div>`:'';
     $('#oppArts').innerHTML=op.artifacts.map(c=>this.cardHTML(c,{inPlay:true})).join('');
@@ -7852,7 +7856,7 @@ const GameUI={
     $('#myBar').innerHTML=`<div class="pool" id="pool0"><span class="aeI">Æ</span>${me.aember}${cost<99?`<small>/${cost}</small>`:''}</div>${cost>=99?'':g.adv&&g.adv.id==='hunt'?`<div class="keys">🔑×${me.keys}</div>`:`<div class="keys">${keys(me)}</div>`}
       ${me.house?`<div class="hchip on" style="--hc:${houseMeta(me.house).c}">${houseMeta(me.house).g} ${esc(me.house)}</div>`:''}
       ${g.tideInUse?`<div class="hchip" style="--hc:#1f8fb3">🌊 ${g.tide===0?'High tide':g.tide===1?'Low tide':'Tide neutral'}</div>`:''}
-      <div class="pmeta">🂠${me.deck.length} <button class="pile" data-pile="0:discard" title="View your discard pile">🗑${me.discard.length}${me.discard.length>=10?' 👻':''}</button><button class="pile" data-pile="0:archives" title="View your archives">📦${me.archives.length}</button>${me.purged.length?`<button class="pile" data-pile="0:purged" title="View purged cards">🔥${me.purged.length}</button>`:''}${me.chains?` ⛓${me.chains}`:''}</div>`;
+      <div class="pmeta">${DECK_ICON}${me.deck.length} <button class="pile" data-pile="0:discard" title="View your discard pile">🗑${me.discard.length}${me.discard.length>=10?' 👻':''}</button><button class="pile" data-pile="0:archives" title="View your archives">📦${me.archives.length}</button>${me.purged.length?`<button class="pile" data-pile="0:purged" title="View purged cards">🔥${me.purged.length}</button>`:''}${me.chains?` ⛓${me.chains}`:''}</div>`;
     $('#hand').innerHTML=me.hand.slice().sort((a,b)=>(me.houses.indexOf(a.def.house)-me.houses.indexOf(b.def.house))||a.def.name.localeCompare(b.def.name)).map(c=>this.cardHTML(c,{hand:true,can:canSet.has(c.uid)})).join('');
     // mid prompt
     const cs=this.chooseState;
@@ -7953,7 +7957,7 @@ const GameUI={
       case 'forge': { this.render(); const k=document.createElement('div'); k.className='forge'; k.innerHTML=`<span class="kc-${ev.color||'yellow'} on">🔑</span><small>${ev.p.id===0?`You forge your ${ev.color||''} key!`:esc(ev.p.name)+` forges their ${ev.color||''} key!`}</small>`; $('#fx').appendChild(k); await k.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.3) rotate(-40deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.3) rotate(10deg)',offset:.35},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.75},{opacity:0,transform:'translate(-50%,-50%) scale(.6)'}],{duration:this.D(1500)}).finished.catch(()=>{}); k.remove(); break; }
       case 'track': { this.render(); const t=$('#track'); if(t) await t.animate([{transform:'scale(1)'},{transform:'scale(1.25)',background:'#ff445555'},{transform:'scale(1)'}],{duration:this.D(500)}).finished.catch(()=>{}); break; }
       case 'draw': case 'discard': this.render(); break;
-      case 'leave': { const e=this.el(ev.c); if(!e) break; const lab={hand:'↩ to hand',archives:'📥 archived',purged:'✖ purged',deck:'🂠 to deck'}[ev.dest]; if(lab){ const p=this.center(e); this.float(p.x,p.y-10,lab,'stF',900); }
+      case 'leave': { const e=this.el(ev.c); if(!e) break; const lab={hand:'↩ to hand',archives:'📥 archived',purged:'✖ purged',deck:'⤵ to deck'}[ev.dest]; if(lab){ const p=this.center(e); this.float(p.x,p.y-10,lab,'stF',900); }
         const up=ev.c.owner===0; const kf=ev.dest==='purged'?[{opacity:1,filter:'none'},{opacity:0,filter:'blur(6px) brightness(2.5)',transform:'scale(1.15)'}]:[{opacity:1,transform:'none'},{opacity:0,transform:`translateY(${up?60:-60}px) scale(.6)`}];
         await e.animate(kf,{duration:this.D(420),easing:'ease-in'}).finished.catch(()=>{}); break; }
     }
@@ -8724,7 +8728,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v40';
+const BUILD_ID='v41';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -8832,6 +8836,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:41,items:['Draw bonus icons are now clearly visible: a green card-with-plus icon on your cards (they were hidden behind the power badge). Bonus icons are slightly bigger.']},
   {v:40,items:['Duel opponents now play real KeyForge cards with real card art: 40 new decks, 10 per difficulty, each built from a single set like a real deck.','Better card ratings for real cards.']},
   {v:39,date:'2026-12',items:[
     '↶ Undo: take back your last action when nothing random or hidden happened.',
