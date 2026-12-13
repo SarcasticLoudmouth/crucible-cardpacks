@@ -1,11 +1,11 @@
 {
- "version": 42,
- "build": "v42",
+ "version": 43,
+ "build": "v43",
  "date": "2026-12-14",
- "notes": "Fixed: exploring Gormangeist mansion rooms and picking Heist locks now work. Adventure cards that check shared houses count extra house icons.",
+ "notes": "v43: Online Battle (play friends with room codes), card action buttons moved to the top",
  "file": "index.html",
- "size": 4304854,
- "sha256": "e09d0a6d2551e377e6d78f39cdedd59cb246709eb415a67830695c4d611dd8d3",
+ "size": 4337779,
+ "sha256": "9d329ae4c505f3981d55e2a99effd7e108fc17b2185d99a07cee4a172bea1310",
  "minShell": 0,
  "android": {
   "shell": 2,
