@@ -373,6 +373,7 @@ body:not(.ingame) #side, body:not(.ingame) #logPanel.desk{display:none}
   <p class="small muted" id="statLine" style="text-align:center;margin:-4px 0 10px"></p>
   <div id="advList"></div>
   <p class="muted small" style="text-align:center">Fan-made. KeyForge is a trademark of Ghost Galaxy. Adventures here are original encounters inspired by the official solo products, not reproductions of them.</p>
+  <div id="verFoot" class="small muted" style="text-align:center;margin:10px 0 8px;opacity:.75"></div>
 </div>
 
 <div id="setup" class="screen">
@@ -8190,18 +8191,9 @@ const Shell={
       <div class="panel"><h3>App updates</h3>${AppUpdate.native()?`<p class="small muted">Running <b>${esc(AppUpdate.info().build||BUILD_ID)}</b> (${AppUpdate.info().from==='downloaded'?'downloaded update':'built into the app'}). The app checks for updates every time it starts and downloads them in the background.</p>
         <button id="auCheck" style="width:100%">⟳ Check for updates now</button><p class="small muted" id="auMsg" style="margin-top:6px"></p>`:`<p class="small muted">Build ${esc(BUILD_ID)}. This version updates itself whenever the page is updated.</p>`}</div>
       <div class="panel"><h3>Card support</h3>
-        <p class="small muted">${CardPacks.info?`Card pack <b>v${CardPacks.info.version}</b>${CardPacks.info.date?' · '+esc(CardPacks.info.date):''} · ${CardPacks.info.cards} extra cards`:'Using the cards built into this version of the app.'}</p>
-        <button id="cpUpdate" style="width:100%">⟳ Update now</button>
-        <p class="small muted" id="cpMsg" style="margin-top:6px">${CardPacks.url()?'Downloads the newest card support. The app also checks automatically each time it starts.':'Card updates are not set up yet.'}</p>
-        <p class="small" style="margin-top:12px"><b>${Object.keys(MissingCards.all()).length}</b> card(s) in your decks still need support. Send the report to Claude to get them added in the next card pack.</p>
+        <p class="small" style="margin-top:12px"><b>${Object.keys(MissingCards.all()).length}</b> card(s) in your decks still need support. Send the report to Claude to get them fixed in the next update — the app installs updates by itself.</p>
         <div class="row2"><button class="ghost" id="cpRep">Copy report</button><button class="ghost" id="cpRepSave">Save report file</button></div>
         <button class="ghost sm" id="cpView" style="margin-top:6px">View list</button>
-        <details style="margin-top:10px"><summary class="small muted">Advanced</summary>
-          <label class="ghost btnlike" style="margin-top:8px">Load a card pack file…<input type="file" id="cpIn" accept=".js,.txt,text/javascript,text/plain" hidden></label>
-          <label style="margin-top:10px">Custom card pack link (leave empty to use the official one)</label>
-          <input id="cpUrl" placeholder="${esc(CARDPACK_DEFAULT_URL||'https://…/cardpack.js')}" value="${esc(localStorage.getItem('kf_cardpack_url')||'')}" style="width:100%;background:#1b1e30;color:#eee;border:1px solid #ffffff33;border-radius:8px;padding:8px">
-          <button class="ghost sm" id="cpSave" style="margin-top:6px">Save link</button>
-        </details>
       </div>
       <div class="panel"><h3>Backup</h3><p class="small muted">Saves your imported decks, settings, records, the game in progress and (optionally) all imported card art to one file. Restore it on a new phone or after reinstalling.</p>
         <div class="row2"><button id="bkOut">Export backup</button><button class="ghost" id="bkOutArt">Export with art</button></div>
@@ -8214,10 +8206,7 @@ const Shell={
     box.querySelectorAll('[data-sl="sound"]').forEach(i=>i.onchange=()=>Sound.play('aember'));
     $('#setTutReset').onclick=()=>{ store.set('kf_tut_seen',{}); store.set('kf_tut_done',false); App.toast('Tips will show again in your next game.'); };
     $('#setTutPlay').onclick=()=>{ if(App.g){ App.toast('Finish or leave the current game first.'); return; } Tutor.startTutorial(); };
-    $('#cpIn').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ const r=CardPacks.install(await f.text(),f.name); if(r.skipped) App.toast(`You already have a newer card pack (v${r.have}).`,true); else { const fixed=MissingCards.prune(); App.toast(`Card pack v${r.version} installed: ${r.cards} cards, ${r.rules} rules. ${fixed} reported card(s) now supported.`); } }catch(err){ App.toast('That file is not a valid card pack: '+err.message,true); } this.renderSettings(); };
     const auc=$('#auCheck'); if(auc) auc.onclick=()=>{ $('#auMsg').textContent='Checking…'; AppUpdate.check(); };
-    $('#cpSave').onclick=()=>{ localStorage.setItem('kf_cardpack_url',$('#cpUrl').value.trim()); App.toast('Link saved.'); };
-    $('#cpUpdate').onclick=async()=>{ const b=$('#cpUpdate'), m=$('#cpMsg'); if(!CardPacks.url()){ m.textContent='Card updates are not set up yet.'; return; } b.disabled=true; b.textContent='Checking…'; try{ const r=await CardPacks.checkUrl(true); if(r&&r.skipped){ App.toast(`You already have the newest card pack (v${r.have}).`); } else if(r){ const fixed=MissingCards.prune(); App.toast(`Updated to card pack v${r.version}${fixed?` — ${fixed} reported card(s) now supported`:''}.`); } }catch(err){ App.toast('Could not download the update — check your internet connection. ('+err.message+')',true); } this.renderSettings(); };
     $('#cpRep').onclick=async()=>{ const ok=await Native.copy(MissingCards.report()); App.toast(ok?'Report copied — paste it to Claude.':'Copy failed — use Save report file.',!ok); };
     $('#cpRepSave').onclick=()=>Native.saveFile('crucible-missing-cards.txt',new Blob([MissingCards.report()],{type:'text/plain'}),'text/plain');
     $('#cpView').onclick=()=>{ const L=Object.values(MissingCards.all()); App.modal(`<h3>Cards needing support</h3>${L.length?`<div class="small" style="max-height:60vh;overflow:auto">${L.map(e=>`<p><b>${esc(e.name)}</b> <span class="muted">${esc(e.house)} ${esc(e.type||'')}${e.played?' · played '+e.played+'×':''}</span><br>${esc(e.unparsed.join(' / '))}</p>`).join('')}</div>`:'<p class="small">Every card in your decks is supported. 🎉</p>'}`,[{label:'Close',value:1,cls:'ghost'},...(L.length?[{label:'Clear list',value:2,cls:'ghost'}]:[])]).then(v=>{ if(v===2){ MissingCards.save({}); this.renderSettings(); } }); };
@@ -8256,7 +8245,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v36';
+const BUILD_ID='v37';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -8266,7 +8255,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const sb=$('#btnSettings'); if(sb) sb.onclick=()=>Shell.open('settings');
   const tb=$('#btnTutorial'); if(tb) tb.onclick=()=>Tutor.startTutorial();
   Shell.homeExtras();
-  setTimeout(()=>{ try{ MissingCards.prune(); }catch(e){} CardPacks.checkUrl(false).then(r=>{ if(r&&!r.skipped){ const n=MissingCards.prune(); App.toast(`Card pack updated to v${r.version}${n?` — ${n} more card(s) supported`:''}.`); } }).catch(()=>{}); },1500);
+  setTimeout(()=>{ try{ MissingCards.prune(); }catch(e){} },1500);
   if('serviceWorker' in navigator&&location.protocol==='https:'&&!Native.cap&&document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 });
 
@@ -8341,7 +8330,10 @@ const AppUpdate={
   native(){ return !!(window.AndroidBridge&&window.AndroidBridge.appInfo); },
   info(){ try{ const j=JSON.parse(window.AndroidBridge.appInfo()); j.build=j.version?'v'+j.version:BUILD_ID; return j; }catch(e){ return {}; } },
   check(){ try{ window.AndroidBridge.checkUpdate(); }catch(e){} },
-  async ready(info){ this.pending=info;
+  // version line at the bottom of the main menu
+  footer(){ const el=document.getElementById('verFoot'); if(!el) return; const i=this.native()?this.info():null;
+    el.innerHTML=`Crucible Adventures ${esc(BUILD_ID)}${i?` · ${i.platform==='windows'?'Windows':'Android'} app ${i.shell}${i.from==='downloaded'?' · updated':''}`:''}${this.pending?` · <b style="color:var(--gold)">${esc(this.pending.build)} ready</b>`:''}`; },
+  async ready(info){ this.pending=info; this.footer();
     if(App.g&&!App.g.over){ App.toast(`Update ${info.build} downloaded — it will install when you restart the app or finish this game.`); return; }
     const v=await App.modal(`<h3>Update ready: ${esc(info.build)}</h3>${info.notes?`<p class="small" style="white-space:pre-line">${esc(info.notes)}</p>`:''}<p class="small muted">Your decks, settings and saved games are kept.</p>`,[{label:'Restart now',value:true},{label:'Later',value:false,cls:'ghost'}]);
     if(v){ App.saveProgress&&App.saveProgress(); window.AndroidBridge.restartApp(); } },
@@ -8351,9 +8343,9 @@ window.__appUpdateStatus=msg=>{ const m=document.getElementById('auMsg'); if(m) 
 window.__appShellUpdate=info=>{ if(store.get('kf_shell_nag',0)===info.shell) return; store.set('kf_shell_nag',info.shell);
   App.modal(`<h3>New app version</h3><p>${esc(info.notes||'A new version of the app itself is available. Most updates install automatically, but this one needs a fresh download.')}</p>`,[{label:'Download',value:true},{label:'Not now',value:false,cls:'ghost'}]).then(v=>{ if(v&&info.url){ const a=document.createElement('a'); a.href=info.url; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); } }); };
 // finishing a game is a good moment to apply a downloaded update
-(()=>{ const t0=setInterval(()=>{ if(typeof App==='undefined'||!App.home) return; clearInterval(t0); const h0=App.home.bind(App); App.home=function(...a){ const r=h0(...a); if(AppUpdate.pending&&!AppUpdate._asked){ AppUpdate._asked=true; setTimeout(()=>AppUpdate.ready(AppUpdate.pending),400); } return r; }; },200); })();
+(()=>{ const t0=setInterval(()=>{ if(typeof App==='undefined'||!App.home) return; clearInterval(t0); const h0=App.home.bind(App); App.home=function(...a){ const r=h0(...a); AppUpdate.footer(); if(AppUpdate.pending&&!AppUpdate._asked){ AppUpdate._asked=true; setTimeout(()=>AppUpdate.ready(AppUpdate.pending),400); } return r; }; },200); })();
 // tell the app this version started properly (otherwise it falls back to the built-in copy next time)
-setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.AndroidBridge.bootOk(); }catch(e){} },1500);
+setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.AndroidBridge.bootOk(); }catch(e){} AppUpdate.footer(); },1500);
 
 </script>
 </body></html>

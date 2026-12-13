@@ -1,11 +1,11 @@
 {
- "version": 36,
- "build": "v36",
+ "version": 37,
+ "build": "v37",
  "date": "2026-12-13",
- "notes": "Automatic updates: the app now downloads new versions by itself. Faster AI on crowded boards. Vault Run roguelike mode.",
+ "notes": "Version number shown at the bottom of the main menu. Removed the old card-pack \"Update now\" button \u2014 the app now updates itself.",
  "file": "index.html",
- "size": 4220821,
- "sha256": "aa76ddd5bab06c768643a7f3bd6d35053216c93d6ab7447b2542cded87ce566c",
+ "size": 4218688,
+ "sha256": "8c19210350f1dd47eb61c5ab1e8b2c2edd8e5b6399574bee37e59a7d4510f873",
  "minShell": 0,
  "android": {
   "shell": 2,
