@@ -39,3 +39,5 @@ Card support can be updated without reinstalling the app:
 - **Settings → Card support → Load a card pack file…** installs a `cardpack.js` you were sent.
 - **Card pack link**: paste a public web address of a `cardpack.js` (for example a file in a public GitHub repository, opened with its "Raw" button). The app checks it each time it starts and installs newer versions automatically.
 - **Copy report / Save report file** lists every card in your decks that still needs support; send it to Claude to have them added in the next card pack.
+
+Release builds are signed with the shared key from the repository secrets.
