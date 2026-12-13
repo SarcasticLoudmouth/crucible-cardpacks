@@ -1,1 +1,20 @@
-{"version":0}
+{
+ "version": 36,
+ "build": "v36",
+ "date": "2026-12-13",
+ "notes": "Automatic updates: the app now downloads new versions by itself. Faster AI on crowded boards. Vault Run roguelike mode.",
+ "file": "index.html",
+ "size": 4220821,
+ "sha256": "aa76ddd5bab06c768643a7f3bd6d35053216c93d6ab7447b2542cded87ce566c",
+ "minShell": 0,
+ "android": {
+  "shell": 2,
+  "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
+  "notes": ""
+ },
+ "windows": {
+  "shell": 1,
+  "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
+  "notes": ""
+ }
+}

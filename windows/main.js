@@ -1,0 +1,88 @@
+// Crucible Adventures — Windows shell.
+// Runs the game (one index.html) in a window. Live updates work like the Android app: the newest game is downloaded
+// from the update channel on GitHub into the user's app data, checked (size + SHA-256), and offered with a
+// "Restart now" button. If a downloaded version fails to start, the built-in copy is used instead.
+const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
+const path = require('path'), fs = require('fs'), https = require('https'), crypto = require('crypto');
+
+const SHELL_VERSION = 1;
+const CHANNEL = 'https://raw.githubusercontent.com/SarcasticLoudmouth/crucible-cardpacks/main/app/';
+const MIRROR = 'https://cdn.jsdelivr.net/gh/SarcasticLoudmouth/crucible-cardpacks@main/app/';
+let win, loadedVersion = 0, loadedFrom = 'built-in', checking = false;
+
+const liveDir = () => { const d = path.join(app.getPath('userData'), 'live'); fs.mkdirSync(d, { recursive: true }); return d; };
+const prefsFile = () => path.join(app.getPath('userData'), 'updates.json');
+const prefs = () => { try { return JSON.parse(fs.readFileSync(prefsFile(), 'utf8')); } catch (e) { return {}; } };
+const setPrefs = o => fs.writeFileSync(prefsFile(), JSON.stringify(Object.assign(prefs(), o)));
+const bundledVersion = () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'game', 'version.json'), 'utf8')).version || 0; } catch (e) { return 0; } };
+
+function loadGame() {
+  const p = prefs(), bundled = bundledVersion(), liveFile = path.join(liveDir(), 'index.html');
+  let live = p.liveVersion || 0;
+  if (p.pendingBoot && p.pendingBoot === live) { setPrefs({ badVersion: live, pendingBoot: 0 }); try { fs.unlinkSync(liveFile); } catch (e) {} live = 0; }
+  if (live > bundled && fs.existsSync(liveFile) && live !== prefs().badVersion) {
+    setPrefs({ pendingBoot: live }); loadedVersion = live; loadedFrom = 'downloaded'; win.loadFile(liveFile);
+  } else { setPrefs({ pendingBoot: 0 }); loadedVersion = bundled; loadedFrom = 'built-in'; win.loadFile(path.join(__dirname, 'game', 'index.html')); }
+}
+
+function get(url, toFile) {
+  return new Promise((res, rej) => {
+    const req = https.get(url, { headers: { 'User-Agent': 'CrucibleAdventures-Win/' + SHELL_VERSION, 'Cache-Control': 'no-cache' } }, r => {
+      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) { r.resume(); return get(new URL(r.headers.location, url).toString(), toFile).then(res, rej); }
+      if (r.statusCode !== 200) { r.resume(); return rej(new Error('HTTP ' + r.statusCode)); }
+      if (!toFile) { let b = ''; r.setEncoding('utf8'); r.on('data', d => b += d); r.on('end', () => res(b)); return; }
+      const h = crypto.createHash('sha256'); let size = 0; const out = fs.createWriteStream(toFile);
+      r.on('data', d => { h.update(d); size += d.length; }); r.pipe(out);
+      out.on('finish', () => res({ size, sha256: h.digest('hex') })); out.on('error', rej);
+    });
+    req.setTimeout(60000, () => req.destroy(new Error('timeout'))); req.on('error', rej);
+  });
+}
+const js = code => { if (win && !win.isDestroyed()) win.webContents.executeJavaScript(code).catch(() => {}); };
+const q = s => JSON.stringify(String(s));
+
+async function checkForUpdate(manual) {
+  if (checking) return; checking = true;
+  try {
+    let m = null, base = null, last;
+    for (const b of [CHANNEL, MIRROR]) { try { m = JSON.parse(await get(b + 'version.json?t=' + Date.now())); base = b; break; } catch (e) { last = e; } }
+    if (!m) throw last;
+    const v = m.version || 0, p = prefs();
+    if (m.windows && m.windows.shell > SHELL_VERSION) js(`window.__appShellUpdate&&window.__appShellUpdate(${JSON.stringify(m.windows)})`);
+    if (v <= Math.max(loadedVersion, p.liveVersion || 0) || v === p.badVersion) { if (manual) js(`window.__appUpdateStatus&&window.__appUpdateStatus(${q('You have the latest version (' + (m.build || 'v' + v) + ').')})`); return; }
+    if ((m.minShell || 0) > SHELL_VERSION) { js(`window.__appUpdateStatus&&window.__appUpdateStatus(${q('Version ' + m.build + ' needs a newer app install. Download the new app to get it.')})`); return; }
+    if (manual) js(`window.__appUpdateStatus&&window.__appUpdateStatus(${q('Downloading ' + (m.build || 'v' + v) + '…')})`);
+    const tmp = path.join(liveDir(), 'index.tmp');
+    const got = await get(base + (m.file || 'index.html') + '?v=' + v, tmp);
+    if ((m.size && m.size !== got.size) || (m.sha256 && m.sha256.toLowerCase() !== got.sha256)) { fs.unlinkSync(tmp); throw new Error('download check failed'); }
+    fs.renameSync(tmp, path.join(liveDir(), 'index.html')); setPrefs({ liveVersion: v });
+    js(`window.__appUpdateReady&&window.__appUpdateReady(${JSON.stringify({ version: v, build: m.build || 'v' + v, notes: m.notes || '' })})`);
+  } catch (e) { if (manual) js(`window.__appUpdateStatus&&window.__appUpdateStatus(${q("Couldn't check for updates: " + e.message)})`); }
+  finally { checking = false; }
+}
+
+ipcMain.on('exit', () => app.quit());
+ipcMain.on('bootOk', () => setPrefs({ pendingBoot: 0 }));
+ipcMain.on('checkUpdate', () => checkForUpdate(true));
+ipcMain.on('restartApp', () => loadGame());
+ipcMain.on('appInfo', e => { e.returnValue = JSON.stringify({ shell: SHELL_VERSION, platform: 'windows', version: loadedVersion, from: loadedFrom, bundled: bundledVersion() }); });
+ipcMain.on('httpGet', async (e, url, id) => {
+  let ok = false, body;
+  try { body = await get(url); ok = true; } catch (err) { body = String(err.message || err); }
+  js(`window.__nativeHttp(${q(id)},${ok},${q(body)})`);
+});
+ipcMain.on('saveFile', async (e, name, b64) => {
+  try { const dir = path.join(app.getPath('downloads'), 'Crucible Adventures'); fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, name); fs.writeFileSync(f, Buffer.from(b64, 'base64')); e.returnValue = f; }
+  catch (err) { e.returnValue = ''; }
+});
+
+app.whenReady().then(() => {
+  win = new BrowserWindow({ width: 1280, height: 860, backgroundColor: '#0B0D1A', autoHideMenuBar: true, title: 'Crucible Adventures',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: false, nodeIntegration: false, sandbox: false } });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (/^https?:/.test(url)) { e.preventDefault(); shell.openExternal(url); } });
+  loadGame();
+  setTimeout(() => checkForUpdate(false), 4000);
+  setInterval(() => checkForUpdate(false), 60 * 60 * 1000);
+});
+app.on('window-all-closed', () => app.quit());

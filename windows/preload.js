@@ -1,0 +1,12 @@
+// Gives the game the same native bridge it has on Android (deck import without browser limits, backups, updates).
+const { ipcRenderer } = require('electron');
+window.AndroidBridge = {
+  exit: () => ipcRenderer.send('exit'),
+  vibrate: () => {},
+  httpGet: (url, id) => ipcRenderer.send('httpGet', url, id),
+  saveFile: (name, b64) => ipcRenderer.sendSync('saveFile', name, b64),
+  bootOk: () => ipcRenderer.send('bootOk'),
+  checkUpdate: () => ipcRenderer.send('checkUpdate'),
+  restartApp: () => ipcRenderer.send('restartApp'),
+  appInfo: () => ipcRenderer.sendSync('appInfo'),
+};

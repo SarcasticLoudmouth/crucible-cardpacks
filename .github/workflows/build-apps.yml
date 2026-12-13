@@ -1,0 +1,65 @@
+# Builds the Android app (APK) and the Windows app (installer + portable .exe) and publishes them as a GitHub Release.
+# Runs when the app shells change, or by hand from the Actions tab ("Run workflow").
+# Game updates do NOT need this: the apps download app/index.html by themselves.
+name: Build apps
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', 'windows/**', '.github/workflows/build-apps.yml']
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - name: Bundle the current game
+        run: mkdir -p android/app/src/main/assets && cp app/index.html app/version.json android/app/src/main/assets/
+      - name: Signing key from repository secrets
+        env: { KS: '${{ secrets.ANDROID_KEYSTORE_B64 }}' }
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"; echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"; else echo "::warning::No ANDROID_KEYSTORE_B64 secret: the APK is signed with a temporary debug key, so it can't be installed over other builds."; fi
+      - name: Build APK
+        working-directory: android
+        env: { ANDROID_KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' }
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon --stacktrace
+      - run: cp android/app/build/outputs/apk/release/app-release.apk CrucibleAdventures.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: CrucibleAdventures.apk }
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Bundle the current game
+        shell: bash
+        run: mkdir -p windows/game && cp app/index.html app/version.json windows/game/
+      - name: Build Windows app
+        working-directory: windows
+        shell: bash
+        run: npm install --no-audit --no-fund && npx electron-builder --win nsis portable --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: 'windows/dist/*.exe' }
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apps-${{ github.run_number }}
+          name: Crucible Adventures apps (build ${{ github.run_number }})
+          make_latest: 'true'
+          body: |
+            **Android:** download `CrucibleAdventures.apk` and open it on your phone.
+            **Windows:** `CrucibleAdventures-Setup.exe` installs the app; `CrucibleAdventures-Portable.exe` runs without installing.
+            Both apps update the game by themselves after this — you only need a new download when the app tells you to.
+          files: |
+            out/android/*.apk
+            out/windows/*.exe
