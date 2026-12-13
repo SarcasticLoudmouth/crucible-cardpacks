@@ -1,11 +1,11 @@
 {
- "version": 38,
- "build": "v38",
+ "version": 39,
+ "build": "v39",
  "date": "2026-12-13",
- "notes": "The app now checks for updates by itself: when it starts, when you come back to it, and every 30 minutes.",
+ "notes": "Undo, skip to my turn, What's new screen. Vault Run: real-card opponents, adventure bosses, daily runs, seeds and run history. Deck ratings, records, collection search and share codes. A Legendary AI that plans ahead. Prophecies and Archon Powers. New animations, wide-screen layout and faster start-up.",
  "file": "index.html",
- "size": 4219284,
- "sha256": "7df3002d587c6aa8eba3db37141181df9248aec933e927a3e5883a0a9a8663e7",
+ "size": 4285874,
+ "sha256": "aa443166e95d52e34234e90324e993d326f8fcd4c73b3d3c23f1700f920941ea",
  "minShell": 0,
  "android": {
   "shell": 2,
