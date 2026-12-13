@@ -8245,7 +8245,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v37';
+const BUILD_ID='v38';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -8329,7 +8329,9 @@ const Ambient={
 const AppUpdate={
   native(){ return !!(window.AndroidBridge&&window.AndroidBridge.appInfo); },
   info(){ try{ const j=JSON.parse(window.AndroidBridge.appInfo()); j.build=j.version?'v'+j.version:BUILD_ID; return j; }catch(e){ return {}; } },
-  check(){ try{ window.AndroidBridge.checkUpdate(); }catch(e){} },
+  check(){ this.quiet=false; try{ window.AndroidBridge.checkUpdate(); }catch(e){} },
+  // background check: on start-up, whenever the app comes back to the screen (at most every 10 minutes) and every 30 minutes
+  auto(){ if(!this.native()||this.pending) return; const now=Date.now(); if(this.last&&now-this.last<10*60*1000) return; this.last=now; this.quiet=true; try{ window.AndroidBridge.checkUpdate(); }catch(e){} },
   // version line at the bottom of the main menu
   footer(){ const el=document.getElementById('verFoot'); if(!el) return; const i=this.native()?this.info():null;
     el.innerHTML=`Crucible Adventures ${esc(BUILD_ID)}${i?` · ${i.platform==='windows'?'Windows':'Android'} app ${i.shell}${i.from==='downloaded'?' · updated':''}`:''}${this.pending?` · <b style="color:var(--gold)">${esc(this.pending.build)} ready</b>`:''}`; },
@@ -8339,7 +8341,9 @@ const AppUpdate={
     if(v){ App.saveProgress&&App.saveProgress(); window.AndroidBridge.restartApp(); } },
 };
 window.__appUpdateReady=info=>{ AppUpdate.ready(info); };
-window.__appUpdateStatus=msg=>{ const m=document.getElementById('auMsg'); if(m) m.textContent=msg; else App.toast(msg); };
+window.__appUpdateStatus=msg=>{ const m=document.getElementById('auMsg'); if(m) m.textContent=msg; else if(!AppUpdate.quiet) App.toast(msg); };
+setTimeout(()=>AppUpdate.auto(),6000); setInterval(()=>{ AppUpdate.last=0; AppUpdate.auto(); },30*60*1000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') AppUpdate.auto(); });
 window.__appShellUpdate=info=>{ if(store.get('kf_shell_nag',0)===info.shell) return; store.set('kf_shell_nag',info.shell);
   App.modal(`<h3>New app version</h3><p>${esc(info.notes||'A new version of the app itself is available. Most updates install automatically, but this one needs a fresh download.')}</p>`,[{label:'Download',value:true},{label:'Not now',value:false,cls:'ghost'}]).then(v=>{ if(v&&info.url){ const a=document.createElement('a'); a.href=info.url; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); } }); };
 // finishing a game is a good moment to apply a downloaded update

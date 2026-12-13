@@ -1,11 +1,11 @@
 {
- "version": 37,
- "build": "v37",
+ "version": 38,
+ "build": "v38",
  "date": "2026-12-13",
- "notes": "Version number shown at the bottom of the main menu. Removed the old card-pack \"Update now\" button \u2014 the app now updates itself.",
+ "notes": "The app now checks for updates by itself: when it starts, when you come back to it, and every 30 minutes.",
  "file": "index.html",
- "size": 4218688,
- "sha256": "8c19210350f1dd47eb61c5ab1e8b2c2edd8e5b6399574bee37e59a7d4510f873",
+ "size": 4219284,
+ "sha256": "7df3002d587c6aa8eba3db37141181df9248aec933e927a3e5883a0a9a8663e7",
  "minShell": 0,
  "android": {
   "shell": 2,

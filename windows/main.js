@@ -5,7 +5,8 @@
 const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
 const path = require('path'), fs = require('fs'), https = require('https'), crypto = require('crypto');
 
-const SHELL_VERSION = 1;
+const SHELL_VERSION = 2;
+const API = 'https://api.github.com/repos/SarcasticLoudmouth/crucible-cardpacks/contents/app/'; // no CDN delay
 const CHANNEL = 'https://raw.githubusercontent.com/SarcasticLoudmouth/crucible-cardpacks/main/app/';
 const MIRROR = 'https://cdn.jsdelivr.net/gh/SarcasticLoudmouth/crucible-cardpacks@main/app/';
 let win, loadedVersion = 0, loadedFrom = 'built-in', checking = false;
@@ -27,7 +28,9 @@ function loadGame() {
 
 function get(url, toFile) {
   return new Promise((res, rej) => {
-    const req = https.get(url, { headers: { 'User-Agent': 'CrucibleAdventures-Win/' + SHELL_VERSION, 'Cache-Control': 'no-cache' } }, r => {
+    const headers = { 'User-Agent': 'CrucibleAdventures-Win/' + SHELL_VERSION, 'Cache-Control': 'no-cache' };
+    if (url.startsWith(API)) headers.Accept = 'application/vnd.github.raw';
+    const req = https.get(url, { headers }, r => {
       if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) { r.resume(); return get(new URL(r.headers.location, url).toString(), toFile).then(res, rej); }
       if (r.statusCode !== 200) { r.resume(); return rej(new Error('HTTP ' + r.statusCode)); }
       if (!toFile) { let b = ''; r.setEncoding('utf8'); r.on('data', d => b += d); r.on('end', () => res(b)); return; }
@@ -45,7 +48,7 @@ async function checkForUpdate(manual) {
   if (checking) return; checking = true;
   try {
     let m = null, base = null, last;
-    for (const b of [CHANNEL, MIRROR]) { try { m = JSON.parse(await get(b + 'version.json?t=' + Date.now())); base = b; break; } catch (e) { last = e; } }
+    for (const b of [API, CHANNEL, MIRROR]) { try { m = JSON.parse(await get(b + 'version.json?t=' + Date.now())); base = b; break; } catch (e) { last = e; } }
     if (!m) throw last;
     const v = m.version || 0, p = prefs();
     if (m.windows && m.windows.shell > SHELL_VERSION) js(`window.__appShellUpdate&&window.__appShellUpdate(${JSON.stringify(m.windows)})`);
@@ -83,6 +86,7 @@ app.whenReady().then(() => {
   win.webContents.on('will-navigate', (e, url) => { if (/^https?:/.test(url)) { e.preventDefault(); shell.openExternal(url); } });
   loadGame();
   setTimeout(() => checkForUpdate(false), 4000);
-  setInterval(() => checkForUpdate(false), 60 * 60 * 1000);
+  setInterval(() => checkForUpdate(false), 30 * 60 * 1000);
+  win.on('focus', () => { if (Date.now() - (global.lastCheck || 0) > 10 * 60 * 1000) { global.lastCheck = Date.now(); checkForUpdate(false); } });
 });
 app.on('window-all-closed', () => app.quit());

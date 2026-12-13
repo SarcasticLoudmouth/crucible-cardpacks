@@ -42,8 +42,10 @@ import android.content.SharedPreferences;
  */
 public class MainActivity extends Activity {
     /** Version of this native shell. Bump when MainActivity changes; the channel can require a minimum. */
-    static final int SHELL_VERSION = 2;
+    static final int SHELL_VERSION = 3;
     static final String CHANNEL = "https://raw.githubusercontent.com/SarcasticLoudmouth/crucible-cardpacks/main/app/";
+    // GitHub's API serves the newest file straight away (raw.githubusercontent.com can lag up to 5 minutes)
+    static final String API = "https://api.github.com/repos/SarcasticLoudmouth/crucible-cardpacks/contents/app/";
     static final String MIRROR = "https://cdn.jsdelivr.net/gh/SarcasticLoudmouth/crucible-cardpacks@main/app/";
     private static final int FILE_REQUEST = 1001;
     private SharedPreferences prefs;
@@ -100,6 +102,12 @@ public class MainActivity extends Activity {
         web.postDelayed(() -> checkForUpdate(false), 4000);
     }
 
+    private long lastCheck = 0;
+    @Override protected void onResume() {
+        super.onResume();
+        if (web != null && prefs != null && System.currentTimeMillis() - lastCheck > 10 * 60 * 1000) web.postDelayed(() -> checkForUpdate(false), 3000);
+    }
+
     // ---------- live updates ----------
     private File liveDir() { File d = new File(getFilesDir(), "live"); d.mkdirs(); return d; }
 
@@ -147,9 +155,10 @@ public class MainActivity extends Activity {
 
     private JSONObject fetchManifest() throws Exception {
         Exception last = null;
-        for (String base : new String[]{CHANNEL, MIRROR}) {
+        for (String base : new String[]{API, CHANNEL, MIRROR}) {
             try {
                 HttpURLConnection c = open(base + "version.json?t=" + System.currentTimeMillis());
+                if (base.equals(API)) c.setRequestProperty("Accept", "application/vnd.github.raw");
                 if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
                 JSONObject j = new JSONObject(readAll(c.getInputStream()));
                 j.put("_base", base);
@@ -163,7 +172,7 @@ public class MainActivity extends Activity {
 
     /** Check the channel; download and verify a newer game; tell the page. manual = the player pressed "Check now". */
     private void checkForUpdate(boolean manual) {
-        if (checking) return; checking = true;
+        if (checking) return; checking = true; lastCheck = System.currentTimeMillis();
         new Thread(() -> {
             try {
                 JSONObject m = fetchManifest();
@@ -182,7 +191,9 @@ public class MainActivity extends Activity {
                 }
                 if (manual) js("window.__appUpdateStatus&&window.__appUpdateStatus(" + JSONObject.quote("Downloading " + m.optString("build", "v" + v) + "…") + ")");
                 File tmp = new File(liveDir(), "index.tmp");
-                HttpURLConnection c = open(m.getString("_base") + m.optString("file", "index.html") + "?v=" + v);
+                String base = m.getString("_base");
+                HttpURLConnection c = open(base + m.optString("file", "index.html") + "?v=" + v);
+                if (base.equals(API)) c.setRequestProperty("Accept", "application/vnd.github.raw");
                 if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
                 MessageDigest md = MessageDigest.getInstance("SHA-256");
                 long size = 0;
