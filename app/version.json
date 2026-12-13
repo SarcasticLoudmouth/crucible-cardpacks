@@ -1,11 +1,11 @@
 {
- "version": 43,
- "build": "v43",
+ "version": 44,
+ "build": "v44",
  "date": "2026-12-14",
- "notes": "v43: Online Battle (play friends with room codes), card action buttons moved to the top",
+ "notes": "v44: invite links to play online in a browser",
  "file": "index.html",
- "size": 4337779,
- "sha256": "9d329ae4c505f3981d55e2a99effd7e108fc17b2185d99a07cee4a172bea1310",
+ "size": 4341124,
+ "sha256": "4f9396419b3d79fbf28a9f0dd46bf61d93c8cbfe223df8a1f374b1e2ea5c810e",
  "minShell": 0,
  "android": {
   "shell": 2,

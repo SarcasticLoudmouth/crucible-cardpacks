@@ -390,6 +390,7 @@ body:not(.ingame) #side, body:not(.ingame) #logPanel.desk{display:none}
 .olEmote.out{opacity:0;transform:translateX(-50%) translateY(-10px)}
 @keyframes olIn{from{opacity:0;transform:translateX(-50%) scale(.8)}to{opacity:1;transform:translateX(-50%) scale(1)}}
 #online{max-width:620px}
+.olInv{border-color:#3aa0ff;background:linear-gradient(180deg,#14305a,#10132a);text-align:center;line-height:1.5}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -8751,7 +8752,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v43';
+const BUILD_ID='v44';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -8859,6 +8860,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:44,items:['Invite links: hosting an online battle now gives you a link to send. Your friend can play right in their web browser — no download — and pick a starter deck, one of 8 ready-made real decks, or import their own.','Your online name and deck are remembered as soon as you type or pick them.']},
   {v:43,items:['🌐 Online Battle: play a friend on another phone or PC with your own decks. One hosts and shares a 6-letter room code, the other joins. Includes quick chat messages, concede and rematch, and it reconnects by itself if the connection drops.','Can’t connect with a room code? Use connection codes instead (swap two codes by text message).','Card actions (Play, Reap, Fight, Action) now sit at the top of the card view and stay there while you scroll.']},
   {v:42,items:['Fixed adventure buttons that act on a specific card: exploring Gormangeist mansion rooms and picking Heist locks now work (tapping them did nothing before).','Adventure cards that check shared houses now count cards with extra house icons.']},
   {v:41,items:['Draw bonus icons are now clearly visible: a green card-with-plus icon on your cards (they were hidden behind the power badge). Bonus icons are slightly bigger.']},
@@ -8995,6 +8997,7 @@ const ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const PFX='crucibleadv-';
 const BROKER=window.KF_BROKER||'wss://0.peerjs.com:443/peerjs';
 const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
+const WEB='https://sarcasticloudmouth.github.io/crucible-cardpacks/';
 const EMOTES=['👋 Hi!','🍀 Good luck, have fun!','😮 Nice play!','🤔 Hmm…','😅 Oops!','⏳ One moment please','🔥 Here we go!','🙏 Good game!'];
 const rid=n=>{ let s=''; for(let i=0;i<n;i++) s+=ALPHA[Math.floor(Math.random()*ALPHA.length)]; return s; };
 const b64u=u8=>{ let b=''; for(let i=0;i<u8.length;i+=0x8000) b+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
@@ -9157,18 +9160,26 @@ if(typeof Shell!=='undefined'){ const pm=Shell.pauseMenu.bind(Shell); Shell.paus
 
 // ---------------- lobby ----------------
 function status(html,bad){ const e=document.getElementById('olStatus'); if(!e) return; e.style.display=''; e.innerHTML=`<div class="${bad?'olBad':''}">${html}</div>`; }
-function lobby(){
+function deckChoices(){ const own=App.decks.slice(), st=STARTERS.slice(); let ready=[]; try{ const l=ladder(); ready=[...(l.normal||[]).slice(0,4),...(l.heroic||[]).slice(0,4)]; }catch(e){} return {own,st,ready,all:[...own,...st,...ready]}; }
+function inviteLink(code){ let base=WEB; try{ if(/^https?:$/.test(location.protocol)&&!/claude|localhost|127\.0/.test(location.hostname)) base=location.origin+location.pathname.replace(/app\/(index\.html)?$/,'').replace(/index\.html$/,''); }catch(e){} return base+'?join='+code; }
+let retLobby=null;
+function lobby(opt={}){
   let el=document.getElementById('online'); if(!el){ el=document.createElement('div'); el.id='online'; el.className='screen'; $('#home').insertAdjacentElement('afterend',el); }
   if(L&&!live) leave();
-  const decks=App.allDecks(); const sel=store.get('kf_online_deck',null)||App.sel.deck||(decks[0]&&decks[0].id);
+  const DC=deckChoices(), decks=DC.all; let sel=opt.deck||store.get('kf_online_deck',null)||App.sel.deck; if(!decks.some(d=>d.id===sel)) sel=decks[0]&&decks[0].id;
+  const joinCode=opt.join||retLobby&&retLobby.join||''; const invited=!!joinCode;
+  const og=(lab,L)=>L.length?`<optgroup label="${lab}">${L.map(d=>`<option value="${esc(d.id)}" ${d.id===sel?'selected':''}>${esc(d.name)} — ${esc((d.houses||[]).join(' / '))}</option>`).join('')}</optgroup>`:'';
   el.innerHTML=`<button class="ghost sm back" id="olBack">← Back</button>
   <h2 style="margin:8px 0 2px">🌐 Online Battle</h2>
+  ${invited?`<div class="panel olInv"><b>⚔ You’ve been invited to a KeyForge battle!</b><br><span class="small">Pick a name and a deck — or import your own — then tap <b>Join</b>. No download needed.</span></div>`:''}
   <p class="small muted" style="margin:0 0 10px">Play a friend on another phone or PC. One of you hosts and shares the room code, the other joins with it. You both need the same app version (you have <b>${BUILD_ID}</b>).</p>
   <div class="panel"><label>Your name</label><input type="text" id="olName" maxlength="24" value="${esc(name())}">
-    <label style="margin-top:8px;display:block">Your deck</label><select id="olDeck">${decks.map(d=>`<option value="${esc(d.id)}" ${d.id===sel?'selected':''}>${esc(d.name)} — ${esc((d.houses||[]).join(' / '))}</option>`).join('')}</select></div>
+    <label style="margin-top:8px;display:block">Your deck</label><select id="olDeck">${og('Your decks',DC.own)}${og('Starter decks',DC.st)}${og('Ready-made decks (real cards)',DC.ready)}</select>
+    <button class="ghost sm" id="olImp" style="margin-top:8px;width:100%">➕ Import my own deck (Master Vault link, file or code)</button></div>
   <div class="panel" id="olMain">
-    <button id="olHost" style="width:100%;font-size:16px;padding:12px">🏠 Host a game</button>
-    <div style="display:flex;gap:8px;margin-top:12px;align-items:center"><input type="text" id="olCode" placeholder="Room code" maxlength="8" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:3px;flex:1"><button id="olJoin">Join</button></div>
+    ${invited?'':'<button id="olHost" style="width:100%;font-size:16px;padding:12px">🏠 Host a game</button>'}
+    <div style="display:flex;gap:8px;margin-top:${invited?0:12}px;align-items:center"><input type="text" id="olCode" placeholder="Room code" maxlength="8" autocomplete="off" autocapitalize="characters" value="${esc(joinCode)}" style="text-transform:uppercase;letter-spacing:3px;flex:1"><button id="olJoin" ${invited?'style="padding:12px 22px;font-size:16px"':''}>Join</button></div>
+    ${invited?'<button class="ghost sm" id="olHost" style="margin-top:10px">or host your own game</button>':''}
   </div>
   <div class="panel" id="olStatus" style="display:none"></div>
   <details class="panel" id="olMan"><summary class="small">Can’t connect? Use connection codes instead</summary>
@@ -9176,7 +9187,10 @@ function lobby(){
     <div style="display:flex;gap:8px"><button class="ghost" id="olMH" style="flex:1">Host with codes</button><button class="ghost" id="olMJ" style="flex:1">Join with a code</button></div><div id="olManual"></div></details>`;
   App.show('online');
   const me=()=>{ const nm=($('#olName').value||'').trim().slice(0,24)||'Archon'; store.set('kf_online_name',nm); const d=decks.find(x=>x.id===$('#olDeck').value)||decks[0]; store.set('kf_online_deck',d.id); S.me={name:nm,deck:packDeck(d)}; };
-  $('#olBack').onclick=()=>{ leave(); App.home(); };
+  $('#olBack').onclick=()=>{ leave(); retLobby=null; App.home(); };
+  $('#olName').oninput=$('#olName').onchange=()=>{ const v=($('#olName').value||'').trim().slice(0,24); if(v) store.set('kf_online_name',v); };
+  $('#olDeck').onchange=()=>store.set('kf_online_deck',$('#olDeck').value);
+  $('#olImp').onclick=()=>{ leave(); store.set('kf_online_name',($('#olName').value||'').trim().slice(0,24)); retLobby={join:joinCode,n:App.decks.length}; App.deckScreen(); App.toast('Import your deck here, then tap ← Back to return to the battle.'); };
   const busy=on=>{ ['olHost','olJoin','olMH','olMJ'].forEach(i=>{ const b=document.getElementById(i); if(b) b.disabled=on; }); };
   const cancelBtn=`<button class="ghost sm" id="olCancel" style="margin-top:8px">Cancel</button>`;
   const wireCancel=()=>{ const c=document.getElementById('olCancel'); if(c) c.onclick=()=>{ leave(); busy(false); $('#olStatus').style.display='none'; $('#olManual').innerHTML=''; }; };
@@ -9184,9 +9198,10 @@ function lobby(){
   const updConn=()=>{ const e=document.getElementById('olConn'); if(e&&L) e.textContent=L.direct?'Direct connection ✓':L.relay?'Connected via relay':'Connecting…'; };
   $('#olHost').onclick=async()=>{ busy(true); const l=mkLink('host'); status('Creating a room…'+cancelBtn); wireCancel();
     try{ const code=await l.startHost(); if(L!==l) return;
-      status(`<div class="small muted">Room code</div><div class="olCode">${code}</div><div style="display:flex;gap:8px;justify-content:center"><button class="ghost sm" id="olCopy">📋 Copy</button>${navigator.share?'<button class="ghost sm" id="olShare">📤 Share</button>':''}</div><p class="small">Waiting for your friend to join… Keep this screen open.</p>`+cancelBtn); wireCancel();
+      status(`<div class="small muted">Room code</div><div class="olCode">${code}</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button id="olLink">🔗 Copy invite link</button>${navigator.share?'<button class="ghost" id="olShare">📤 Share invite</button>':''}<button class="ghost sm" id="olCopy">📋 Copy code</button></div><p class="small muted" style="word-break:break-all">${esc(inviteLink(code))}</p><p class="small">Send the link — your friend can play right in their browser, no download. Or they can type the code in their app. Keep this screen open.</p>`+cancelBtn); wireCancel();
       $('#olCopy').onclick=async()=>{ App.toast((await copyText(code))?'Room code copied.':'Copy failed — read the code out instead.'); };
-      const sh=document.getElementById('olShare'); if(sh) sh.onclick=()=>navigator.share({text:`Join my Crucible Adventures battle! Room code: ${code}`}).catch(()=>{});
+      $('#olLink').onclick=async()=>{ App.toast((await copyText(inviteLink(code)))?'Invite link copied — send it to your friend.':'Copy failed — long-press the link above.'); };
+      const sh=document.getElementById('olShare'); if(sh) sh.onclick=()=>navigator.share({title:'Crucible Adventures',text:`Join my KeyForge battle! Room code ${code}`,url:inviteLink(code)}).catch(()=>{});
     }catch(e){ if(L!==l) return; status(`${esc(e.message)}<br><span class="small muted">You can still play with connection codes below.</span>`+cancelBtn,true); wireCancel(); } };
   $('#olJoin').onclick=async()=>{ const code=($('#olCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(code.length!==6){ App.toast('Room codes have 6 letters and numbers.',true); return; }
     busy(true); const l=mkLink('guest'); status(`Joining room <b>${code}</b>… <span class="small muted" id="olConn"></span>`+cancelBtn); wireCancel();
@@ -9211,9 +9226,11 @@ function lobby(){
 }
 function homeButton(){ return `<button class="adv" data-online="1" style="--hc:#3aa0ff"><div class="advart">🌐</div><div><div class="advtag">Multiplayer</div><div class="advname">Online Battle</div><div class="advblurb">Duel a friend on another phone or PC with your own decks. Share a room code to connect.</div></div></button>`; }
 // home screen entry + leaving the lobby
-{ const h0=App.home.bind(App); App.home=function(){ if(L&&!live&&!(document.getElementById('olReB'))) leave(); const r=h0(); try{ const rb=document.querySelector('#advList [data-rogue]'); const html=homeButton(); if(rb) rb.insertAdjacentHTML('afterend',html); else $('#advList').insertAdjacentHTML('afterbegin',html); const b=document.querySelector('#advList [data-online]'); if(b) b.onclick=()=>lobby(); }catch(e){ console.warn(e); } return r; }; }
+{ const h0=App.home.bind(App); App.home=function(){ if(retLobby&&!App.g){ const r=retLobby; retLobby=null; const nd=App.decks.length>r.n?App.decks[0]:null; if(nd) App.toast(`“${nd.name}” is ready to battle.`); return lobby({join:r.join,deck:nd?nd.id:undefined}); }
+  if(L&&!live&&!(document.getElementById('olReB'))) leave(); const r=h0(); try{ const rb=document.querySelector('#advList [data-rogue]'); const html=homeButton(); if(rb) rb.insertAdjacentHTML('afterend',html); else $('#advList').insertAdjacentHTML('afterbegin',html); const b=document.querySelector('#advList [data-online]'); if(b) b.onclick=()=>lobby(); }catch(e){ console.warn(e); } return r; }; }
 
-return {lobby,afterGame,get live(){ return live; },get link(){ return L; },EMOTES,Link,_test:{onmsg,hash,pack,unpack,begin,newMatch,setS:x=>{S=x;},getS:()=>S,setL:x=>{L=x;}}};
+document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{ try{ const m=/[?&#]join=([A-Za-z0-9]{6})\b/.exec(location.search+location.hash); if(m&&!App.g) lobby({join:m[1].toUpperCase()}); }catch(e){ console.warn(e); } },350));
+return {lobby,afterGame,inviteLink,get live(){ return live; },get link(){ return L; },EMOTES,Link,_test:{onmsg,hash,pack,unpack,begin,newMatch,setS:x=>{S=x;},getS:()=>S,setL:x=>{L=x;}}};
 })();
 
 </script>
