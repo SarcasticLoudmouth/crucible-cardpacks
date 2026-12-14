@@ -7147,14 +7147,18 @@ hunt:{
   async doAction(g,p,id,arg){
     const s=g.st, sh=s.ship, boss=g.p[1];
     if(id==='ship'){ if(!p.isAI) await g.ui.advPanel(this.panel(g)); return; }
-    if(id==='launch'&&!sh.inSky){ const c=s.ups.includes('sails')?0:2; if(p.aember<c) return; p.aember-=c; sh.inSky=true; g.log('🚀 Nantucket launches into the Skyrealm!','house'); await g.fx({type:'launch'}); return; }
+    if(id==='launch'&&!sh.inSky){ const c=s.ups.includes('sails')?0:2; if(p.aember<c) return;
+      if(!p.isAI){ const threat=boss.bzone.filter(x=>x.def.skyPrey==='ship').reduce((a,x)=>a+Math.max(0,g.power(x)-this.shipArmor(g)),0), left=sh.power-sh.damage;
+        if(threat>=left){ const ok=await g.ui.option(`⚠ Nantucket has ${left} life left. Skyrealm cards that hunt it can deal ${threat} damage on the enemy turn, and you stay in the Skyrealm until your next turn. Launch anyway?`,[{label:'Stay docked',value:'no'},{label:'Launch anyway',value:'yes'}]); if(ok!=='yes') return; } } p.aember-=c; sh.inSky=true; g.log('🚀 Nantucket launches into the Skyrealm!','house'); await g.fx({type:'launch'}); return; }
     if(id==='repair'&&!sh.inSky&&p.aember>=1&&sh.damage){ p.aember--; sh.damage=Math.max(0,sh.damage-3); g.log('🔧 Repairs at Port Halyard.'); await g.fx({type:'banner',t:'🔧 Repaired',sub:`Nantucket ${sh.power-sh.damage}/${sh.power}`}); return; }
     if(id==='reattach'){ const open=this.openSlots(g); if(!open.length||p.aember<2) return; const col=open.length===1||p.isAI?open[0]:await g.ui.option('Which slot?',open.map(c=>({label:c,value:c}))); await this.offerUpgrade(g,p,col,true); return; }
     if(id==='flint'&&s.map&&sh.inSky&&!s.flint&&p.aember>=6){ p.aember-=6; s.flint=true; s.renown+=5; g.log('💰 You claim Flint\'s Treasure: +5 renown!','key'); await g.fx({type:'banner',t:'💰 Flint\'s Treasure',sub:'+5 renown — but Flint returns!'});
       const f=advCard(g,boss,{name:'Captain Flint',type:'creature',power:8,armor:2,art:'☠',text:'Prey: the most powerful creature. Skirmish.',kwText:'Skirmish.',extra:{prey:'most',pirate:true}}); boss.line.push(f); g.upd(); return; }
     if(id==='attack'&&sh.inSky&&!sh.attacked){
       const T=boss.bzone.slice(); if(!T.length) return;
-      const t=(arg!=null&&T.find(x=>x.uid===+arg))||await g.chooseOne(p,T,'Nantucket attacks: choose a Skyrealm target','damage',{p}); if(!t) return;
+      const t=(arg!=null&&T.find(x=>x.uid===+arg))||await g.chooseOne(p,T,`Nantucket attacks (${this.shipPow(g,false)} power, ${Math.max(0,sh.power-sh.damage)} life left) — the target hits back for its power`,'damage',{p}); if(!t) return;
+      if(!p.isAI){ const back=Math.max(0,g.power(t)-this.shipArmor(g)), left=sh.power-sh.damage;
+        if(back>=left){ const ok=await g.ui.option(`⚠ ${t.def.name} hits back for ${back} — Nantucket has only ${left} left and would be destroyed, losing the game. Attack anyway?`,[{label:'Hold fire',value:'no'},{label:'Attack anyway',value:'yes'}]); if(ok!=='yes') return; } }
       sh.attacked=true; const pow=this.shipPow(g,!!t.def.skyship);
       g.log(`⚓ Nantucket attacks ${t.def.name}!`,'fight'); await g.fx({type:'shipAttack',d:t,n:pow});
       s.shipKill=t; await g.damage(t,pow);
@@ -7179,7 +7183,7 @@ hunt:{
   async useSky(g,c){
     const boss=g.p[1], s=g.st; if(!g.inPlay(c)||c.exhausted) return; if(c.stun){ c.stun=false; c.exhausted=true; g.log(`${c.def.name} shakes off its stun.`); return; }
     c.exhausted=true; const prey=c.def.skyPrey;
-    if(prey==='ship'&&s.ship.inSky){ g.log(`${c.def.name} attacks Nantucket!`,'boss'); await g.fx({type:'shipHit',c}); const pw=c.def.skyship?g.power(c):g.power(c); await this.hitShip(g,pw,c.def.name); await g.damage(c,this.shipPow(g,!!c.def.skyship)); if(c.def.beast&&g.inPlay(c)) {} await g.checkDeaths(); return; }
+    if(prey==='ship'&&s.ship.inSky){ g.log(`${c.def.name} attacks Nantucket!`,'boss'); await g.fx({type:'shipHit',c}); const pw=c.def.skyship?g.power(c):g.power(c); await this.hitShip(g,pw,c.def.name); if(g.over||s.shipLost) return; s.shipKill=c; await g.damage(c,this.shipPow(g,!!c.def.skyship)); await g.checkDeaths(); s.shipKill=null; return; }
     if(prey==='skyship'){ const t=boss.bzone.find(x=>x.def.skyship); if(t){ g.log(`${c.def.name} attacks ${t.def.name}!`,'boss'); await g.damage(t,g.power(c)); await g.damage(c,g.power(t)); s.stormKill=c; await g.checkDeaths(); s.stormKill=null; return; } }
     if(prey==='beast'){ const t=boss.bzone.filter(x=>x.def.beast).sort((a,b)=>(a.def.power-a.damage)-(b.def.power-b.damage))[0]; if(t){ g.log(`${c.def.name} harpoons ${t.def.name}!`,'boss'); s.stormKill=t; await g.damage(t,g.power(c)); await g.damage(c,g.power(t)); await g.checkDeaths(); s.stormKill=null; return; } }
     if(c.def.steal){ const k=Math.min(c.def.steal,you(g).aember); if(k){ you(g).aember-=k; boss.aember+=k; g.log(`${c.def.name} steals ${k}Æ.`,'boss'); await g.fx({type:'aember',to:boss,from:you(g),n:k}); } return; }
@@ -9007,7 +9011,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v55';
+const BUILD_ID='v56';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9115,6 +9119,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:56,items:['⛵ The Great Hunt: Nantucket now warns you before an attack or launch that would get it destroyed, and the attack target list shows how hard each target hits back.','🏆 A Skybeast that attacks Nantucket and dies to its return fire now counts as Nantucket’s kill and scores renown.']},
   {v:55,items:['🎨 New Customize screen (home menu): playmats, key styles, victory flair and emotes — unlocked by earning achievements and beating adventures. Each unlock is announced after the game.','🙂 Archon profiles: pick an avatar, title and banner. In online battles both players see each other’s profile on a VS screen, next to their name, and their key style when they forge.','💬 10 new unlockable online emotes.','↶ Undo now works for any action you take during your turn, several steps back, against the AI.','📋 After your opponent’s turn, a short summary shows what they did (turn off in Settings).','🎓 The tutorial now has a goals checklist, and finishing it earns the Graduate achievement.','👁 New Colorblind-friendly setting: house icons on cards in play, letters on keys, patterned damage bars.','⚡ The app no longer waits for web fonts to download before it opens.']},
   {v:54,items:['🏚 Gormangeist: every double-sided card now flips to its real back — the 18 door cards of the mansion deck, Grand Stairway → Be Our Geist, Sealed Odeum → Empathic Malice, Nonstop Alarm Clock → Tick-Tock, Grandfather Clock → Ancestral Timekeeper, Bizarre Wall Clock → Chronometer, Endless Corridors ↔ Strange Passages.','🖼 Real art and exact text for Empathic Malice, Be Our Geist, Tick-Tock and Bizarre Wall Clock (siphon; The Grim Reaper enters play ready).','🍽 Be Our Geist now brings in the Sealed Odeum and the clocks and plays The Grim Reaper; climbing the stairway no longer does it on its own.','🛡 Mansion cards with no power can no longer be destroyed by board wipes (fixes a freeze).']},
   {v:53,items:['🏚 Fall of the House Gormangeist now uses the real adventure cards — every creature, action, artifact, upgrade and mansion card with its printed power, armor, Æmber and draw pips, effects and original art: The Grim Reaper, Webstur, Varad the Indulgent, Infiltrator, Harvest Skimmer, Call of Need, Return to Rubble, Singing Scythe, the clocks, Locked Door, Derelict Machine, Endless Corridors, Forbidden Tome, Soul Vial and the rest.','Tap any Gormangeist card to see the full card scan.','Work in progress: what lies behind each door is still being added.']},

@@ -1,11 +1,11 @@
 {
- "version": 55,
- "build": "v55",
+ "version": 56,
+ "build": "v56",
  "date": "2026-12-14",
- "notes": "v55: cosmetics, archon profiles, undo, turn summary, tutorial goals, colorblind mode",
+ "notes": "v56: Great Hunt safety warnings and return-fire renown",
  "file": "index.html",
- "size": 6989339,
- "sha256": "05ad724af17a3eb3bb88910d27e5e61b8d341f1f3001a06fe8a8626195e833be",
+ "size": 6990640,
+ "sha256": "044a2aa849231e9a87742d1cd03bc6af79e6b571c38c48d4a66eed3ee2c91144",
  "minShell": 0,
  "android": {
   "shell": 5,
