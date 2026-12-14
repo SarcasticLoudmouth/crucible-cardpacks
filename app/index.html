@@ -441,6 +441,9 @@ body:not(.ingame) #side, body:not(.ingame) #logPanel.desk{display:none}
   .gtop{margin-bottom:2px}
   #olTimer2,#olWait,#olNet{top:44px}
 }
+
+.sasB{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:#1f6feb33;border:1px solid #58a6ff88;color:#cfe3ff;vertical-align:middle}
+.sasBox{margin:8px 0;padding:8px 10px;border-radius:10px;background:#1f6feb18;border:1px solid #58a6ff55;text-align:left}.sasBig{font-size:28px;font-weight:800;color:#9cc8ff}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -8866,7 +8869,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v51';
+const BUILD_ID='v52';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -8974,6 +8977,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:52,items:['📈 SAS from Decks of KeyForge: add your free Decks of KeyForge API key in Settings and each Master Vault deck shows its SAS next to the app’s grade — with the full breakdown (AERC, synergy, expected Æmber, Æmber/creature/artifact control, efficiency and more) on the 📊 Rating screen. New imports get their SAS automatically.','Needs the newest Android / Windows / Linux app (build 7) — the app tells you when it’s ready to download.']},
   {v:51,items:['🧠 The Forgemind Protocol, rebuilt: three named Processors each run their own subroutine — 🛡 Firewall (armors the Core), 🔁 Replicator (builds drones), 📡 Uplink (makes your keys cost more and feeds the Forgemind Æmber). Choose which to take down first.','💾 Data Shards: earned by taking down Processors and drones, spent on exploits — ⏪ Rollback, 🔌 Backdoor and 🧨 Overload.','Escalating protocols: Δ Adaptive at Compile 6, Ω Assimilation near the end — and they switch off again if you roll Compile back.','A real final phase: once every Processor is down, the Core is exposed but fires a defense laser each turn. Reboot cards can bring a Processor back online.']},
   {v:50,items:['Card view: Play, Discard, Fight, Reap and Action buttons now sit at the bottom of the screen and stay pinned there while you scroll the card.']},
   {v:49,items:['⚡ Quick play: the first player to forge 1 key wins. Tap “First to 1 key” on the home screen for an instant game against a random AI deck at your difficulty, tick “Quick play” in the Duel setup (works with sealed and random opponents too), or turn it on when hosting an online battle.','Quick-play results get their own line in 🏆 Trophies, plus a new “Lightning round” achievement.']},
@@ -9025,7 +9029,8 @@ const DeckTools={
       <table class="small" style="width:100%;text-align:left"><tr><td>Creatures</td><td><b>${r.creatures}</b> (avg power ${r.avgP})</td></tr><tr><td>Actions / Artifacts / Upgrades</td><td><b>${r.actions} / ${r.artifacts} / ${r.upgrades}</b></td></tr>
       <tr><td>Æ bonus icons</td><td><b>${r.ae}</b></td></tr><tr><td>Steal / Capture</td><td><b>${r.steal} / ${r.capt}</b></td></tr><tr><td>Removal (damage/destroy)</td><td><b>${r.rem}</b></td></tr><tr><td>Card draw</td><td><b>${r.draw}</b></td></tr>
       <tr><td>Keywords</td><td>${Object.entries(r.kwc).map(([k,v])=>`${esc(k)} ${v}`).join(' · ')||'–'}</td></tr></table>
-      <p class="small muted">The grade is based on how strong the app's AI rates each card. It's a rough guide, not a verdict.</p>`,[{label:'Share code',value:'share',cls:'ghost'},{label:'Close',value:0}]).then(v=>{ if(v==='share') this.share(d); }); },
+      ${typeof DoK!=='undefined'?DoK.html(d):''}
+      <p class="small muted">The letter grade is the app’s own rating, based on how strong its AI rates each card — a rough guide, not a verdict.${typeof DoK!=='undefined'?' SAS comes from Decks of KeyForge.':''}</p>`,[...(typeof DoK!=='undefined'&&DoK.isMV(d)?[{label:DoK.get(d.id)?'🔄 Refresh SAS':'📈 Get SAS',value:'sas',cls:'ghost'}]:[]),{label:'Share code',value:'share',cls:'ghost'},{label:'Close',value:0}]).then(async v=>{ if(v==='share') this.share(d); else if(v==='sas'){ const r=await DoK.fetch(d,true); if(r) this.showRating(d); if(document.querySelector('#decks.on')) App.deckScreen(); } }); },
   // ----- share codes: KF2.<base64url of deflated JSON> -----
   async pack(obj){ const bytes=new TextEncoder().encode(JSON.stringify(obj)); let out=bytes;
     if(window.CompressionStream){ const cs=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw')); out=new Uint8Array(await new Response(cs).arrayBuffer()); }
@@ -9061,7 +9066,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const ds=App.deckScreen; App.deckScreen=function(...a){ const r=ds.apply(this,a); try{
       const L=this.allDecks(), S=DeckTools.stats();
       document.querySelectorAll('#deckList .deckRow').forEach((row,i)=>{ const d=L[i]; if(!d) return; const rt=DeckTools.rate(d); const st=S[d.id];
-        const dn=row.querySelector('.dn'); if(dn) dn.insertAdjacentHTML('beforeend',` <span class="grade g${rt.grade[0]}" title="Deck rating">${rt.grade}</span>${st?` <span class="small muted">${st.w}–${st.l}</span>`:''}`);
+        const dn=row.querySelector('.dn'); if(dn) dn.insertAdjacentHTML('beforeend',` <span class="grade g${rt.grade[0]}" title="App rating">${rt.grade}</span>${typeof DoK!=='undefined'&&DoK.get(d.id)?` <span class="sasB" title="SAS from Decks of KeyForge">SAS ${DoK.get(d.id).sas}</span>`:''}${st?` <span class="small muted">${st.w}–${st.l}</span>`:''}`);
         const drb=row.querySelector('.drb'); if(drb){ drb.insertAdjacentHTML('beforeend',`<button class="sm ghost" data-rate="${i}">📊 Rating</button><button class="sm ghost" data-share="${i}">🔗 Share</button>`); } });
       document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>DeckTools.showRating(L[+b.dataset.rate]));
       document.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>DeckTools.share(L[+b.dataset.share]));
@@ -9714,6 +9719,53 @@ if(typeof Shell!=='undefined'){ const pm=Shell.pauseMenu; Shell.pauseMenu=async 
 
 if(typeof Shell!=='undefined'){ const rs=Shell.renderSettings.bind(Shell); Shell.renderSettings=function(){ const r=rs.apply(this,arguments); try{ const ab=[...document.querySelectorAll('#settings .panel h3')].find(h=>h.textContent==='About'); if(ab&&!document.getElementById('stArt')){ ab.parentElement.insertAdjacentHTML('beforebegin',`<div class="panel"><h3>Offline & help</h3><button class="ghost" id="stArt" style="width:100%">⬇ Download card art for offline play</button><button class="ghost" id="stRep" style="width:100%;margin-top:8px">🐞 Report a problem</button></div>`); }
   const a=document.getElementById('stArt'); if(a) a.onclick=()=>artDownload(); const b=document.getElementById('stRep'); if(b) b.onclick=()=>report(); }catch(e){ console.warn(e); } return r; }; }
+
+// ---------------- SAS from Decks of KeyForge ----------------
+const DoK={
+  key(){ return (store.get('kf_dok_key','')||'').trim(); },
+  cache(){ return store.get('kf_dok',{}); },
+  get(id){ const c=this.cache()[id]; return c&&c.sas!=null?c:null; },
+  isMV(d){ return !!(d&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(d.id||'')); },
+  url(id){ return `https://decksofkeyforge.com/decks/${id}`; },
+  async request(id){ const key=this.key(); const url=`https://decksofkeyforge.com/public-api/v3/decks/${id}`;
+    const B=window.AndroidBridge;
+    if(B&&B.httpGetH){ return await new Promise((res,rej)=>{ const rid='d'+Math.random().toString(36).slice(2); (window.__nativeHttpH=window.__nativeHttpH||{})[rid]={res,rej}; B.httpGetH(url,JSON.stringify({'Api-Key':key,'Accept':'application/json'}),rid); setTimeout(()=>rej(new Error('timed out')),30000); }); }
+    const r=await fetch(url,{headers:{'Api-Key':key,'Accept':'application/json'}}); const t=await r.text(); if(!r.ok) throw new Error('HTTP '+r.status+(t?': '+t.slice(0,120):'')); return t; },
+  parse(t){ const j=JSON.parse(t); const d=j.deck||j; const n=k=>{ const v=d[k]; return typeof v==='number'?Math.round(v*10)/10:null; };
+    if(n('sasRating')==null) throw new Error('No SAS in the reply');
+    return {sas:Math.round(d.sasRating),aerc:n('aercScore'),syn:n('synergyRating'),anti:n('antisynergyRating'),pct:n('sasPercentile'),
+      amber:n('expectedAmber'),actl:n('amberControl'),cctl:n('creatureControl'),artc:n('artifactControl'),eff:n('efficiency'),rec:n('recursion'),dis:n('disruption'),prot:n('creatureProtection'),ep:n('effectivePower'),other:n('other'),
+      name:d.name||null,ver:j.sasVersion||null,at:Date.now()}; },
+  async fetch(d,loud){
+    if(!this.isMV(d)){ if(loud) App.toast('SAS is only available for decks imported from the Master Vault.',true); return null; }
+    if(!this.key()){ if(loud) this.askKey(); return null; }
+    try{ const r=this.parse(await this.request(d.id)); const C=this.cache(); C[d.id]=r; store.set('kf_dok',C); if(loud) App.toast(`📈 ${d.name}: SAS ${r.sas}`); return r; }
+    catch(e){ const m=String(e.message||e);
+      if(loud){ const app=!!window.AndroidBridge, cors=/Failed to fetch|NetworkError|Load failed/i.test(m);
+        App.modal(`<h3>Couldn’t get SAS</h3><p class="small">${/401|403/.test(m)?'Decks of KeyForge didn’t accept the API key — check it in Settings.':/404/.test(m)?'Decks of KeyForge doesn’t know this deck yet. Open it there once (link below) so it gets imported, then try again.':/429/.test(m)?'Too many requests — Decks of KeyForge limits how often you can ask. Wait a minute and try again.':cors&&!app?'Your browser blocked the request (the site doesn’t allow other web pages to read it). It works in the Android, Windows and Linux apps.':app&&!window.AndroidBridge.httpGetH?'Your app version is too old for this — install the latest app from the Releases page.':esc(m)}</p><p class="small"><a href="${this.url(d.id)}" target="_blank" rel="noopener">Open this deck on Decks of KeyForge ↗</a></p>`,[{label:'OK'}]); }
+      return null; } },
+  async fetchAll(){ const L=App.allDecks().filter(d=>this.isMV(d)); if(!L.length){ App.toast('None of your decks came from the Master Vault.',true); return; } if(!this.key()){ this.askKey(); return; }
+    let ok=0,fail=0; for(let i=0;i<L.length;i++){ App.toast(`📈 Getting SAS… ${i+1}/${L.length}`); const r=await this.fetch(L[i],false); if(r) ok++; else fail++; if(i<L.length-1) await sleep(2600); }
+    App.toast(`📈 SAS updated for ${ok} deck${ok===1?'':'s'}${fail?` · ${fail} failed`:''}.`, !!fail&&!ok); if(document.querySelector('#decks.on')) App.deckScreen(); },
+  async askKey(){ const v=await new Promise(res=>{ const m=$('#modal'); m.className='modal on';
+      m.innerHTML=`<div class="mbox"><h3>📈 SAS from Decks of KeyForge</h3><p class="small">SAS ratings come from <b>decksofkeyforge.com</b>. It needs your own free API key: sign in there, open the <b>APIs</b> page (in the About menu) and tap <b>Generate API key</b>, then paste it here.</p><input id="dokK" class="tinput" placeholder="Paste your API key" value="${esc(this.key())}"><div class="mbtns"><button id="dokS">Save</button><button class="ghost" id="dokX">Cancel</button></div></div>`;
+      $('#dokS').onclick=()=>res($('#dokK').value.trim()); $('#dokX').onclick=()=>res(null); });
+    $('#modal').className='modal'; $('#modal').innerHTML=''; if(v==null) return; store.set('kf_dok_key',v); App.toast(v?'API key saved.':'API key removed.'); if(document.querySelector('#settings.on')) Shell.renderSettings(); },
+  html(d){ if(!this.isMV(d)) return `<p class="small muted">SAS: only for decks imported from the Master Vault.</p>`; const r=this.get(d.id);
+    if(!r) return `<p class="small muted">SAS: not fetched yet${this.key()?'':' — add your Decks of KeyForge API key in Settings'}.</p>`;
+    const row=(l,v)=>v==null?'':`<tr><td>${l}</td><td><b>${v}</b></td></tr>`;
+    return `<div class="sasBox"><div><span class="sasBig">${r.sas}</span> <b>SAS</b>${r.pct!=null?` · better than ${Math.round(r.pct)}% of decks`:''}</div>
+      <table class="small" style="width:100%;text-align:left">${row('AERC',r.aerc)}${row('Synergy / Antisynergy',r.syn!=null?`+${r.syn} / −${Math.abs(r.anti||0)}`:null)}${row('Expected Æmber',r.amber)}${row('Æmber control',r.actl)}${row('Creature control',r.cctl)}${row('Artifact control',r.artc)}${row('Efficiency',r.eff)}${row('Recursion',r.rec)}${row('Disruption',r.dis)}${row('Creature protection',r.prot)}${row('Effective power',r.ep)}</table>
+      <p class="small muted">From <a href="${this.url(d.id)}" target="_blank" rel="noopener">Decks of KeyForge</a> · ${new Date(r.at).toLocaleDateString()}</p></div>`; },
+};
+window.__nativeHttpH=window.__nativeHttpH||{};
+window.__nativeHttpHDone=(id,ok,body)=>{ const c=window.__nativeHttpH[id]; if(!c) return; delete window.__nativeHttpH[id]; if(ok) c.res(body); else c.rej(new Error(body||'request failed')); };
+// settings panel + automatic SAS after a Master Vault import
+if(typeof Shell!=='undefined'){ const rs2=Shell.renderSettings.bind(Shell); Shell.renderSettings=function(){ const r=rs2.apply(this,arguments); try{ const host=document.getElementById('stArt'); if(host&&!document.getElementById('stDok')){ host.parentElement.insertAdjacentHTML('afterend',`<div class="panel" id="stDok"><h3>📈 SAS (Decks of KeyForge)</h3><p class="small muted">Show each imported deck’s SAS rating next to the app’s own grade.</p><p class="small">API key: <b>${DoK.key()?'saved ✔':'not set'}</b></p><button class="ghost" id="dokKey" style="width:100%">${DoK.key()?'Change API key':'Add API key'}</button><button class="ghost" id="dokAll" style="width:100%;margin-top:8px" ${DoK.key()?'':'disabled'}>Get SAS for all my decks</button></div>`); }
+    const k=document.getElementById('dokKey'); if(k) k.onclick=()=>DoK.askKey(); const a=document.getElementById('dokAll'); if(a) a.onclick=()=>DoK.fetchAll(); }catch(e){ console.warn(e); } return r; }; }
+{ const imp=App.importDeck.bind(App); App.importDeck=function(){ const res=imp.apply(this,arguments); Promise.resolve(res).then(d=>{ try{ if(d&&DoK.key()&&DoK.isMV(d)) setTimeout(()=>DoK.fetch(d,false).then(r=>{ if(r){ App.toast(`📈 ${d.name}: SAS ${r.sas}`); if(document.querySelector('#decks.on')) App.deckScreen(); } }),1500); }catch(e){} }); return res; }; }
+
+window.DoK=DoK;
 return {quickPlay,PACKETS,reveal,setOptions,makeDeck,deckNear,sealedPair,saveDeck,newRandomDeck,preview,endModal,Ach,statsScreen,artDownload,report};
 })();
 

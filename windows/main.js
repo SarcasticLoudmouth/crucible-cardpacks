@@ -5,7 +5,7 @@
 const { app, BrowserWindow, ipcMain, shell, dialog, session } = require('electron');
 const path = require('path'), fs = require('fs'), https = require('https'), crypto = require('crypto');
 
-const SHELL_VERSION = 3;
+const SHELL_VERSION = 4;
 const PLATFORM = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
 const API = 'https://api.github.com/repos/SarcasticLoudmouth/crucible-cardpacks/contents/app/'; // no CDN delay
 const CHANNEL = 'https://raw.githubusercontent.com/SarcasticLoudmouth/crucible-cardpacks/main/app/';
@@ -74,6 +74,16 @@ ipcMain.on('httpGet', async (e, url, id) => {
   let ok = false, body;
   try { body = await get(url); ok = true; } catch (err) { body = String(err.message || err); }
   js(`window.__nativeHttp(${q(id)},${ok},${q(body)})`);
+});
+// GET with extra headers (Decks of KeyForge API key); returns the body even for error codes so the game can explain them
+ipcMain.on('httpGetH', (e, url, headersJson, id) => {
+  let h = {}; try { h = JSON.parse(headersJson || '{}'); } catch (x) {}
+  const req = https.get(url, { headers: Object.assign({ 'User-Agent': 'CrucibleAdventures-' + PLATFORM + '/' + SHELL_VERSION }, h) }, r => {
+    let b = ''; r.setEncoding('utf8'); r.on('data', d => b += d);
+    r.on('end', () => { const ok = r.statusCode < 400; js(`window.__nativeHttpHDone&&window.__nativeHttpHDone(${q(id)},${ok},${q(ok ? b : 'HTTP ' + r.statusCode + (b ? ': ' + b.slice(0, 200) : ''))})`); });
+  });
+  req.setTimeout(30000, () => req.destroy(new Error('timeout')));
+  req.on('error', err => js(`window.__nativeHttpHDone&&window.__nativeHttpHDone(${q(id)},false,${q(String(err.message || err))})`));
 });
 ipcMain.on('saveFile', async (e, name, b64) => {
   try { const dir = path.join(app.getPath('downloads'), 'Crucible Adventures'); fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, name); fs.writeFileSync(f, Buffer.from(b64, 'base64')); e.returnValue = f; }

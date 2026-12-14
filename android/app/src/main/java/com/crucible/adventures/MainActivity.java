@@ -42,7 +42,7 @@ import android.content.SharedPreferences;
  */
 public class MainActivity extends Activity {
     /** Version of this native shell. Bump when MainActivity changes; the channel can require a minimum. */
-    static final int SHELL_VERSION = 4;
+    static final int SHELL_VERSION = 5;
     static final String CHANNEL = "https://raw.githubusercontent.com/SarcasticLoudmouth/crucible-cardpacks/main/app/";
     // GitHub's API serves the newest file straight away (raw.githubusercontent.com can lag up to 5 minutes)
     static final String API = "https://api.github.com/repos/SarcasticLoudmouth/crucible-cardpacks/contents/app/";
@@ -311,6 +311,32 @@ public class MainActivity extends Activity {
                     if (!ok) body = "HTTP " + code;
                 } catch (Exception e) { body = e.toString(); }
                 final String js = "window.__nativeHttp(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(body) + ")";
+                runOnUiThread(() -> web.evaluateJavascript(js, null));
+            }).start();
+        }
+
+        /** Fetches a URL natively with extra request headers (e.g. a Decks of KeyForge API key). */
+        @JavascriptInterface
+        public void httpGetH(final String url, final String headersJson, final String id) {
+            new Thread(() -> {
+                boolean ok = false; String body;
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setRequestProperty("User-Agent", "CrucibleAdventures/1.0");
+                    JSONObject h = new JSONObject(headersJson == null ? "{}" : headersJson);
+                    java.util.Iterator<String> keys = h.keys();
+                    while (keys.hasNext()) { String k = keys.next(); c.setRequestProperty(k, h.getString(k)); }
+                    c.setConnectTimeout(15000); c.setReadTimeout(20000);
+                    int code = c.getResponseCode();
+                    InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+                    ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                    byte[] b = new byte[8192]; int r;
+                    while (in != null && (r = in.read(b)) > 0) buf.write(b, 0, r);
+                    body = buf.toString("UTF-8");
+                    ok = code < 400;
+                    if (!ok) body = "HTTP " + code + (body.length() > 0 ? ": " + body.substring(0, Math.min(200, body.length())) : "");
+                } catch (Exception e) { body = e.toString(); }
+                final String js = "window.__nativeHttpHDone&&window.__nativeHttpHDone(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(body) + ")";
                 runOnUiThread(() -> web.evaluateJavascript(js, null));
             }).start();
         }

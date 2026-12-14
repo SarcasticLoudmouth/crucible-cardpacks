@@ -1,20 +1,20 @@
 {
- "version": 51,
- "build": "v51",
- "date": "2026-12-14",
- "notes": "v51: The Forgemind Protocol rebuilt",
- "file": "index.html",
- "size": 4411964,
- "sha256": "208dfa009288560ea6de638defb4b48a544697f567e03a6eb7879089523dfc2d",
- "minShell": 0,
- "android": {
-  "shell": 4,
-  "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
-  "notes": "New app version: saves card art for offline play."
- },
- "windows": {
-  "shell": 3,
-  "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
-  "notes": "New app version: saves card art for offline play. Linux version now available too."
- }
+  "version": 52,
+  "build": "v52",
+  "date": "2026-12-14",
+  "notes": "v52: SAS ratings from Decks of KeyForge",
+  "file": "index.html",
+  "size": 4420746,
+  "sha256": "fd29965d70043057c4a4dd508ffdebc0974e3fa766a9d7772c70ae0d4413f975",
+  "minShell": 0,
+  "android": {
+    "shell": 5,
+    "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
+    "notes": "New app version: shows SAS ratings from Decks of KeyForge."
+  },
+  "windows": {
+    "shell": 4,
+    "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
+    "notes": "New app version: shows SAS ratings from Decks of KeyForge."
+  }
 }

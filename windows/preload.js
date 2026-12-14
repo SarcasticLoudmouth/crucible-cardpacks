@@ -4,6 +4,7 @@ window.AndroidBridge = {
   exit: () => ipcRenderer.send('exit'),
   vibrate: () => {},
   httpGet: (url, id) => ipcRenderer.send('httpGet', url, id),
+  httpGetH: (url, headersJson, id) => ipcRenderer.send('httpGetH', url, headersJson, id),
   saveFile: (name, b64) => ipcRenderer.sendSync('saveFile', name, b64),
   bootOk: () => ipcRenderer.send('bootOk'),
   checkUpdate: () => ipcRenderer.send('checkUpdate'),
