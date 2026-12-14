@@ -1,11 +1,11 @@
 {
- "version": 49,
- "build": "v49",
+ "version": 50,
+ "build": "v50",
  "date": "2026-12-14",
- "notes": "v49: quick play (first to 1 key)",
+ "notes": "v50: card action buttons pinned at the bottom",
  "file": "index.html",
- "size": 4403792,
- "sha256": "682ccee8b66d63369d10584eeff381a1836106471d60617af943432c170a4e6d",
+ "size": 4404068,
+ "sha256": "1abf862a10b9b2a1c4fbe62ed9624288094a07a44dc6546da88d66ef487d3092",
  "minShell": 0,
  "android": {
   "shell": 4,

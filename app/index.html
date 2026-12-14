@@ -105,7 +105,7 @@ label{display:block;font-weight:600;margin:10px 0 6px}
 .stext{margin:12px 0;padding:12px;background:#0007;border-radius:12px;line-height:1.5}
 .sman{color:#ffc47a;font-size:13px;margin-bottom:8px}.sstate{color:#bcd3ff;font-size:13px;margin-bottom:8px}.swhy{color:var(--mut);font-size:13px;margin-bottom:8px;font-style:italic}
 .sbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sbtns button:only-child{grid-column:span 2}
-.sbtns.stop{position:sticky;top:-16px;z-index:3;margin:10px -16px 4px;padding:10px 16px;background:linear-gradient(180deg,color-mix(in srgb,var(--hc) 30%,#151935) 70%,transparent);backdrop-filter:blur(6px)}.sbtns.stop button{padding:13px 8px;font-size:15px}
+.sbtns.sbot{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));z-index:3;margin:12px -16px calc(-18px - env(safe-area-inset-bottom));padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(0deg,#10132a 72%,transparent);backdrop-filter:blur(6px);border-top:1px solid #ffffff14}.sbtns.sbot button{padding:14px 8px;font-size:15px}
 .tools{margin-top:12px}.tools summary{cursor:pointer;color:var(--mut);font-size:13px}.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .modal{position:fixed;inset:0;z-index:60;background:#000a;display:none;align-items:center;justify-content:center;padding:16px}
 .modal.on{display:flex}.modal.low{align-items:flex-start;padding-top:14vh;background:#0006}
@@ -7798,7 +7798,6 @@ const GameUI={
     const sheet=$('#sheet');
     sheet.innerHTML=`<div class="sbox" style="--hc:${hm.c}">
       <div class="shead"><div class="sart">${d.art||hm.g}</div><div><div class="sname">${esc(d.name)}</div><div class="ssub">${esc(d.house)} · ${d.type}${d.traits?' · '+esc(d.traits):''}${pipsText(d)?` · <b class="ae">${pipsText(d)}</b>`:''}${pw!=null?` · <b>${pw}</b> power${ar?` · <b>${ar}</b> armor`:''}`:''}</div></div><button class="x" id="sx">✕</button></div>
-      ${B.length?`<div class="sbtns stop">${B.map((b,i)=>`<button data-b="${i}" class="${b.cls}">${esc(b.label)}</button>`).join('')}</div>`:''}
       ${pw!=null&&inPlay?`<div class="sstats"><div class="sst atk"><b>⚔ ${d.fightDmg!=null?d.fightDmg:pw}</b><small>damage it deals in a fight</small></div><div class="sst life"><b>❤ ${Math.max(0,pw-c.damage)} / ${pw}</b><small>life left${c.damage?` · ${c.damage} damage taken`:''}</small><div class="hpbar"><i style="width:${Math.max(0,Math.min(100,(pw-c.damage)/Math.max(1,pw)*100))}%"></i></div></div>${ar?`<div class="sst arm"><b>🛡 ${ar}</b><small>armor (absorbs damage each turn)</small></div>`:''}</div>`:''}
       ${kws.length?`<div class="skw">${kws.map(k=>`<span title="${esc(KW_HELP[k.split(' ')[0]]||'')}">${esc(k)}</span>`).join('')}</div><div class="kwhelp">${kws.map(k=>KW_HELP[k.split(' ')[0]]?`<div><b>${esc(k)}</b> — ${esc(KW_HELP[k.split(' ')[0]])}</div>`:'').join('')}</div>`:''}
       ${ArtStore.full(d)?`<div class="pipwrap sfullw"><img class="sfull" src="${ArtStore.full(d)}" alt="${esc(d.name)} card">${pipOverlay(d,true)}</div>`:ArtStore.get(d)?`<div class="simg pipwrap" style="background-image:${cssUrl(ArtStore.get(d))}">${pipOverlay(d,false)}</div>`:pipOverlay(d,false)?`<div class="pipwrap pipbare">${pipOverlay(d,false)}</div>`:''}
@@ -7808,6 +7807,7 @@ const GameUI={
       ${why?`<div class="swhy">${esc(why)}</div>`:''}
       ${d.isBoss?'':`<label class="setart">🖼 ${ArtStore.get(d)?'Change':'Add'} art for this card<input type="file" accept="image/*" id="artOne" hidden></label>`}
       <details class="tools"><summary>Manual tools</summary>${this.toolsHTML(c,inPlay)}</details>
+      ${B.length?`<div class="sbtns sbot">${B.map((b,i)=>`<button data-b="${i}" class="${b.cls}">${esc(b.label)}</button>`).join('')}</div>`:''}
     </div>`;
     sheet.className='sheet on';
     sheet.querySelector('#sx').onclick=()=>this.closeSheet();
@@ -8811,7 +8811,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v49';
+const BUILD_ID='v50';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -8919,6 +8919,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:50,items:['Card view: Play, Discard, Fight, Reap and Action buttons now sit at the bottom of the screen and stay pinned there while you scroll the card.']},
   {v:49,items:['⚡ Quick play: the first player to forge 1 key wins. Tap “First to 1 key” on the home screen for an instant game against a random AI deck at your difficulty, tick “Quick play” in the Duel setup (works with sealed and random opponents too), or turn it on when hosting an online battle.','Quick-play results get their own line in 🏆 Trophies, plus a new “Lightning round” achievement.']},
   {v:48,items:['🎪 Menagerie decks now use the real Menagerie 2024 packets — 32 of them, from Auto-Frog and GenKA to the Four Horsemen, Epic Quest, Niffle Kong, Blorb Hive and the Legendary Keyraken. A packet decides the deck’s houses, and packets that come with a token creature (Blorb, Strange Shell, Cultist) bring it along.']},
   {v:47,items:['🎪 Menagerie decks: pick “Menagerie” as the set for random decks, sealed matches (Duel or online) and brand-new AI opponents. Houses and cards come from the first seven sets plus house Keyraken, and each deck gets one or two themed Menagerie packets — a trait pack, three copies of one card, a keyword squad or a gigantic creature.']},
