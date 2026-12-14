@@ -8810,7 +8810,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v46';
+const BUILD_ID='v47';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -8918,6 +8918,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:47,items:['🎪 Menagerie decks: pick “Menagerie” as the set for random decks, sealed matches (Duel or online) and brand-new AI opponents. Houses and cards come from the first seven sets plus house Keyraken, and each deck gets one or two themed Menagerie packets — a trait pack, three copies of one card, a keyword squad or a gigantic creature.']},
   {v:46,items:['Gigantic creatures (Mass Mutation, Monuments of Mutation, Draconian Measures): random and sealed decks can now contain them — both halves, like a real deck.','Imported decks pair up gigantic halves even when the deck data doesn’t say which half is which.','Tapping a gigantic half now tells you what you need to play it.']},
   {v:45,items:['🎲 Random real decks: My decks → “New random real deck” opens a brand-new deck from any set or one you pick — with a deck-opening animation and fanfare. Save any you like.','Sealed matches: in Duel, tick “Sealed match” and both you and the AI get fresh random decks of about the same strength, from any set or one you choose. Or face a “Brand-new random deck” opponent. Save either deck at the end.','Online: sealed matches, random decks, an optional turn timer, a ⏰ Nudge button, “opponent away / disconnected” notices, Rejoin if the app closes mid-match, and a Recent opponents list with records and one-tap re-invites.','🏆 Trophies: 22 achievements plus win rates by mode, by deck and by online opponent.','Phones in landscape: the board sits on the left and your hand in a column on the right.','Settings: download card art for offline play, and 🐞 Report a problem (also in the ☰ Menu during a game).','A Linux version of the app, and every version — Android, Windows, Linux and browser — plays online with every other.']},
   {v:44,items:['Invite links: hosting an online battle now gives you a link to send. Your friend can play right in their web browser — no download — and pick a starter deck, one of 8 ready-made real decks, or import their own.','Your online name and deck are remembered as soon as you type or pick them.']},
@@ -9365,22 +9366,39 @@ const More=typeof App==='undefined'?null:(()=>{
 let RP=null;
 const RW={C:1,U:0.55,R:0.22,S:0.22};
 function rpools(){ if(RP) return RP; const IMG=typeof REAL_IMG!=='undefined'?REAL_IMG:''; const pools={};
-  for(const r of REAL_CARDS){ if(r[2]==='Keyraken'||r[2]==='Ouboros'||!r[10]) continue;
+  for(const r of REAL_CARDS){ if(r[2]==='Ouboros'||!r[10]||(r[2]==='Keyraken'&&r[10]!=='MG24')) continue;
     const rw={id:r[0],card_title:r[0],card_type:r[1],house:r[2],amber:r[3],power:r[4],armor:r[5],card_text:r[6],traits:r[7],front_image:r[8]?(r[8][0]==='~'?IMG+r[8].slice(1):r[8]):'',rarity:r[9]};
     let def; try{ def=makeDef(rw); }catch(e){ continue; } const giant=/play only with the other half/i.test(r[6]||''); if(def.auto!=='full') continue;
     const k=r[10]+'|'+r[2]; (pools[k]=pools[k]||[]).push({rw,w:(RW[String(r[9]||'C')[0]]||0.5)*(giant?0.6:1),rare:giant||/^[RS]/.test(String(r[9]||'')),giant}); }
   const sets={}; for(const k of Object.keys(pools)){ const [st,h]=k.split('|'); if(pools[k].length>=14) (sets[st]=sets[st]||[]).push(h); }
   for(const st of Object.keys(sets)) if(sets[st].length<3) delete sets[st];
-  return RP={pools,sets,list:Object.keys(sets).sort()}; }
+  // Menagerie: any house and card from sets 1–7 (CotA … GR), plus house Keyraken
+  const MSETS=['CotA','AoA','WC','MM','DT','WoE','GR']; const men={};
+  for(const k of Object.keys(pools)){ const [st,h]=k.split('|'); if(MSETS.includes(st)||(st==='MG24'&&h==='Keyraken')) (men[h]=men[h]||[]).push(...pools[k]); }
+  for(const h of Object.keys(men)) if(men[h].length<14) delete men[h];
+  const list=Object.keys(sets).sort(); if(Object.keys(men).length>=3){ sets.MG24=Object.keys(men); list.push('MG24'); }
+  return RP={pools,sets,list,men}; }
+const kwOf=rw=>{ const t=(rw.card_text||'').split('\n')[0]; return ['Elusive','Taunt','Skirmish','Poison','Deploy','Alpha','Omega','Assault','Hazardous','Splash-attack'].filter(k=>new RegExp('\\b'+k+'\\b').test(t)); };
+const trOf=rw=>String(rw.traits||'').split(/\s*[•·,]\s*/).map(x=>x.trim()).filter(Boolean);
+// a Menagerie packet: a themed group of cards from one house
+function packet(pool,rng,room){ const pick=L=>L[Math.floor(rng()*L.length)]; const kinds=shuffle(['trait','trait','copies','keyword','giant'],rng);
+  for(const kind of kinds){
+    if(kind==='trait'){ const T={}; for(const x of pool) if(!x.giant) for(const t of trOf(x.rw)) (T[t]=T[t]||new Map()).set(x.rw.card_title,x); const ok=Object.entries(T).filter(([t,m])=>m.size>=4&&!/^(human|robot|power|item|location|vehicle|structure)$/i.test(t)); if(!ok.length) continue; const [t,m]=pick(ok); const n=Math.min(room,3+Math.floor(rng()*3)); const L=shuffle([...m.values()],rng).slice(0,n); if(L.length<3) continue; return {name:`${t[0].toUpperCase()+t.slice(1)} pack`,cards:L.map(x=>Object.assign({},x.rw))}; }
+    if(kind==='copies'){ const x=pick(pool.filter(y=>!y.giant)); const n=Math.min(room,3); return {name:`Triple ${x.rw.card_title}`,cards:Array.from({length:n},()=>Object.assign({},x.rw))}; }
+    if(kind==='keyword'){ const K={}; for(const x of pool) if(!x.giant) for(const k of kwOf(x.rw)) (K[k]=K[k]||new Map()).set(x.rw.card_title,x); const ok=Object.entries(K).filter(([k,m])=>m.size>=3); if(!ok.length) continue; const [k,m]=pick(ok); const L=shuffle([...m.values()],rng).slice(0,Math.min(room,4)); return {name:`${k} squad`,cards:L.map(x=>Object.assign({},x.rw))}; }
+    if(kind==='giant'){ const G=pool.filter(y=>y.giant); if(!G.length||room<2) continue; const x=pick(G); return {name:`${x.rw.card_title} rising`,cards:[Object.assign({},x.rw,{card_type:'Creature1'}),Object.assign({},x.rw,{card_type:'Creature2',amber:0})]}; }
+  } return null; }
 function rid(rng){ return Math.floor(rng()*36**6).toString(36).padStart(6,'0'); }
 function archonName(rng){ return ARCHON_A[Math.floor(rng()*ARCHON_A.length)]+ARCHON_B[Math.floor(rng()*ARCHON_B.length)]+', '+ARCHON_T[Math.floor(rng()*ARCHON_T.length)]; }
 // one deck: a single set, three of its houses, 12 cards each, rarer cards less likely (like a real deck)
 function makeDeck(o={}){ const R=rpools(); const rng=mulberry(o.seed!=null?o.seed:(Math.random()*1e9)|0);
   const st=o.set&&R.sets[o.set]?o.set:R.list[Math.floor(rng()*R.list.length)];
-  const hs=shuffle(R.sets[st].slice(),rng).slice(0,3); const cards=[];
-  for(const h of hs){ const P=R.pools[st+'|'+h]; const cnt=new Map(); let n=0,guard=0; const tot=P.reduce((a,x)=>a+x.w,0);
+  const hs=shuffle(R.sets[st].slice(),rng).slice(0,3); const cards=[]; const men=st==='MG24'; const packets=[];
+  // Menagerie decks get one or two packets first, then the normal fill
+  const pre={}; if(men){ const np=rng()<0.35?2:1; for(let i=0;i<np;i++){ const h=hs[Math.floor(rng()*3)]; const have=(pre[h]||[]).length; const pk=packet(R.men[h],rng,Math.min(6,12-have)); if(pk){ (pre[h]=pre[h]||[]).push(...pk.cards); packets.push(`${pk.name} (${h})`); } } }
+  for(const h of hs){ const P=men?R.men[h]:R.pools[st+'|'+h]; if(pre[h]) cards.push(...pre[h]); const cnt=new Map(); let n=men?(pre[h]||[]).length:0,guard=0; const tot=P.reduce((a,x)=>a+x.w,0);
     while(n<12&&guard++<3000){ let t=rng()*tot, j=0; while(t>P[j].w){ t-=P[j].w; j++; } const x=P[j]; const m=cnt.get(x)||0; if(m>=(x.rare?1:2)) continue; if(x.giant){ if(n>10) continue; cnt.set(x,1); cards.push(Object.assign({},x.rw,{card_type:'Creature1'}),Object.assign({},x.rw,{card_type:'Creature2',amber:0})); n+=2; continue; } cnt.set(x,m+1); cards.push(Object.assign({},x.rw)); n++; } }
-  const d={name:archonName(rng),id:'rnd-'+rid(rng),houses:hs,set:st,cards,source:`Random deck · ${SET_NAMES[st]||st}`,random:true}; d.power=deckPower(d); return d; }
+  const d={name:archonName(rng),id:'rnd-'+rid(rng),houses:hs,set:st,cards,source:`Random deck · ${SET_NAMES[st]||st}`,random:true}; if(packets.length) d.packets=packets; d.power=deckPower(d); return d; }
 function deckNear(target,o={}){ let best=null; const base=o.seed!=null?o.seed:(Math.random()*1e9)|0;
   for(let i=0;i<(o.tries||10);i++){ const d=makeDeck(Object.assign({},o,{seed:base+i*7919})); const df=Math.abs(d.power-target); if(!best||df<best.df) best={d,df}; if(df<=2) break; } return best.d; }
 // sealed: two random decks of about the same strength
@@ -9394,7 +9412,7 @@ async function newRandomDeck(){
   const v=await App.modal('<h3>🎲 New random deck</h3><p class="small muted">A fresh deck of real cards from one set: three houses, 12 cards each, with rarer cards less common — like opening a real deck.</p>',[{label:'Any set',value:'*'},...sets.map(s=>({label:SET_NAMES[s]||s,value:s,cls:'ghost'})),{label:'Cancel',value:null,cls:'ghost'}]);
   if(!v) return; const d=makeDeck({set:v==='*'?null:v}); await reveal(d,'Your new random deck'); preview(d,true); }
 function preview(d,offerSave){ const hs=d.houses.map(h=>`${houseMeta(h).g} ${esc(h)}`).join(' · ');
-  App.modal(`<h3>${esc(d.name)}</h3><p class="small">${hs}<br>${esc(SET_NAMES[d.set]||d.set||'')} · Power <b>${d.power||deckPower(d)}</b></p><div class="small" style="text-align:left;max-height:40vh;overflow:auto;columns:2;column-gap:14px">${d.houses.map(h=>`<b>${esc(h)}</b><br>`+d.cards.filter(c=>c.house===h).map(c=>esc(c.card_title)).join('<br>')+'<br>').join('<br>')}</div>`,
+  App.modal(`<h3>${esc(d.name)}</h3><p class="small">${hs}<br>${esc(SET_NAMES[d.set]||d.set||'')} · Power <b>${d.power||deckPower(d)}</b>${d.packets?`<br>🎪 Menagerie packets: ${d.packets.map(esc).join(', ')}`:''}</p><div class="small" style="text-align:left;max-height:40vh;overflow:auto;columns:2;column-gap:14px">${d.houses.map(h=>`<b>${esc(h)}</b><br>`+d.cards.filter(c=>c.house===h).map(c=>esc(c.card_title)).join('<br>')+'<br>').join('<br>')}</div>`,
     [...(offerSave?[{label:'💾 Save deck',value:'save'},{label:'🎲 Another one',value:'again',cls:'ghost'}]:[]),{label:'Close',value:null,cls:'ghost'}])
     .then(v=>{ if(v==='save'){ saveDeck(d); if(document.querySelector('#decks.on')) App.deckScreen(); } else if(v==='again'){ const n=makeDeck({set:d.set}); reveal(n,'Your new random deck').then(()=>preview(n,true)); } }); }
 
@@ -9444,7 +9462,7 @@ function reveal(d,label,auto){ return new Promise(res=>{
   el.innerHTML=`<div class="rvRays"></div><div class="rvBox"><div class="rvLid">🔑</div><div class="rvBody"><span>KeyForge</span></div></div><div class="rvFlash"></div>
    <div class="rvInfo"><div class="rvLab">${esc(label||'A new deck')}</div><div class="rvName">${esc(d.name)}</div>
     <div class="rvHs">${d.houses.map((h,i)=>`<span class="hchip" style="--hc:${hm(h).c};animation-delay:${1.5+i*0.35}s">${hm(h).g} ${esc(h)}</span>`).join('')}</div>
-    <div class="rvSub">${esc(SET_NAMES[d.set]||d.set||'')} · Power ${d.power||deckPower(d)}</div></div>
+    <div class="rvSub">${esc(SET_NAMES[d.set]||d.set||'')} · Power ${d.power||deckPower(d)}${d.packets?`<br>🎪 ${d.packets.map(esc).join(' · ')}`:''}</div></div>
    <div class="rvFan">${top.map((x,i)=>{ const a=ArtStore.get(x.df); const rot=(i-(top.length-1)/2)*12; return `<div class="rvCard" style="--hc:${hm(x.df.house).c};--r:${rot}deg;--x:${(i-(top.length-1)/2)*54}px;animation-delay:${2.6+i*0.12}s;${a?`background-image:linear-gradient(transparent 50%,#000c),${cssUrl(a)}`:''}"><b>${esc(x.df.name)}</b>${/^[RS]/.test(String(x.c.rarity||''))?'<i>★</i>':''}</div>`; }).join('')}</div>
    <button class="rvGo">Continue ▶</button>`;
   document.body.appendChild(el);

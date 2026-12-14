@@ -1,11 +1,11 @@
 {
- "version": 46,
- "build": "v46",
+ "version": 47,
+ "build": "v47",
  "date": "2026-12-14",
- "notes": "v46: gigantic creatures in random/sealed decks, half pairing for imports",
+ "notes": "v47: Menagerie random and sealed decks",
  "file": "index.html",
- "size": 4390217,
- "sha256": "652edb125f3af059d5a8668d890649ba0899d986abc1fff54f4042c846c63f5a",
+ "size": 4393653,
+ "sha256": "f583252479123df79f70d2e427a0e82bc85675d0a9a03b0a9513ac42a25f777b",
  "minShell": 0,
  "android": {
   "shell": 4,
