@@ -26,7 +26,11 @@ jobs:
       - name: Build APK
         working-directory: android
         env: { ANDROID_KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' }
-        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon --stacktrace
+        # retries: Maven Central occasionally fails to serve libraries for a minute or two
+        run: |
+          chmod +x gradlew
+          for i in 1 2 3; do ./gradlew assembleRelease --no-daemon --stacktrace --refresh-dependencies && exit 0; echo "Build attempt $i failed, retrying in 60s"; sleep 60; done
+          exit 1
       - run: cp android/app/build/outputs/apk/release/app-release.apk CrucibleAdventures.apk
       - uses: actions/upload-artifact@v4
         with: { name: android, path: CrucibleAdventures.apk }
