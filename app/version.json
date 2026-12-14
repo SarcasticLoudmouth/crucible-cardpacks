@@ -1,11 +1,11 @@
 {
- "version": 54,
- "build": "v54",
+ "version": 55,
+ "build": "v55",
  "date": "2026-12-14",
- "notes": "v54: Gormangeist real double-sided backs, Be Our Geist / Empathic Malice / Tick-Tock / Bizarre Wall Clock, freeze fix",
+ "notes": "v55: cosmetics, archon profiles, undo, turn summary, tutorial goals, colorblind mode",
  "file": "index.html",
- "size": 6949320,
- "sha256": "a899270ab361980a8fa33b80d386d2fa58fabe6110ac0db11ac101148fb7bc43",
+ "size": 6989339,
+ "sha256": "05ad724af17a3eb3bb88910d27e5e61b8d341f1f3001a06fe8a8626195e833be",
  "minShell": 0,
  "android": {
   "shell": 5,

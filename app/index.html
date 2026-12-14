@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0d1a"><meta name="color-scheme" content="dark">
 <title>Crucible Adventures — KeyForge Solo</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#0b0d1a;--bg2:#141833;--ink:#e9e6ff;--mut:#9aa0c3;--gold:#f2c14e;--ae:#ffcf4a;--red:#ff5a5f;--line:#2a2f57}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -444,6 +444,43 @@ body:not(.ingame) #side, body:not(.ingame) #logPanel.desk{display:none}
 
 .sasB{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:#1f6feb33;border:1px solid #58a6ff88;color:#cfe3ff;vertical-align:middle}
 .sasBox{margin:8px 0;padding:8px 10px;border-radius:10px;background:#1f6feb18;border:1px solid #58a6ff55;text-align:left}.sasBig{font-size:28px;font-weight:800;color:#9cc8ff}
+
+/* cosmetics */
+.cosTabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}.cosTabs .on{background:#f2c14e;color:#1a1300;border-color:#f2c14e}
+.cosBody h3{margin:14px 0 6px;font-size:15px}
+.cosG{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.cosG.av{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}.cosG.ti{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.cosT{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:12px;background:#151a3a;border:2px solid #2b3366;color:var(--ink);font:600 13px Inter,system-ui;cursor:pointer;text-align:center;min-height:44px;justify-content:center}
+.cosT.on{border-color:#f2c14e;box-shadow:0 0 12px #f2c14e55}.cosT.locked{opacity:.5;filter:grayscale(.8)}.cosT .req{font:400 10.5px Inter,system-ui;color:#c9b98f;line-height:1.25}
+.cosAv{font-size:30px;line-height:1}.cosG.av .req{display:none}.cosG.av .cosT.locked::after{content:"🔒";position:absolute;right:3px;bottom:2px;font-size:11px}.cosBn{display:block;width:100%;height:26px;border-radius:7px}
+.matSw{display:block;width:100%;height:70px;border-radius:9px;background:radial-gradient(800px 400px at 50% -10%,#2b2160 0%,#0d1020 60%);border:1px solid #ffffff1a}
+.cosKey{display:flex;gap:6px;font-size:26px}.cosKey .key{border:0;padding:0;font-style:normal}
+.key.kst,.kst{font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans',sans-serif;filter:drop-shadow(0 0 5px currentColor)!important}
+.forge .kst{display:inline-block;font-size:110px;line-height:1}
+.arcCard{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;border:1px solid #ffffff2a;box-shadow:0 6px 18px #0008;color:#fff;min-width:0}
+.arcCard.big{margin:4px 0 14px}.arcAv{font-size:40px;width:56px;height:56px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#0006;border:2px solid #ffffff44;flex:none}
+.arcTx{display:flex;flex-direction:column;min-width:0}.arcTx b{font:800 18px Cinzel,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arcTx small{color:#ffe9b0;font-weight:600}.arcSt{font-size:11.5px;color:#ffffffcc}
+.arcVs{position:fixed;inset:0;z-index:80;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;animation:olIn .3s ease-out;transition:opacity .45s}
+.arcVs .arcCard{width:min(380px,90vw)}.arcVs .l{animation:arcL .6s cubic-bezier(.2,1.4,.4,1)}.arcVs .r{animation:arcR .6s cubic-bezier(.2,1.4,.4,1)}
+.arcVs .vsX{font:900 44px Cinzel,serif;color:#f2c14e;text-shadow:0 0 20px #f2c14e88;animation:arcV .7s ease-out}.arcVs.out{opacity:0}
+@keyframes arcL{from{transform:translateX(-120vw)}to{transform:none}}@keyframes arcR{from{transform:translateX(120vw)}to{transform:none}}@keyframes arcV{from{transform:scale(3);opacity:0}to{transform:none;opacity:1}}
+.arcMini{margin-right:5px}.arcTitle{display:block;font-size:10.5px;color:#ffe9b0;font-weight:600;line-height:1.1}
+.flairCv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:65}
+.cosNew{margin-top:10px;padding:8px 10px;border-radius:10px;background:#2a1f4a;border:1px solid #c77dff66;font-size:13px}.cosNew b{display:block;margin-bottom:3px}
+.olEmote .eAv{font-size:20px;margin-right:6px;vertical-align:middle}
+
+/* polish */
+.cbg{display:none}
+body.cb .cbg{display:flex;position:absolute;left:3px;bottom:3px;width:20px;height:20px;border-radius:50%;background:#000c;border:1.5px solid var(--hc);align-items:center;justify-content:center;font-size:12px;z-index:3;pointer-events:none}
+body.cb .key::after{content:attr(data-l);font:800 8px Inter,system-ui;margin-left:1px;vertical-align:super;color:inherit;filter:none}
+body.cb .hp.low .hpf{background-image:repeating-linear-gradient(45deg,#0005 0 3px,transparent 3px 6px)}body.cb .hp.mid .hpf{background-image:repeating-linear-gradient(90deg,#0004 0 2px,transparent 2px 6px)}
+#turnSum{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 96px);transform:translateX(-50%);z-index:58;width:min(420px,94vw);background:#12173add;backdrop-filter:blur(6px);border:1px solid #f2c14e55;border-radius:14px;padding:8px 12px;box-shadow:0 8px 24px #000a;font-size:12.5px;animation:olIn .3s ease-out;transition:opacity .35s,transform .35s;max-height:60vh;overflow:auto}
+#turnSum.out{opacity:0;transform:translateX(-50%) translateY(-10px)}#turnSum.held{border-color:#f2c14e}
+#turnSum .tsH{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.tsX{background:none;border:0;color:#fff9;font-size:16px;padding:2px 6px;cursor:pointer}
+#turnSum .tsC{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}#turnSum .tsC span{background:#ffffff14;border-radius:8px;padding:2px 7px}.tsK{color:#f2c14e}#turnSum .tsC .tsL{color:#ff8a8a}
+#turnSum .tsL>div{padding:2px 0;border-top:1px solid #ffffff10;color:#d6dcf5}.tsMore{margin-top:5px}
+#tutGoals{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:57;background:#1a2150ee;border:1px solid #7ee08166;border-radius:12px;padding:6px 10px;font-size:12px;cursor:pointer;max-width:240px;box-shadow:0 6px 16px #0008}
+#tutGoals .tgL{display:none;margin-top:4px}#tutGoals.open .tgL{display:block}#tutGoals .tgL div{padding:1px 0;color:#c8d0ee}#tutGoals .tgL .ok{color:#9ff0a2}
+#tutGoals.pulse{animation:tgP .9s ease-out}@keyframes tgP{0%{box-shadow:0 0 0 0 #7ee081aa}100%{box-shadow:0 0 0 14px #7ee08100}}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -7738,8 +7775,8 @@ const App={
     if(again){ this.sel.tutorial=false; this.start(Object.assign({},P,{seed:(Math.random()*1e9)|0,events:null,tutorial:false})); } else this.home();
   },
   // Undo: rebuild the game from its start and replay every recorded choice except the last action.
-  undo(){ const pt=GameUI.undoPt; if(!pt||!this.g||this.g.over||GameUI.busy) return; GameUI.undoPt=null;
-    const P=Object.assign({},this.cur,{events:GameUI.rec.slice(0,pt.idx)}); const g=this.g; g.over={winner:-1,reason:'undo'}; GameUI.abort(); this.g=null; GameUI.replay=null; this.start(P); },
+  undo(){ const S=GameUI.undoStack||[]; if(!S.length||!this.g||this.g.over||GameUI.busy) return; const idx=S.pop(); GameUI.undoPt=null; App._undoKeep=S.slice();
+    const P=Object.assign({},this.cur,{events:GameUI.rec.slice(0,idx)}); const g=this.g; g.over={winner:-1,reason:'undo'}; GameUI.abort(); this.g=null; GameUI.replay=null; this.start(P); },
   saveProgress(){ if(!this.cur||!this.g||this.g.over||this.cur.online) return; const P=Object.assign({},this.cur,{events:GameUI.rec,turn:this.g.turn,savedAt:Date.now()}); try{ localStorage.setItem('kf_save',JSON.stringify(P)); }catch(e){ console.warn('save failed',e); } },
   clearSave(){ try{ localStorage.removeItem('kf_save'); }catch(e){} },
   loadSave(){ const s=store.get('kf_save',null); return s&&s.v===2&&s.deck?s:null; },
@@ -7778,7 +7815,7 @@ const GameUI={
     this.rIdx++; if(this.rIdx>=this.replay.length) setTimeout(()=>{ if(this.replay&&this.rIdx>=this.replay.length) this.endReplay(); },0);
     return ev;
   },
-  endReplay(desync){ if(!this.replay) return; this.rec=this.replay.slice(0,this.rIdx); this.replay=null; $('#restoring').classList.remove('on'); App.saveProgress(); if(desync) App.toast('The saved game could only be partly restored — continuing from the last good point.',true); this.render(); },
+  endReplay(desync){ if(!this.replay) return; this.rec=this.replay.slice(0,this.rIdx); if(App._undoKeep){ this.undoStack=App._undoKeep; App._undoKeep=null; if(this.undoStack.length) this.undoPt={idx:this.undoStack[this.undoStack.length-1]}; } this.replay=null; $('#restoring').classList.remove('on'); App.saveProgress(); if(desync) App.toast('The saved game could only be partly restored — continuing from the last good point.',true); this.render(); },
   chooseHouse(p){
     const r=this.next('house'); if(r) return Promise.resolve(this.revive(r.v));
     this.skipAI=false;
@@ -7819,7 +7856,7 @@ const GameUI={
   },
   manual(c,text){ App.toast(`⚠ ${c?c.def.name+': ':''}resolve by hand — “${text}”. Tap any card → Manual tools.`); return Promise.resolve(); },
   async main(p){
-    const g=this.g; this.undoPt=null; this.skipAI=false;
+    const g=this.g; this.undoPt=null; this.undoStack=[]; this.skipAI=false;
     while(this.replay&&!g.over){
       const ev=this.peek(); if(!ev){ this.endReplay(); break; }
       if(!['act','adv','tool','tide','end','rogue'].includes(ev.t)){ this.endReplay(true); break; }
@@ -7861,18 +7898,18 @@ const GameUI={
     this.record({t:'act',at:a.t,cu:a.c.uid,opts:o2});
     try{ await this.g.act(this.g.p[this.me],a,o2); } catch(e){ console.error(e); App.toast('Error: '+e.message,true); }
     // undo is offered only if nothing random or hidden happened (no shuffles, draws, random picks or reveals)
-    if(!g.over&&snap()===pt.s&&!this.replay&&!(App.cur&&App.cur.online)) this.undoPt=pt;
+    if(!g.over&&!this.replay&&!(App.cur&&App.cur.online)){ (this.undoStack=this.undoStack||[]).push(pt.idx); this.undoPt=pt; }
     this.busy=false;
     if(this.g.over&&this.mainRes){ const r=this.mainRes; this.mainRes=null; r(); }
     this.render();
   },
   async rogueAct(i){
-    if(this.busy||!this.mainRes) return; const g=this.g; this.undoPt=null;
+    if(this.busy||!this.mainRes) return; const g=this.g; this.undoPt=null; this.undoStack=[];
     this.closeSheet(); this.busy=true; this.render(); this.record({t:'rogue',id:i});
     try{ await Rogue.useCons(g,g.p[this.me],i); }catch(e){ console.error(e); App.toast('Error: '+e.message,true); }
     this.busy=false; if(g.over&&this.mainRes){ const r=this.mainRes; this.mainRes=null; r(); } this.render();
   },
-  async advAct(id,arg){ this.undoPt=null;
+  async advAct(id,arg){ this.undoPt=null; this.undoStack=[];
     if(this.busy||!this.mainRes) return; const g=this.g;
     const a=(g.adv.actions(g,g.p[this.me])||[]).find(x=>x.id===id&&(arg==null||x.arg==null||String(x.arg)===String(arg))); if(a&&!a.enabled){ App.toast(a.hint||'Not available right now.'); return; }
     this.closeSheet(); this.busy=true; this.render();
@@ -8068,7 +8105,7 @@ const GameUI={
       <div class="badges">${badges}</div>
       ${inPlay&&c.aember?`<div class="pips" title="${c.aember}Æ on this creature">${'<i>Æ</i>'.repeat(Math.min(c.aember,c.aember>3?2:3))}${c.aember>3?`<b>+${c.aember-2}</b>`:''}</div>`:''}
       ${d.auto!=='full'?'<div class="warn">⚠</div>':''}${prev}
-      ${o.hand?`<div class="hglyph">${hm.g}</div>`:''}
+      ${o.hand?`<div class="hglyph">${hm.g}</div>`:`<div class="cbg" title="${esc(d.house||'')}">${hm.g}</div>`}
     </div>`;
   },
   render(){
@@ -8078,7 +8115,7 @@ const GameUI={
     const me=g.p[this.me], op=g.p[1-this.me];
     const myTurn=!!this.mainRes&&!this.busy;
     const legal=myTurn?g.legal(me):[]; const canSet=new Set(legal.filter(a=>a.t!=='discard').map(a=>a.c.uid));
-    const keys=(p)=>{ const C=p.keyColors||[]; return (g.keysToWin===1?['yellow']:['yellow','red','blue']).map(k=>{ const on=g.keysToWin===1?p.keys>=1:C.includes(k); return `<span class="key kc-${k} ${on?'on':''}" title="${k} key ${on?'forged':'not forged'}">${on?'🔑':'○'}</span>`; }).join('')+(p.keys>C.length?`<span class="key on">🔑×${p.keys-C.length}</span>`:''); };
+    const keys=(p)=>{ const C=p.keyColors||[]; return (g.keysToWin===1?['yellow']:['yellow','red','blue']).map(k=>{ const on=g.keysToWin===1?p.keys>=1:C.includes(k); return `<span class="key kc-${k} ${on?'on':''}" data-l="${k[0].toUpperCase()}" title="${k} key ${on?'forged':'not forged'}">${on?'🔑':'○'}</span>`; }).join('')+(p.keys>C.length?`<span class="key on">🔑×${p.keys-C.length}</span>`:''); };
     const tr=g.adv&&g.adv.track?g.adv.track(g):null;
     $('#oppBar').innerHTML=`<div class="pn">${g.adv?`<span class="bossName">${esc(op.name)}</span>`:esc(op.name)+` <span class="lvl lvl-${op.aiLevel}">${({easy:'Easy',normal:'Normal',heroic:'Heroic',legendary:'Legendary'})[op.aiLevel]||''}</span>`}</div>
       <div class="pool" id="pool${1-this.me}"><span class="aeI">Æ</span>${op.aember}${g.adv&&g.adv.id==='heist'?'<small> vault</small>':''}</div>
@@ -8116,7 +8153,7 @@ const GameUI={
     }
     else if(cs){ mid=`<div class="prompt">${esc(cs.prompt)}${cs.max>1?(cs.min>=cs.max?` (choose ${cs.max} — ${cs.picked.length}/${cs.max})`:` (up to ${cs.max})`):''}</div><div class="mbtn">${(cs.min===0||cs.max>1)?`<button id="cDone" ${cs.picked.length<Math.min(cs.min,cs.cands.length)?'disabled':''}>${cs.picked.length?'Confirm':(cs.min>0?'Choose':'Skip')}</button>`:''}</div>`; }
     else if(g.over) mid=`<div class="prompt">${esc(g.over.reason||'')}</div>`;
-    else if(this.mainRes){ const n=legal.length; mid=`<div class="prompt">${this.busy?'Resolving…':(n?'Tap a glowing card to play or use it.':'Nothing left to do.')}${g.turn===1&&!g.adv?' <i>(First turn: play 1 card)</i>':''}</div><div class="mbtn">${g._rogue&&!this.busy&&typeof Rogue!=='undefined'?`<span class="advbtns">${Rogue.battleButtons(g)}</span> `:''}${g.adv&&g.adv.actions&&!this.busy?`<span class="advbtns">${g.adv.actions(g,me).map(a=>`<button class="sm advbtn" data-adv-act="${a.id}"${a.arg!=null?` data-adv-arg="${esc(String(a.arg))}"`:''} title="${esc(a.hint||'')}" ${a.enabled?'':'disabled'}>${esc(a.label)}</button>`).join('')}</span> `:''}${g.tideInUse&&g.tide!==0&&!this.busy&&!(g.adv&&g.adv.customTide)?`<button id="tideB" class="ghost sm" title="Omni: Raise the tide. Gain 3 chains.">🌊 Raise tide</button> `:''}${this.undoPt&&!this.busy&&!this.replay?`<button id="undoB" class="ghost sm" title="Take back your last action (only offered when nothing random or hidden happened)">↶ Undo</button> `:''}<button id="endT" class="${n?'ghost':''}" ${this.busy?'disabled':''}>End turn<span class="kbd">E</span></button></div>`; }
+    else if(this.mainRes){ const n=legal.length; mid=`<div class="prompt">${this.busy?'Resolving…':(n?'Tap a glowing card to play or use it.':'Nothing left to do.')}${g.turn===1&&!g.adv?' <i>(First turn: play 1 card)</i>':''}</div><div class="mbtn">${g._rogue&&!this.busy&&typeof Rogue!=='undefined'?`<span class="advbtns">${Rogue.battleButtons(g)}</span> `:''}${g.adv&&g.adv.actions&&!this.busy?`<span class="advbtns">${g.adv.actions(g,me).map(a=>`<button class="sm advbtn" data-adv-act="${a.id}"${a.arg!=null?` data-adv-arg="${esc(String(a.arg))}"`:''} title="${esc(a.hint||'')}" ${a.enabled?'':'disabled'}>${esc(a.label)}</button>`).join('')}</span> `:''}${g.tideInUse&&g.tide!==0&&!this.busy&&!(g.adv&&g.adv.customTide)?`<button id="tideB" class="ghost sm" title="Omni: Raise the tide. Gain 3 chains.">🌊 Raise tide</button> `:''}${this.undoPt&&!this.busy&&!this.replay?`<button id="undoB" class="ghost sm" title="Take back your last action this turn">↶ Undo${(this.undoStack||[]).length>1?` <small>${this.undoStack.length}</small>`:''}</button> `:''}<button id="endT" class="${n?'ghost':''}" ${this.busy?'disabled':''}>End turn<span class="kbd">E</span></button></div>`; }
     else mid=`<div class="prompt dim">${g.p[g.cur].name}'s turn…${g.cur!==this.me&&!this.replay&&!this.skipAI&&this.spd()!==0?' <button class="ghost sm" id="skipAI">⏭ Skip to my turn</button>':''}</div>`;
     $('#midBar').innerHTML=mid;
     { const k=$('#mulKeep'), m=$('#mulMull'); if(k) k.onclick=()=>this.pickMull(false); if(m) m.onclick=()=>this.pickMull(true); }
@@ -8806,7 +8843,7 @@ const Tutor={
 // ---------- Shell: settings, pause menu, back button, backup ----------
 const Shell={
   prev:'home',
-  DEFAULTS:{speed:1,aiLevel:'heroic',sound:0.7,music:0.35,musicOn:true,haptics:true,confirmEnd:true,reduceMotion:false,textSize:1,autoResume:false},
+  DEFAULTS:{speed:1,aiLevel:'heroic',sound:0.7,music:0.35,musicOn:true,haptics:true,confirmEnd:true,reduceMotion:false,textSize:1,colorblind:false,turnSummary:true,autoResume:false},
   init(){
     App.settings=Object.assign({},this.DEFAULTS,App.settings);
     const SB=Native.plugin('StatusBar'); if(SB){ try{ SB.setBackgroundColor({color:'#0b0d1a'}); SB.setStyle({style:'DARK'}); }catch(e){} }
@@ -8846,7 +8883,7 @@ const Shell={
   },
   applyLook(){
     const s=App.settings; document.documentElement.style.setProperty('--ts',s.textSize||1);
-    document.body.classList.toggle('reduce',!!s.reduceMotion);
+    document.body.classList.toggle('reduce',!!s.reduceMotion); document.body.classList.toggle('cb',!!s.colorblind);
     document.body.classList.toggle('bigtext',(s.textSize||1)>1);
   },
   saveSettings(){ store.set('kf_settings',App.settings); this.applyLook(); Sound.apply(); const b=$('#btnSpeed'); if(b) b.textContent=App.settings.speed?`${App.settings.speed}×`:'⏭'; },
@@ -8902,6 +8939,8 @@ const Shell={
         <label>Card text size</label>${seg('textSize',[[1,'Standard'],[1.15,'Large'],[1.3,'Huge']])}
         ${tog('confirmEnd','Confirm before ending a turn early','Ask when you still have cards you could play or use.')}
         ${tog('reduceMotion','Reduce motion','Shorter, calmer animations.')}
+        ${tog('colorblind','Colorblind-friendly','House icons on every card in play, letters on keys, and patterned damage bars.')}
+        ${tog('turnSummary','Opponent turn summary','After your opponent’s turn, show a short summary of what they did.')}
         ${tog('autoResume','Resume my last game on launch','')}
       </div>
       <div class="panel"><h3>Sound</h3>
@@ -8968,7 +9007,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v54';
+const BUILD_ID='v55';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9076,6 +9115,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:55,items:['🎨 New Customize screen (home menu): playmats, key styles, victory flair and emotes — unlocked by earning achievements and beating adventures. Each unlock is announced after the game.','🙂 Archon profiles: pick an avatar, title and banner. In online battles both players see each other’s profile on a VS screen, next to their name, and their key style when they forge.','💬 10 new unlockable online emotes.','↶ Undo now works for any action you take during your turn, several steps back, against the AI.','📋 After your opponent’s turn, a short summary shows what they did (turn off in Settings).','🎓 The tutorial now has a goals checklist, and finishing it earns the Graduate achievement.','👁 New Colorblind-friendly setting: house icons on cards in play, letters on keys, patterned damage bars.','⚡ The app no longer waits for web fonts to download before it opens.']},
   {v:54,items:['🏚 Gormangeist: every double-sided card now flips to its real back — the 18 door cards of the mansion deck, Grand Stairway → Be Our Geist, Sealed Odeum → Empathic Malice, Nonstop Alarm Clock → Tick-Tock, Grandfather Clock → Ancestral Timekeeper, Bizarre Wall Clock → Chronometer, Endless Corridors ↔ Strange Passages.','🖼 Real art and exact text for Empathic Malice, Be Our Geist, Tick-Tock and Bizarre Wall Clock (siphon; The Grim Reaper enters play ready).','🍽 Be Our Geist now brings in the Sealed Odeum and the clocks and plays The Grim Reaper; climbing the stairway no longer does it on its own.','🛡 Mansion cards with no power can no longer be destroyed by board wipes (fixes a freeze).']},
   {v:53,items:['🏚 Fall of the House Gormangeist now uses the real adventure cards — every creature, action, artifact, upgrade and mansion card with its printed power, armor, Æmber and draw pips, effects and original art: The Grim Reaper, Webstur, Varad the Indulgent, Infiltrator, Harvest Skimmer, Call of Need, Return to Rubble, Singing Scythe, the clocks, Locked Door, Derelict Machine, Endless Corridors, Forbidden Tome, Soul Vial and the rest.','Tap any Gormangeist card to see the full card scan.','Work in progress: what lies behind each door is still being added.']},
   {v:52,items:['📈 SAS from Decks of KeyForge: add your free Decks of KeyForge API key in Settings and each Master Vault deck shows its SAS next to the app’s grade — with the full breakdown (AERC, synergy, expected Æmber, Æmber/creature/artifact control, efficiency and more) on the 📊 Rating screen. New imports get their SAS automatically.','Needs the newest Android / Windows / Linux app (build 7) — the app tells you when it’s ready to download.']},
@@ -9225,7 +9265,8 @@ const PFX='crucibleadv-';
 const BROKER=window.KF_BROKER||'wss://0.peerjs.com:443/peerjs';
 const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
 const WEB='https://sarcasticloudmouth.github.io/crucible-cardpacks/';
-const EMOTES=['👋 Hi!','🍀 Good luck, have fun!','😮 Nice play!','🤔 Hmm…','😅 Oops!','⏳ One moment please','🔥 Here we go!','🙏 Good game!'];
+const EMOTES=['👋 Hi!','🍀 Good luck, have fun!','😮 Nice play!','🤔 Hmm…','😅 Oops!','⏳ One moment please','🔥 Here we go!','🙏 Good game!','🤝 Rematch?','👑 Bow before the Crucible!','💀 The Reaper comes for you…','⚡ Too fast for you!','🗝 Check the vault.','🧠 Calculated.','🦑 Release the Keyraken!','💰 Show me the Æmber!','🔥 What a comeback!','🛡 Not a scratch.'];
+const myProf=()=>{ try{ return window.Cos?Cos.profile():null; }catch(e){ return null; } }, cleanProf=p=>{ try{ return window.Cos?Cos.clean(p):null; }catch(e){ return null; } };
 const rid=n=>{ let s=''; for(let i=0;i<n;i++) s+=ALPHA[Math.floor(Math.random()*ALPHA.length)]; return s; };
 const b64u=u8=>{ let b=''; for(let i=0;i<u8.length;i+=0x8000) b+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
 const ub64u=s=>{ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; const b=atob(s); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; };
@@ -9321,15 +9362,15 @@ function onmsg(m){
     case 'hello':
       if(S.role!=='host') return;
       if(m.v!==BUILD_ID){ L.send({k:'err',msg:`App versions differ (host ${BUILD_ID}, you ${m.v}). Both players need the latest update — restart the app to update.`}); status(`<b>${esc(m.name)}</b> tried to join with app version ${esc(m.v)} — you have ${BUILD_ID}. You both need the same version.`,true); return; }
-      S.them={name:m.name,deck:m.deck}; status(`<b>${esc(m.name)}</b> joined with <b>${esc(m.deck.name)}</b>. Starting…`);
+      S.them={name:m.name,deck:m.deck,prof:cleanProf(m.prof)}; status(`<b>${esc(m.name)}</b> joined with <b>${esc(m.deck.name)}</b>. Starting…`);
       setTimeout(()=>newMatch(),1200); return;
     case 'start': if(S.role!=='guest') return;
       if(m.v&&m.v!==BUILD_ID){ status(`App versions differ (host ${esc(m.v)}, you ${BUILD_ID}). Both players need the latest update.`,true); return; }
-      S.them={name:m.P.names[0],deck:m.P.deck}; begin(m.P,1); return;
+      S.them={name:m.P.names[0],deck:m.P.deck,prof:cleanProf(m.prof)}; begin(m.P,1); return;
     case 'err': status(esc(m.msg),true); App.toast(m.msg,true); return;
     case 'ev': inq.push(m); pump(); save(); return;
     case 'nudge': { const nm=S.them?S.them.name:'Your opponent'; App.toast(`⏰ ${nm} nudged you — it’s your move!`); try{ Haptic.buzz([80,60,80]); Sound.play('turn'); }catch(e){} return; }
-    case 'emote': { const t=EMOTES[m.i]||''; showEmote(S.them?S.them.name:'Opponent',t); return; }
+    case 'emote': { const t=EMOTES[m.i]||''; showEmote(S.them?S.them.name:'Opponent',t,S.them&&S.them.prof&&S.them.prof.avatar); return; }
     case 'concede': if(live&&App.g){ const g=App.g; finish(g,true,`${S.them.name} conceded.`); } return;
     case 'rematch': S.theyRe=true; if(S.role==='host'&&S.wantRe) newMatch(); else App.toast(`${S.them?S.them.name:'Your opponent'} wants a rematch!`); refreshRematch(); return;
     case 'bye': S.gone=true; if(live&&App.g) finish(App.g,true,`${S.them?S.them.name:'Your opponent'} left the game.`); else { App.toast(`${S.them?S.them.name:'Your opponent'} left.`); refreshRematch(); status('Your opponent left the room.',true); } return;
@@ -9339,9 +9380,10 @@ function newMatch(){ if(S.role!=='host'||!S.them) return; S.wantRe=S.theyRe=fals
   let d0=S.me.deck, d1=S.them.deck; const O=S.opts||{};
   if(O.sealed&&typeof More!=='undefined'&&More){ const [a,b]=More.sealedPair(null,O.set||null); d0=packRandom(a); d1=packRandom(b); }
   const P={v:2,online:true,deck:d0,opp:d1,names:[S.me.name,S.them.name],seed:(Math.random()*1e9)|0,started:Date.now(),timer:O.timer||0,sealed:!!O.sealed,quick:!!O.quick};
-  L.send({k:'start',P,v:BUILD_ID}); begin(P,0); }
+  L.send({k:'start',P,v:BUILD_ID,prof:myProf()}); begin(P,0); }
 async function begin(P,seat){ S.wantRe=S.theyRe=false; inq=[]; waiter=null; warned=false; closeModal();
   if(P.sealed&&typeof More!=='undefined'&&More){ await More.reveal(seat===1?P.opp:P.deck,'Sealed match — your deck',2600); }
+  if(window.Cos&&S.them&&!S.vsShown){ S.vsShown=1; try{ await Cos.versus(S.me.name,myProf(),S.them.name,S.them.prof); }catch(e){} }
   live=true; App.start(Object.assign({},P,{seat})); setTimeout(chatBtn,400); setTimeout(chatBtn,1500); }
 
 // ---- the opponent's decisions ----
@@ -9427,8 +9469,8 @@ function leave(keepSess){ if(!keepSess) clearSess(); if(L){ try{ if(!keepSess) L
 function chatBtn(remove){ const old=document.getElementById('olChat'); if(remove||!live){ if(old) old.remove(); return; } if(old) return;
   const host=document.querySelector('#game .gtop > div:last-child'); if(!host) return;
   const b=document.createElement('button'); b.className='ghost sm'; b.id='olChat'; b.textContent='💬'; b.title='Send a quick message'; b.onclick=()=>emoteMenu(); host.prepend(b); }
-async function emoteMenu(){ const v=await App.modal('<h3>Send a message</h3>',[...EMOTES.map((t,i)=>({label:t,value:i,cls:'ghost'})),{label:'Cancel',value:null,cls:'ghost'}]); if(v==null||!L) return; L.send({k:'emote',i:v}); showEmote('You',EMOTES[v]); }
-function showEmote(who,t){ const d=document.createElement('div'); d.className='olEmote'+(who==='You'?' me':''); d.innerHTML=`<small>${esc(who)}</small>${esc(t)}`; document.body.appendChild(d); try{ Sound.play('turn'); }catch(e){} setTimeout(()=>d.classList.add('out'),2600); setTimeout(()=>d.remove(),3200); }
+async function emoteMenu(){ const v=await App.modal('<h3>Send a message</h3>',[...EMOTES.map((t,i)=>({label:t,value:i,cls:'ghost'})).filter(x=>!window.Cos||Cos.emoteOk(x.value)),{label:'Cancel',value:null,cls:'ghost'}]); if(v==null||!L) return; L.send({k:'emote',i:v}); showEmote('You',EMOTES[v]); }
+function showEmote(who,t,av){ const d=document.createElement('div'); d.className='olEmote'+(who==='You'?' me':''); d.innerHTML=`<small>${av?`<span class="eAv">${esc(av)}</span>`:''}${esc(who)}</small>${esc(t)}`; document.body.appendChild(d); try{ Sound.play('turn'); }catch(e){} setTimeout(()=>d.classList.add('out'),2600); setTimeout(()=>d.remove(),3200); }
 
 // pause menu for online matches
 if(typeof Shell!=='undefined'){ const pm=Shell.pauseMenu.bind(Shell); Shell.pauseMenu=async function(){ if(!(App.cur&&App.cur.online&&live)) return pm();
@@ -9493,7 +9535,7 @@ function lobby(opt={}){
     }catch(e){ if(L!==l) return; status(`${esc(e.message)}<br><span class="small muted">You can still play with connection codes below.</span>`+cancelBtn,true); wireCancel(); } };
   $('#olJoin').onclick=async()=>{ const code=($('#olCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(code.length!==6){ App.toast('Room codes have 6 letters and numbers.',true); return; }
     busy(true); const l=mkLink('guest'); status(`Joining room <b>${code}</b>… <span class="small muted" id="olConn"></span>`+cancelBtn); wireCancel();
-    try{ await l.startGuest(code); if(L!==l) return; l.send({k:'hello',v:BUILD_ID,name:S.me.name,deck:S.me.deck}); status(`Joining room <b>${code}</b>… <span class="small muted" id="olConn">Connecting…</span><p class="small muted">Waiting for the host to start.</p>`+cancelBtn); wireCancel(); updConn(); }
+    try{ await l.startGuest(code); if(L!==l) return; l.send({k:'hello',v:BUILD_ID,name:S.me.name,deck:S.me.deck,prof:myProf()}); status(`Joining room <b>${code}</b>… <span class="small muted" id="olConn">Connecting…</span><p class="small muted">Waiting for the host to start.</p>`+cancelBtn); wireCancel(); updConn(); }
     catch(e){ if(L!==l) return; status(esc(e.message)+cancelBtn,true); wireCancel(); } };
   let autoShare=false; document.querySelectorAll('[data-reinv]').forEach(b=>b.onclick=()=>{ autoShare=true; App.toast(`Making a room — send the invite to ${b.dataset.reinv}.`); $('#olHost').click(); });
   $('#olCode').onkeydown=e=>{ if(e.key==='Enter') $('#olJoin').click(); };
@@ -9510,7 +9552,7 @@ function lobby(opt={}){
     $('#olMkA').onclick=async()=>{ try{ const code=await l.manualAnswer($('#olOffIn').value); if(L!==l) return;
       M().innerHTML=`<p class="small"><b>2.</b> Send this reply code back to the host:</p><textarea readonly class="olTA">${code}</textarea><button class="ghost sm" id="olCpA">📋 Copy code</button><p class="small muted">The game starts when the host connects.</p>${cancelBtn}`; wireCancel();
       $('#olCpA').onclick=async()=>App.toast((await copyText(code))?'Code copied.':'Copy failed — select the text and copy it.');
-      const t=setInterval(()=>{ if(L!==l){ clearInterval(t); return; } if(l.direct){ clearInterval(t); l.send({k:'hello',v:BUILD_ID,name:S.me.name,deck:S.me.deck}); M().insertAdjacentHTML('beforeend','<p class="small">Connected — waiting for the host…</p>'); } },300);
+      const t=setInterval(()=>{ if(L!==l){ clearInterval(t); return; } if(l.direct){ clearInterval(t); l.send({k:'hello',v:BUILD_ID,name:S.me.name,deck:S.me.deck,prof:myProf()}); M().insertAdjacentHTML('beforeend','<p class="small">Connected — waiting for the host…</p>'); } },300);
     }catch(e){ App.toast(e.message,true); } }; };
 }
 function homeButton(){ return `<button class="adv" data-online="1" style="--hc:#3aa0ff"><div class="advart">🌐</div><div><div class="advtag">Multiplayer</div><div class="advname">Online Battle</div><div class="advblurb">Duel a friend on another phone or PC with your own decks. Share a room code to connect.</div></div></button>`; }
@@ -9521,7 +9563,7 @@ function homeButton(){ return `<button class="adv" data-online="1" style="--hc:#
   }catch(e){ console.warn(e); } return r; }; }
 
 document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{ try{ const m=/[?&#]join=([A-Za-z0-9]{6})\b/.exec(location.search+location.hash); if(m&&!App.g) lobby({join:m[1].toUpperCase()}); }catch(e){ console.warn(e); } },350));
-return {lobby,afterGame,inviteLink,rejoin,get live(){ return live; },get link(){ return L; },EMOTES,Link,_test:{onmsg,hash,pack,unpack,begin,newMatch,setS:x=>{S=x;},getS:()=>S,setL:x=>{L=x;}}};
+return {lobby,afterGame,inviteLink,rejoin,get live(){ return live; },get them(){ return S&&S.them; },get link(){ return L; },EMOTES,Link,_test:{onmsg,hash,pack,unpack,begin,newMatch,setS:x=>{S=x;},getS:()=>S,setL:x=>{L=x;}}};
 })();
 
 // ======================================================================
@@ -9869,6 +9911,239 @@ if(typeof Shell!=='undefined'){ const rs2=Shell.renderSettings.bind(Shell); Shel
 window.DoK=DoK;
 return {quickPlay,PACKETS,reveal,setOptions,makeDeck,deckNear,sealedPair,saveDeck,newRandomDeck,preview,endModal,Ach,statsScreen,artDownload,report};
 })();
+
+// ---------------- polish: opponent turn summary, tutorial goals ----------------
+const Polish=typeof App==='undefined'?null:(()=>{
+  // ---- opponent turn summary ----
+  const TS={opp:null,snap:null,shown:-1};
+  const snap=(g,me)=>{ const a=g.p[me], b=g.p[1-me]; const cre=p=>p.line.filter(c=>g.isCreature(c)).length; return {mA:a.aember,oA:b.aember,mK:a.keys,oK:b.keys,mC:cre(a),oC:cre(b),mH:a.hand.length,mArt:a.artifacts.length}; };
+  function check(){ const g=GameUI.g; if(!g||GameUI.replay||g.over||!App.cur) return; const me=GameUI.me;
+    if(g.cur!==me){ if(TS.opp!==g.turn){ TS.opp=g.turn; TS.snap=snap(g,me); } return; }
+    if(TS.shown===g.turn||TS.opp==null||TS.opp>=g.turn||!TS.snap) return; TS.shown=g.turn;
+    if(App.settings.turnSummary===false) return; show(g,me,TS.opp,TS.snap); TS.snap=null; }
+  function show(g,me,turn,s0){ const s1=snap(g,me); const op=g.p[1-me]; const who=g.adv?op.name:(App.cur.online?op.name:'Opponent');
+    const d=(n,u)=>n>0?`+${n}${u}`:n<0?`−${-n}${u}`:'';
+    const chips=[]; const oa=s1.oA-s0.oA, ma=s1.mA-s0.mA;
+    if(s1.oK>s0.oK) chips.push(`<b class="tsK">🔑 ${s1.oK-s0.oK>1?(s1.oK-s0.oK)+' keys':'key'} forged</b>`);
+    if(oa) chips.push(`${esc(who)} ${d(oa,'Æ')} <small>(${s1.oA})</small>`); if(ma) chips.push(`You ${d(ma,'Æ')} <small>(${s1.mA})</small>`);
+    if(s1.mC<s0.mC) chips.push(`<b class="tsL">${s0.mC-s1.mC} of your creature${s0.mC-s1.mC>1?'s':''} lost</b>`); if(s1.oC!==s0.oC) chips.push(`Their creatures ${d(s1.oC-s0.oC,'')}`);
+    if(s1.mArt<s0.mArt) chips.push(`You lost ${s0.mArt-s1.mArt} artifact${s0.mArt-s1.mArt>1?'s':''}`); if(s1.mH<s0.mH-0&&s1.mH<s0.mH) chips.push(`Your hand ${d(s1.mH-s0.mH,'')}`);
+    const L=(g.logs||[]).filter(l=>l.t===turn&&l.m&&!/^—|^Turn \d/.test(l.m)).map(l=>l.m);
+    if(!L.length&&!chips.length) return;
+    let el=document.getElementById('turnSum'); if(el) el.remove(); el=document.createElement('div'); el.id='turnSum';
+    const few=L.slice(-4);
+    el.innerHTML=`<div class="tsH"><b>📋 ${esc(who)}’s turn</b><button class="tsX" aria-label="Close">✕</button></div>${chips.length?`<div class="tsC">${chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}
+      <div class="tsL">${(L.length>4?few:L).map(m=>`<div>${esc(m)}</div>`).join('')}</div>${L.length>4?`<button class="tsMore ghost sm">Show all ${L.length}</button>`:''}`;
+    document.body.appendChild(el); let keep=false;
+    const close=()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),350); };
+    el.querySelector('.tsX').onclick=e=>{ e.stopPropagation(); close(); };
+    const mb=el.querySelector('.tsMore'); if(mb) mb.onclick=e=>{ e.stopPropagation(); keep=true; el.classList.add('full'); el.querySelector('.tsL').innerHTML=L.map(m=>`<div>${esc(m)}</div>`).join(''); mb.remove(); };
+    el.onclick=()=>{ keep=true; el.classList.add('held'); };
+    setTimeout(()=>{ if(!keep&&el.isConnected) close(); },9000); }
+  { const r0=GameUI.render; GameUI.render=function(){ const r=r0.apply(this,arguments); try{ check(); }catch(e){ console.warn(e); } return r; };
+    const st0=App.start; App.start=function(){ TS.opp=null; TS.snap=null; TS.shown=-1; const o=document.getElementById('turnSum'); if(o) o.remove(); const gl=document.getElementById('tutGoals'); if(gl) gl.remove(); TG.done={}; return st0.apply(this,arguments); }; }
+
+  // ---- tutorial goals ----
+  const GOALS=[['house','Choose a house'],['play','Play a card'],['reap','Reap with a creature (+1Æ)'],['fight','Fight an enemy creature'],['action','Play an action card or use an artifact'],['forge','Forge a key']];
+  const TG={done:{}};
+  function goals(){ if(!(App.cur&&App.cur.tutorial)||GameUI.replay) return; let el=document.getElementById('tutGoals');
+    if(!el){ el=document.createElement('div'); el.id='tutGoals'; el.onclick=()=>el.classList.toggle('open'); document.body.appendChild(el); }
+    const n=GOALS.filter(([k])=>TG.done[k]).length;
+    el.innerHTML=`<b>🎓 Goals ${n}/${GOALS.length}</b><div class="tgL">${GOALS.map(([k,t])=>`<div class="${TG.done[k]?'ok':''}">${TG.done[k]?'✅':'⬜'} ${t}</div>`).join('')}</div>`; }
+  function mark(k){ if(TG.done[k]) return; TG.done[k]=1; goals(); const el=document.getElementById('tutGoals'); if(el){ el.classList.add('open','pulse'); setTimeout(()=>el.classList.remove('pulse'),900); clearTimeout(TG.t); TG.t=setTimeout(()=>el.classList.remove('open'),3500); }
+    if(GOALS.every(([x])=>TG.done[x])){ App.toast('🎓 Tutorial complete — you know the basics! Try a real duel next.'); try{ More.Ach.unlock('tutorial'); }catch(e){} } }
+  { const fx0=GameUI.fx; GameUI.fx=async function(ev){ try{ if(App.cur&&App.cur.tutorial&&!this.replay&&ev){ const me=this.me;
+        if(ev.type==='house'&&ev.p&&ev.p.id===me) mark('house');
+        else if(ev.type==='play'&&ev.p&&ev.p.id===me){ mark('play'); if(ev.c&&ev.c.def&&ev.c.def.type==='Action') mark('action'); }
+        else if(ev.type==='reap'&&ev.c&&ev.c.ctrl===me) mark('reap');
+        else if(ev.type==='fight'&&ev.a&&ev.a.ctrl===me) mark('fight');
+        else if(ev.type==='use'&&ev.c&&ev.c.ctrl===me&&ev.c.def&&ev.c.def.type==='Artifact') mark('action');
+        else if(ev.type==='forge'&&ev.p&&ev.p.id===me) mark('forge');
+        else if(ev.type==='turn') goals(); } }catch(e){} return fx0.apply(this,arguments); }; }
+  // tutorial achievement
+  try{ if(!More.Ach.LIST.some(a=>a.id==='tutorial')) More.Ach.LIST.push({id:'tutorial',icon:'🎓',name:'Graduate',desc:'Complete every goal in the tutorial.'}); }catch(e){}
+  // hide the goals panel when leaving the game
+  { const h0=App.home; App.home=function(){ const gl=document.getElementById('tutGoals'); if(gl) gl.remove(); const t=document.getElementById('turnSum'); if(t) t.remove(); return h0.apply(this,arguments); }; }
+  return {TS,TG,GOALS};
+})();
+
+// ---------------- cosmetics: playmats, key styles, emotes, victory flair, archon profile ----------------
+const Cos=typeof App==='undefined'?null:(()=>{
+  const Ach=More.Ach;
+  const ADVN=k=>(typeof ADVENTURES!=='undefined'&&ADVENTURES[k]&&ADVENTURES[k].name)||k;
+  // a requirement is null (free), {ach:id} or {adv:id}
+  const A=id=>({ach:id}), V=id=>({adv:id});
+  const MATS=[
+    {id:'crucible',name:'The Crucible',req:null,bg:'none'},
+    {id:'aember',name:'Æmber Glow',req:A('first'),bg:'radial-gradient(60% 40% at 20% 30%,#f2a93b33,transparent 70%),radial-gradient(50% 35% at 80% 75%,#ffcf6b2b,transparent 70%),radial-gradient(120% 80% at 50% 50%,#2a1a08,#0b0a14)'},
+    {id:'forge',name:'Forge Embers',req:A('fastkey'),bg:'radial-gradient(2px 2px at 12% 22%,#ff9a3c,transparent),radial-gradient(2px 2px at 68% 14%,#ffb35c,transparent),radial-gradient(1.5px 1.5px at 38% 62%,#ff7b2e,transparent),radial-gradient(2px 2px at 86% 48%,#ffa24a,transparent),radial-gradient(1.5px 1.5px at 24% 84%,#ff8a3a,transparent),radial-gradient(90% 50% at 50% 110%,#a8320f88,transparent 70%),linear-gradient(180deg,#160a0a,#2a0e06)',size:'220px 220px,260px 260px,180px 180px,240px 240px,200px 200px,100% 100%,100% 100%'},
+    {id:'arena',name:'Online Arena',req:A('online'),bg:'linear-gradient(180deg,#ff3b3b1f 0%,transparent 45%,transparent 55%,#3b8bff24 100%),repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 48px),linear-gradient(180deg,#120c22,#0a1230)'},
+    {id:'stars',name:'Starfield',req:A('houses'),bg:'radial-gradient(1px 1px at 10% 20%,#fff,transparent),radial-gradient(1px 1px at 30% 70%,#cfe3ff,transparent),radial-gradient(1.5px 1.5px at 55% 35%,#fff,transparent),radial-gradient(1px 1px at 75% 80%,#ffe9c4,transparent),radial-gradient(1px 1px at 90% 15%,#fff,transparent),radial-gradient(70% 60% at 70% 30%,#3b2a7a55,transparent),linear-gradient(180deg,#05060f,#0d0b24)',size:'180px 180px,230px 230px,300px 300px,260px 260px,200px 200px,100% 100%,100% 100%'},
+    {id:'legend',name:'Legendary Gold',req:A('legendary'),bg:'repeating-conic-gradient(from 0deg at 50% 50%,#f2c14e10 0deg 6deg,transparent 6deg 18deg),radial-gradient(60% 50% at 50% 50%,#6b4c1188,transparent 70%),linear-gradient(180deg,#0c0904,#1a1206)'},
+    {id:'mansion',name:'Haunted Mansion',req:V('gormangeist'),bg:'radial-gradient(circle at 50% 50%,#ffffff08 18%,transparent 19%) 0 0/46px 46px,radial-gradient(circle at 50% 50%,#b45cff10 30%,transparent 32%) 23px 23px/46px 46px,linear-gradient(180deg,#1b0d1e,#2a1020)'},
+    {id:'deep',name:'Abyssal Deep',req:V('abyssal'),bg:'repeating-radial-gradient(ellipse at 50% 120%,#1ec8d00d 0 2px,transparent 2px 38px),radial-gradient(80% 60% at 50% 0%,#0f6b8a55,transparent 70%),linear-gradient(180deg,#031a24,#020a14)'},
+    {id:'kraken',name:'Keyraken’s Lair',req:V('keyraken'),bg:'radial-gradient(6px 6px at 20% 80%,#7fe4ff22,transparent),radial-gradient(4px 4px at 70% 60%,#7fe4ff1c,transparent),radial-gradient(8px 8px at 45% 30%,#7fe4ff14,transparent),radial-gradient(100% 70% at 50% 100%,#3b1a5a66,transparent),linear-gradient(180deg,#06102a,#130a2a)',size:'160px 200px,210px 170px,260px 240px,100% 100%,100% 100%'},
+    {id:'sky',name:'Skyward Hunt',req:V('hunt'),bg:'radial-gradient(40% 18% at 20% 25%,#ffffff1a,transparent 70%),radial-gradient(35% 14% at 75% 60%,#ffffff14,transparent 70%),radial-gradient(30% 12% at 40% 85%,#ffffff10,transparent 70%),linear-gradient(180deg,#123a6b,#0b1d3d 60%,#1d1238)'},
+    {id:'vault',name:'Vault Steel',req:V('heist'),bg:'radial-gradient(circle,#ffffff22 1.5px,transparent 2px) 0 0/34px 34px,repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 68px),linear-gradient(160deg,#1a1f26,#0d1116)'},
+    {id:'core',name:'Forgemind Core',req:V('forgemind'),bg:'linear-gradient(#36ffb00c 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#36ffb00c 1px,transparent 1px) 0 0/40px 40px,radial-gradient(60% 50% at 50% 50%,#0f5a3f66,transparent 70%),linear-gradient(180deg,#03110c,#061a14)'},
+  ];
+  const KEYS=[
+    {id:'classic',name:'Classic',g:'🔑',req:null,anim:'pop'},
+    {id:'ancient',name:'Ancient Key',g:'🗝',req:A('vault'),anim:'spin'},
+    {id:'gem',name:'Æmber Gem',g:'◆',req:A('rich'),anim:'burst',txt:1},
+    {id:'star',name:'Archon Star',g:'✦',req:A('flawless'),anim:'burst',txt:1},
+    {id:'crown',name:'Crown',g:'♛',req:A('heroic'),anim:'drop',txt:1},
+    {id:'core',name:'Hex Core',g:'⬢',req:V('forgemind'),anim:'spin',txt:1},
+    {id:'spirit',name:'Spirit Key',g:'✧',req:V('gormangeist'),anim:'fade',txt:1},
+    {id:'storm',name:'Storm Sigil',g:'ϟ',req:A('wipe'),anim:'burst',txt:1},
+  ];
+  const FLAIR=[
+    {id:'sparkle',name:'Sparkles',req:null},
+    {id:'confetti',name:'Confetti',req:A('first')},
+    {id:'aember',name:'Æmber Rain',req:A('rich')},
+    {id:'keys',name:'Shower of Keys',req:A('fastkey')},
+    {id:'fireworks',name:'Fireworks',req:A('heroic')},
+    {id:'lightning',name:'Lightning',req:A('wipe')},
+    {id:'ghosts',name:'Ghost Parade',req:V('gormangeist')},
+    {id:'bubbles',name:'Deep Bubbles',req:V('abyssal')},
+    {id:'crown',name:'Golden Crown',req:A('legendary')},
+  ];
+  // the 8 basic emotes are always available; these are unlocked (indices continue Online.EMOTES)
+  const EMO_REQ={8:A('online'),9:A('legendary'),10:V('gormangeist'),11:A('quick'),12:A('vault'),13:A('heroic'),14:V('keyraken'),15:A('rich'),16:A('comeback'),17:A('flawless')};
+  const AVATARS=[['🧙',null],['🦉',null],['🐺',null],['🦊',null],['🐉',null],['🤖',null],['👽',null],['🦁',null],['🐙',null],['⚔',null],['🛡',null],['🔮',null],
+    ['👻',V('gormangeist')],['🦑',V('keyraken')],['🦅',V('hunt')],['🕵',V('heist')],['🧠',V('forgemind')],['🐋',V('abyssal')],['👑',A('legendary')],['💀',A('slayer')],['🔥',A('comeback')],['⚡',A('quick')],['💎',A('rich')],['🏆',A('advall')],['🎓',A('tutorial')]];
+  const TITLES=[['Archon',null],['Novice Archon',null],['Seeker of the Crucible',null],['Contender',A('normal')],['Hero of the Crucible',A('heroic')],['Legend',A('legendary')],['Adventurer',A('adv')],['Master of Adventures',A('advall')],
+    ['Rival',A('online5')],['Slayer',A('slayer')],['Vault Runner',A('vault')],['Æmber Baron',A('rich')],['The Unscathed',A('flawless')],['Comeback Kid',A('comeback')],['Lightning Archon',A('quick')],['Collector',A('saved')],['House Master',A('houses')],['Veteran',A('games50')],['Graduate',A('tutorial')],
+    ['Ghostbane',V('gormangeist')],['Keyraken Tamer',V('keyraken')],['Sky Hunter',V('hunt')],['Master Thief',V('heist')],['Mindbreaker',V('forgemind')],['Abyss Walker',V('abyssal')]];
+  const BANNERS=[['blue','Crucible Blue','linear-gradient(120deg,#1d3a8a,#0f1f4d)',null],['ember','Ember','linear-gradient(120deg,#8a2b1d,#3d0f0a)',null],['verdant','Verdant','linear-gradient(120deg,#1d6b3a,#0a2d1a)',null],
+    ['gold','Gold','linear-gradient(120deg,#b8862b,#5a3d0c 60%,#d9a94a)',A('heroic')],['shadow','Shadow','linear-gradient(120deg,#4b1d6b,#1a0a2d)',A('adv')],['neon','Neon','linear-gradient(120deg,#0a8ad1,#7a1dd1)',A('online')],
+    ['prism','Prismatic','linear-gradient(120deg,#d13b3b,#d1a13b,#3bd16a,#3b8ad1,#a13bd1)',A('houses')],['royal','Royal','linear-gradient(120deg,#2a0a4d,#6b1d8a 50%,#f2c14e)',A('legendary')]];
+
+  const sel=()=>Object.assign({mat:'crucible',key:'classic',flair:'sparkle',avatar:'🧙',title:'Archon',banner:'blue'},store.get('kf_cosm',{}));
+  const set=(k,v)=>{ const s=sel(); s[k]=v; store.set('kf_cosm',s); apply(); };
+  const advBeaten=()=>store.get('kf_ach_adv',{});
+  const ok=r=>!r||(r.ach?!!Ach.got()[r.ach]:r.adv?!!advBeaten()[r.adv]:false);
+  const reqText=r=>!r?'':r.ach?((Ach.LIST.find(a=>a.id===r.ach)||{}).desc||r.ach):`Beat ${ADVN(r.adv)}.`;
+  const get=(L,id)=>L.find(x=>x.id===id)||L[0];
+  const mat=()=>{ const m=get(MATS,sel().mat); return ok(m.req)?m:MATS[0]; };
+  const keyStyle=id=>{ const k=get(KEYS,id||sel().key); return (id||ok(k.req))?k:KEYS[0]; };
+  const flair=()=>{ const f=get(FLAIR,sel().flair); return ok(f.req)?f:FLAIR[0]; };
+  const emoteOk=i=>i<8||ok(EMO_REQ[i]);
+
+  // ---- styles for playmats ----
+  { const st=document.createElement('style'); st.textContent=MATS.filter(m=>m.bg!=='none').map(m=>`#game[data-mat="${m.id}"]::before,.matSw[data-mat="${m.id}"]{background:${m.bg};${m.size?`background-size:${m.size};`:''}}`).join('\n')+
+    `\n#game[data-mat]::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none}`; document.head.appendChild(st); }
+  function apply(){ const g=document.getElementById('game'); if(!g) return; const m=mat(); if(m.id==='crucible') g.removeAttribute('data-mat'); else g.dataset.mat=m.id; }
+
+  // ---- profile ----
+  function stats(){ const S=store.get('kf_stats',{}); const o=S.online||{w:0,l:0}; return {tro:Object.keys(Ach.got()).length,ow:o.w||0,ol:o.l||0}; }
+  function profile(){ const s=sel(); const av=AVATARS.find(a=>a[0]===s.avatar&&ok(a[1]))?s.avatar:'🧙'; const ti=TITLES.find(t=>t[0]===s.title&&ok(t[1]))?s.title:'Archon'; const bn=BANNERS.find(b=>b[0]===s.banner&&ok(b[3]))?s.banner:'blue';
+    return Object.assign({avatar:av,title:ti,banner:bn,key:keyStyle().id},stats()); }
+  function clean(p){ if(!p||typeof p!=='object') return null; const n=x=>Math.max(0,Math.min(9999,+x||0));
+    return {avatar:AVATARS.some(a=>a[0]===p.avatar)?p.avatar:'🧙',title:TITLES.some(t=>t[0]===p.title)?p.title:'Archon',banner:BANNERS.some(b=>b[0]===p.banner)?p.banner:'blue',key:KEYS.some(k=>k.id===p.key)?p.key:'classic',tro:n(p.tro),ow:n(p.ow),ol:n(p.ol)}; }
+  function card(p,name,cls=''){ p=clean(p)||clean({}); const b=BANNERS.find(x=>x[0]===p.banner)||BANNERS[0];
+    return `<div class="arcCard ${cls}" style="background:${b[2]}"><div class="arcAv">${p.avatar}</div><div class="arcTx"><b>${esc(name||'Archon')}</b><small>${esc(p.title)}</small><span class="arcSt">🏆 ${p.tro}/${Ach.LIST.length}${p.ow+p.ol?` · 🌐 ${p.ow}–${p.ol}`:''}</span></div></div>`; }
+  async function versus(meName,meP,themName,themP){ const d=document.createElement('div'); d.className='arcVs'; d.innerHTML=`${card(meP,meName,'l')}<div class="vsX">VS</div>${card(themP,themName,'r')}`; document.body.appendChild(d);
+    try{ Sound.init()&&Sound.unlock(); [392,523.25,659.25].forEach((f,i)=>Sound.tone({f,t:0.2,type:'triangle',v:0.12,at:0.25+i*0.12})); }catch(e){}
+    await new Promise(r=>setTimeout(r,2600)); d.classList.add('out'); setTimeout(()=>d.remove(),500); }
+
+  // ---- particle engine (victory flair + forge bursts) ----
+  function burst(kind,{dur=3800,x=.5,y=.45,color=null}={}){
+    const cv=document.createElement('canvas'); cv.className='flairCv'; document.body.appendChild(cv); const ctx=cv.getContext('2d');
+    const dpr=Math.min(2,window.devicePixelRatio||1); const W=innerWidth, H=innerHeight; cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
+    const R=(a,b)=>a+Math.random()*(b-a); const P=[]; const COL=['#f2c14e','#ff5a5a','#5aa8ff','#7ee081','#c77dff','#ffffff'];
+    const add=o=>P.push(Object.assign({x:W/2,y:H/2,vx:0,vy:0,g:0,life:1,age:0,r:0,vr:0,s:6,c:'#fff'},o));
+    const t0=performance.now(); let last=t0, bolts=[], flash=0;
+    const spawn={
+      sparkle:()=>{ for(let i=0;i<3;i++) add({x:R(0,W),y:R(0,H),s:R(2,5),life:R(.6,1.2),c:'#fff3c4',k:'star'}); },
+      confetti:()=>{ for(let i=0;i<4;i++) add({x:R(0,W),y:-10,vx:R(-40,40),vy:R(120,220),g:30,s:R(5,9),r:R(0,6),vr:R(-8,8),life:4,c:COL[(Math.random()*COL.length)|0],k:'rect'}); },
+      aember:()=>{ for(let i=0;i<2;i++) add({x:R(0,W),y:-10,vy:R(160,300),g:80,s:R(5,9),r:R(0,6),vr:R(-3,3),life:4,c:'#f2a93b',k:'gem'}); },
+      keys:()=>{ if(Math.random()<.5) add({x:R(0,W),y:-20,vy:R(120,240),g:60,s:R(18,30),r:R(-1,1),vr:R(-3,3),life:4,k:'emo',t:'🔑'}); },
+      fireworks:()=>{ if(Math.random()<.06){ const cx=R(W*.15,W*.85), cy=R(H*.12,H*.5), c=COL[(Math.random()*5)|0]; for(let i=0;i<46;i++){ const a=i/46*Math.PI*2, v=R(90,200); add({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:90,s:2.5,life:R(1,1.6),c,k:'dot'}); } try{ Sound.noise({t:0.25,v:0.12,hp:300,lp:2500}); }catch(e){} } },
+      lightning:()=>{ if(Math.random()<.03){ const x0=R(W*.1,W*.9); const pts=[[x0,0]]; let xx=x0; for(let y=0;y<H*.8;y+=R(20,50)){ xx+=R(-40,40); pts.push([xx,y]); } bolts.push({pts,age:0}); flash=1; try{ Sound.noise({t:0.4,v:0.18,hp:100,lp:1200}); }catch(e){} } if(Math.random()<.3) add({x:R(0,W),y:R(0,H),s:R(1.5,3),life:.5,c:'#b8e0ff',k:'dot'}); },
+      ghosts:()=>{ if(Math.random()<.12) add({x:R(0,W),y:H+30,vy:R(-90,-50),s:R(22,36),life:5,k:'emo',t:'👻',wob:R(0,6)}); },
+      bubbles:()=>{ for(let i=0;i<2;i++) add({x:R(0,W),y:H+10,vy:R(-160,-70),s:R(3,12),life:5,c:'#7fe4ff',k:'ring',wob:R(0,6)}); },
+      crown:()=>{ if(!P.some(p=>p.k==='crown')) add({x:W/2,y:-60,vy:200,s:Math.min(W,H)*.28,life:6,k:'crown',stop:H*.32}); for(let i=0;i<2;i++) add({x:R(0,W),y:-10,vy:R(160,280),g:60,s:R(4,7),r:R(0,6),vr:R(-3,3),life:4,c:'#f2c14e',k:'gem'}); },
+      burst:()=>{},
+    };
+    if(kind==='burst'){ const c=color||'#f2c14e'; for(let i=0;i<60;i++){ const a=R(0,Math.PI*2), v=R(120,420); add({x:W*x,y:H*y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:120,s:R(2,4),life:R(.5,1),c,k:'dot'}); } }
+    return new Promise(res=>{ function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; const T=now-t0;
+        if(T<dur-900&&spawn[kind]) spawn[kind]();
+        ctx.clearRect(0,0,W,H); if(flash>0){ ctx.fillStyle=`rgba(200,230,255,${flash*.25})`; ctx.fillRect(0,0,W,H); flash-=dt*3; }
+        for(const b of bolts){ b.age+=dt; const a=Math.max(0,1-b.age*2.5); if(!a) continue; ctx.strokeStyle=`rgba(220,240,255,${a})`; ctx.lineWidth=3; ctx.shadowColor='#8cf'; ctx.shadowBlur=18; ctx.beginPath(); b.pts.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py)); ctx.stroke(); ctx.shadowBlur=0; }
+        for(let i=P.length-1;i>=0;i--){ const p=P[i]; p.age+=dt; if(p.age>p.life){ P.splice(i,1); continue; }
+          p.vy+=p.g*dt; p.x+=(p.vx+(p.wob!=null?Math.sin(p.age*2+p.wob)*30:0))*dt; p.y+=p.vy*dt; p.r+=p.vr*dt; if(p.stop!=null&&p.y>=p.stop){ p.y=p.stop; p.vy=0; }
+          const al=Math.max(0,Math.min(1,(p.life-p.age)/.5)); ctx.globalAlpha=al; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r);
+          if(p.k==='rect'){ ctx.fillStyle=p.c; ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); }
+          else if(p.k==='gem'){ ctx.fillStyle=p.c; ctx.beginPath(); for(let j=0;j<6;j++){ const a=j/6*Math.PI*2; ctx.lineTo(Math.cos(a)*p.s,Math.sin(a)*p.s); } ctx.fill(); ctx.fillStyle='#fff6'; ctx.fillRect(-p.s/3,-p.s/3,p.s/3,p.s/3); }
+          else if(p.k==='dot'){ ctx.fillStyle=p.c; ctx.shadowColor=p.c; ctx.shadowBlur=8; ctx.beginPath(); ctx.arc(0,0,p.s,0,7); ctx.fill(); }
+          else if(p.k==='star'){ const tw=Math.sin(p.age/p.life*Math.PI); ctx.fillStyle=p.c; ctx.globalAlpha=tw; ctx.beginPath(); for(let j=0;j<8;j++){ const rr=j%2?p.s*.35:p.s*1.6; const a=j/8*Math.PI*2; ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr); } ctx.fill(); }
+          else if(p.k==='ring'){ ctx.strokeStyle=p.c; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(0,0,p.s,0,7); ctx.stroke(); }
+          else if(p.k==='emo'){ ctx.font=`${p.s}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(p.t,0,0); }
+          else if(p.k==='crown'){ ctx.rotate(-p.r); ctx.save(); ctx.rotate(p.age*.6); ctx.fillStyle='#f2c14e22'; for(let j=0;j<12;j++){ ctx.rotate(Math.PI/6); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-p.s*.12,-p.s*1.6); ctx.lineTo(p.s*.12,-p.s*1.6); ctx.fill(); } ctx.restore(); ctx.font=`${p.s}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#f2c14e'; ctx.shadowColor='#ffcf6b'; ctx.shadowBlur=30; ctx.fillText('♛',0,0); }
+          ctx.restore(); ctx.globalAlpha=1; }
+        if(T<dur||P.length&&T<dur+2000) requestAnimationFrame(frame); else { cv.remove(); res(); } }
+      requestAnimationFrame(frame); }); }
+  function victory(id){ const f=id?get(FLAIR,id):flair(); try{ if(Sound.init()){ Sound.unlock(); [523.25,659.25,783.99,1046.5,1318.5].forEach((fq,i)=>Sound.tone({f:fq,t:0.25,type:'triangle',v:0.13,at:i*0.1})); } }catch(e){} return burst(f.id); }
+
+  // ---- key rendering + forge animation ----
+  function keyGlyph(s,on){ return on?s.g:'○'; }
+  function styleKeys(bar,s){ if(!bar||s.id==='classic') return; bar.querySelectorAll('.key.on').forEach(k=>{ if(/×/.test(k.textContent)) k.textContent=s.g+k.textContent.replace(/^[^×]*/,''); else k.textContent=s.g; k.classList.add('ks'); if(s.txt) k.classList.add('kst'); }); }
+  function oppKey(){ try{ if(App.cur&&App.cur.online&&Online.them&&Online.them.prof) return keyStyle(clean(Online.them.prof).key); }catch(e){} return KEYS[0]; }
+  async function forgeFx(ev,ui){ const mine=ev.p.id===ui.me; const s=mine?keyStyle():oppKey(); if(s.anim==='pop') return false;
+    ui.render(); const col={yellow:'#f2c14e',red:'#ff5a5a',blue:'#5aa8ff'}[ev.color]||'#f2c14e';
+    const k=document.createElement('div'); k.className='forge'; k.innerHTML=`<span class="kc-${ev.color||'yellow'} on ${s.txt?'kst':''}" style="${s.txt?`color:${col};`:''}">${s.g}</span><small>${mine?`You forge your ${ev.color||''} key!`:esc(ev.p.name)+` forges their ${ev.color||''} key!`}</small>`; $('#fx').appendChild(k);
+    const KF={spin:[{opacity:0,transform:'translate(-50%,-50%) scale(.2) rotate(-540deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.2) rotate(0deg)',offset:.45},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.8},{opacity:0,transform:'translate(-50%,-50%) scale(.7)'}],
+      burst:[{opacity:0,transform:'translate(-50%,-50%) scale(2.4)'},{opacity:1,transform:'translate(-50%,-50%) scale(.9)',offset:.3},{opacity:1,transform:'translate(-50%,-50%) scale(1.05)',offset:.75},{opacity:0,transform:'translate(-50%,-50%) scale(1.4)'}],
+      drop:[{opacity:0,transform:'translate(-50%,-260%) scale(1)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.15,.85)',offset:.35},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.75},{opacity:0,transform:'translate(-50%,-50%) scale(1)'}],
+      fade:[{opacity:0,filter:'blur(12px)',transform:'translate(-50%,-30%) scale(.8)'},{opacity:1,filter:'blur(0)',transform:'translate(-50%,-50%) scale(1.1)',offset:.45},{opacity:.9,transform:'translate(-50%,-50%) scale(1)',offset:.8},{opacity:0,filter:'blur(8px)',transform:'translate(-50%,-80%) scale(1)'}]}[s.anim];
+    if(s.anim==='burst'||s.anim==='drop') setTimeout(()=>burst('burst',{dur:900,color:col}),ui.D(s.anim==='drop'?520:420));
+    await k.animate(KF,{duration:ui.D(1600)}).finished.catch(()=>{}); k.remove(); return true; }
+  { const fx0=GameUI.fx; GameUI.fx=async function(ev){ if(ev&&ev.type==='forge'&&!this.replay){ try{ if(await forgeFx(ev,this)) return; }catch(e){ console.warn(e); } } return fx0.apply(this,arguments); };
+    const r0=GameUI.render; GameUI.render=function(){ const r=r0.apply(this,arguments); try{ apply(); styleKeys(document.getElementById('myBar'),keyStyle()); styleKeys(document.getElementById('oppBar'),oppKey()); oppBadge(); }catch(e){} return r; }; }
+  function oppBadge(){ if(!(App.cur&&App.cur.online&&typeof Online!=='undefined'&&Online.them)) return; const pn=document.querySelector('#oppBar .pn'); if(!pn||pn.dataset.arc) return; const lv=pn.querySelector('.lvl'); if(lv) lv.remove(); const p=clean(Online.them.prof); if(!p) return; pn.dataset.arc=1; pn.innerHTML=`<span class="arcMini">${p.avatar}</span>${pn.innerHTML}<small class="arcTitle">${esc(p.title)}</small>`; }
+
+  // ---- victory flair + unlock notes after a game ----
+  const unlockedSet=()=>{ const s=new Set(); const add=(L,f,n)=>L.forEach(x=>{ if(ok(f(x))) s.add(n(x)); }); add(MATS,m=>m.req,m=>'🎨 Playmat: '+m.name); add(KEYS,k=>k.req,k=>'🔑 Key style: '+k.name); add(FLAIR,f=>f.req,f=>'🎉 Victory flair: '+f.name);
+    Object.entries(EMO_REQ).forEach(([i,r])=>{ if(ok(r)) s.add('💬 Emote: '+((typeof Online!=='undefined'&&Online.EMOTES[i])||'')); }); add(AVATARS,a=>a[1],a=>'🙂 Avatar '+a[0]); add(TITLES,t=>t[1],t=>'📜 Title: '+t[0]); add(BANNERS,b=>b[3],b=>'🏳 Banner: '+b[1]); return s; };
+  { const e0=Ach.end; Ach.end=function(P,win,g,mode){ const before=unlockedSet(); const r=e0.apply(this,arguments); try{ const nw=[...unlockedSet()].filter(x=>!before.has(x));
+        if(win&&!(App.settings&&App.settings.reduceMotion)) setTimeout(()=>victory(),350);
+        if(nw.length) setTimeout(()=>{ const box=document.getElementById('endExtra'); const h=`<div class="cosNew"><b>New cosmetics unlocked!</b>${nw.map(x=>`<div>${esc(x)}</div>`).join('')}<small class="muted">Equip them in 🎨 Customize.</small></div>`; if(box) box.insertAdjacentHTML('beforeend',h); else App.toast(`🎨 ${nw.length} new cosmetic${nw.length>1?'s':''} unlocked — see 🎨 Customize`); },900); }catch(e){ console.warn(e); } return r; }; }
+
+  // ---- customize screen ----
+  let tab='profile';
+  function screen(){ let el=document.getElementById('custom'); if(!el){ el=document.createElement('div'); el.id='custom'; el.className='screen'; $('#home').insertAdjacentElement('afterend',el); }
+    const s=sel(); const lock=r=>ok(r)?'':`<i class="lk" title="${esc(reqText(r))}">🔒</i>`; const n=(L,f)=>`${L.filter(x=>ok(f(x))).length}/${L.length}`;
+    const tile=(on,lk,inner,data,r)=>`<button class="cosT ${on?'on':''} ${lk?'locked':''}" ${data}>${inner}${lk?`<small class="req">🔒 ${esc(reqText(r))}</small>`:''}</button>`;
+    const name=(store.get('kf_online_name','')||'').trim()||'Archon';
+    const T={
+      profile:()=>`${card(profile(),name,'big')}
+        <label class="small muted">Archon name</label><input id="cosName" value="${esc(name)}" maxlength="24" style="width:100%;margin:4px 0 12px">
+        <h3>Avatar <small class="muted">${n(AVATARS,a=>a[1])}</small></h3><div class="cosG av">${AVATARS.map(([a,r])=>tile(s.avatar===a,!ok(r),`<span class="cosAv">${a}</span>`,`data-k="avatar" data-v="${a}"`,r)).join('')}</div>
+        <h3>Title <small class="muted">${n(TITLES,t=>t[1])}</small></h3><div class="cosG ti">${TITLES.map(([t,r])=>tile(s.title===t,!ok(r),`<span>${esc(t)}</span>`,`data-k="title" data-v="${esc(t)}"`,r)).join('')}</div>
+        <h3>Banner <small class="muted">${n(BANNERS,b=>b[3])}</small></h3><div class="cosG bn">${BANNERS.map(([id,nm,bg,r])=>tile(s.banner===id,!ok(r),`<span class="cosBn" style="background:${bg}"></span><span>${esc(nm)}</span>`,`data-k="banner" data-v="${id}"`,r)).join('')}</div>
+        <p class="small muted">Your profile is shown to your opponent in online battles.</p>`,
+      mat:()=>`<div class="cosG mt">${MATS.map(m=>tile(mat().id===m.id&&s.mat===m.id||(!ok(get(MATS,s.mat).req)&&m.id==='crucible'),!ok(m.req),`<span class="matSw" data-mat="${m.id}"></span><span>${esc(m.name)}</span>`,`data-k="mat" data-v="${m.id}"`,m.req)).join('')}</div>`,
+      key:()=>`<div class="cosG ky">${KEYS.map(k=>tile(keyStyle().id===k.id,!ok(k.req),`<span class="cosKey ${k.txt?'kst':''}">${['yellow','red','blue'].map(c=>`<i class="key kc-${c} on ${k.txt?'kst':''}">${k.g}</i>`).join('')}</span><span>${esc(k.name)}</span>`,`data-k="key" data-v="${k.id}"`,k.req)).join('')}</div><p class="small muted">Tap an unlocked style twice to preview its forge animation.</p>`,
+      emote:()=>`<p class="small muted">Emotes are sent during online battles (💬 button).</p><div class="cosG em">${Online.EMOTES.map((t,i)=>tile(false,!emoteOk(i),`<span>${esc(t)}</span>`,`data-em="${i}"`,EMO_REQ[i])).join('')}</div>`,
+      flair:()=>`<div class="cosG fl">${FLAIR.map(f=>tile(flair().id===f.id,!ok(f.req),`<span>${esc(f.name)}</span>`,`data-k="flair" data-v="${f.id}"`,f.req)).join('')}</div><p class="small muted">Plays when you win. Tap an unlocked flair twice to preview it.</p>`};
+    el.innerHTML=`<button class="ghost sm back" id="cosBack">← Back</button><h2 style="margin:8px 0 4px">🎨 Customize</h2>
+      <div class="cosTabs">${[['profile','🙂 Profile'],['mat','🎨 Playmat'],['key','🔑 Keys'],['emote','💬 Emotes'],['flair','🎉 Victory']].map(([k,l])=>`<button class="ghost sm ${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('')}</div>
+      <div class="cosBody">${T[tab]()}</div>`;
+    App.show('custom'); $('#cosBack').onclick=()=>App.home();
+    el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; screen(); });
+    const nm=$('#cosName'); if(nm) nm.onchange=nm.oninput=()=>{ const v=nm.value.trim().slice(0,24); if(v) store.set('kf_online_name',v); const c=el.querySelector('.arcCard b'); if(c) c.textContent=v||'Archon'; };
+    el.querySelectorAll('.cosT[data-k]').forEach(b=>b.onclick=()=>{ if(b.classList.contains('locked')){ App.toast('🔒 '+(b.querySelector('.req')||{}).textContent.replace('🔒','').trim()); return; }
+      const k=b.dataset.k, v=b.dataset.v; const again=sel()[k]===v; set(k,v);
+      if(again&&k==='flair') victory(v); else if(again&&k==='key') previewForge(); else screen(); });
+    el.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>{ if(b.classList.contains('locked')) App.toast('🔒 '+(b.querySelector('.req')||{}).textContent.replace('🔒','').trim()); }); }
+  async function previewForge(){ const s=keyStyle(); const fake={me:0,render(){},D:x=>x}; if(!document.getElementById('fx')){ return; } if(s.anim==='pop'){ const k=document.createElement('div'); k.className='forge'; k.innerHTML='<span class="kc-yellow on">🔑</span>'; $('#fx').appendChild(k); await k.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.3)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.2)',offset:.4},{opacity:0,transform:'translate(-50%,-50%) scale(.8)'}],{duration:1300}).finished.catch(()=>{}); k.remove(); return; } await forgeFx({p:{id:0,name:''},color:['yellow','red','blue'][(Math.random()*3)|0]},fake); }
+
+  { const h0=App.home; App.home=function(){ const r=h0.apply(this,arguments); try{ const t=$('#homeTools'); if(t&&!document.getElementById('btnCos')){ const tb=document.getElementById('btnTrophy'); const html='<button class="ghost" id="btnCos">🎨 Customize</button>'; if(tb) tb.insertAdjacentHTML('afterend',html); else t.insertAdjacentHTML('afterbegin',html); } const b=document.getElementById('btnCos'); if(b) b.onclick=()=>screen(); }catch(e){ console.warn(e); } return r; }; }
+  setTimeout(apply,0);
+  return {MATS,KEYS,FLAIR,AVATARS,TITLES,BANNERS,EMO_REQ,sel,set,ok,profile,clean,card,versus,victory,burst,emoteOk,screen,apply,keyStyle};
+})();
+window.Cos=Cos;
 
 </script>
 </body></html>
