@@ -1,20 +1,20 @@
 {
-  "version": 52,
-  "build": "v52",
-  "date": "2026-12-14",
-  "notes": "v52: SAS ratings from Decks of KeyForge",
-  "file": "index.html",
-  "size": 4420746,
-  "sha256": "fd29965d70043057c4a4dd508ffdebc0974e3fa766a9d7772c70ae0d4413f975",
-  "minShell": 0,
-  "android": {
-    "shell": 5,
-    "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
-    "notes": "New app version: shows SAS ratings from Decks of KeyForge."
-  },
-  "windows": {
-    "shell": 4,
-    "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
-    "notes": "New app version: shows SAS ratings from Decks of KeyForge."
-  }
+ "version": 53,
+ "build": "v53",
+ "date": "2026-12-14",
+ "notes": "v53: real Gormangeist adventure cards and art",
+ "file": "index.html",
+ "size": 6652743,
+ "sha256": "e5693375419438851db0da8146c6df0d23e5f777c84ef5fc96a980acd546a463",
+ "minShell": 0,
+ "android": {
+  "shell": 5,
+  "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
+  "notes": "New app version: shows SAS ratings from Decks of KeyForge."
+ },
+ "windows": {
+  "shell": 4,
+  "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
+  "notes": "New app version: shows SAS ratings from Decks of KeyForge."
+ }
 }
