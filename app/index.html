@@ -8810,7 +8810,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v47';
+const BUILD_ID='v48';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -8918,6 +8918,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:48,items:['🎪 Menagerie decks now use the real Menagerie 2024 packets — 32 of them, from Auto-Frog and GenKA to the Four Horsemen, Epic Quest, Niffle Kong, Blorb Hive and the Legendary Keyraken. A packet decides the deck’s houses, and packets that come with a token creature (Blorb, Strange Shell, Cultist) bring it along.']},
   {v:47,items:['🎪 Menagerie decks: pick “Menagerie” as the set for random decks, sealed matches (Duel or online) and brand-new AI opponents. Houses and cards come from the first seven sets plus house Keyraken, and each deck gets one or two themed Menagerie packets — a trait pack, three copies of one card, a keyword squad or a gigantic creature.']},
   {v:46,items:['Gigantic creatures (Mass Mutation, Monuments of Mutation, Draconian Measures): random and sealed decks can now contain them — both halves, like a real deck.','Imported decks pair up gigantic halves even when the deck data doesn’t say which half is which.','Tapping a gigantic half now tells you what you need to play it.']},
   {v:45,items:['🎲 Random real decks: My decks → “New random real deck” opens a brand-new deck from any set or one you pick — with a deck-opening animation and fanfare. Save any you like.','Sealed matches: in Duel, tick “Sealed match” and both you and the AI get fresh random decks of about the same strength, from any set or one you choose. Or face a “Brand-new random deck” opponent. Save either deck at the end.','Online: sealed matches, random decks, an optional turn timer, a ⏰ Nudge button, “opponent away / disconnected” notices, Rejoin if the app closes mid-match, and a Recent opponents list with records and one-tap re-invites.','🏆 Trophies: 22 achievements plus win rates by mode, by deck and by online opponent.','Phones in landscape: the board sits on the left and your hand in a column on the right.','Settings: download card art for offline play, and 🐞 Report a problem (also in the ☰ Menu during a game).','A Linux version of the app, and every version — Android, Windows, Linux and browser — plays online with every other.']},
@@ -9380,6 +9381,56 @@ function rpools(){ if(RP) return RP; const IMG=typeof REAL_IMG!=='undefined'?REA
   return RP={pools,sets,list,men}; }
 const kwOf=rw=>{ const t=(rw.card_text||'').split('\n')[0]; return ['Elusive','Taunt','Skirmish','Poison','Deploy','Alpha','Omega','Assault','Hazardous','Splash-attack'].filter(k=>new RegExp('\\b'+k+'\\b').test(t)); };
 const trOf=rw=>String(rw.traits||'').split(/\s*[•·,]\s*/).map(x=>x.trim()).filter(Boolean);
+// ---- official Menagerie 2024 packets (from the Archon Arcana list) ----
+const TOK={Blorb:{card_title:'Blorb',card_type:'Token Creature',house:'Mars',amber:0,power:1,armor:0,traits:'beast',card_text:'Elusive. Blorb cannot reap.\nDestroyed: Return Blorb Hive from your discard pile to your hand.'},
+  'Strange Shell':{card_title:'Strange Shell',card_type:'Token Creature',house:'Ekwidon',amber:0,power:1,armor:4,traits:'beast',card_text:'Strange Shell cannot fight or reap.\nAction: Put Strange Shell into your hand.'},
+  Cultist:{card_title:'Cultist',card_type:'Token Creature',house:'Unfathomable',amber:0,power:2,armor:0,traits:'cultist • aquan',card_text:'Action: Destroy Cultist. If you do, ward a friendly creature.'}};
+const TR=t=>x=>new RegExp('\\b'+t+'\\b','i').test(x.rw.traits||'');
+const PACKETS=[
+  {n:'Antiquities Dealer',d:'Antiquities Dealer has arrived with his strange and unique wares.',c:['Antiquities Dealer'],f:{h:'Ekwidon',t:x=>x.rw.card_type==='Artifact',k:2}},
+  {n:'Auto-Frog',d:'Keep the chazzawazzers in check with some handy extermination options.',c:['Keyfrog','Keyfrog','Unsuspecting Prey','Fangtooth Cavern']},
+  {n:'Batariel of the Grey',d:'',c:['Batariel of the Grey'],f:{h:'Sanctum',t:TR('monk'),k:2}},
+  {n:'Blorb Hive',d:'A hive for you and as many Blorbs as you can make.',c:['Blorb Hive'],tok:'Blorb'},
+  {n:'Bot Team',d:'Momo and Bookton appear in force!',c:['Bot Bookton','Doc Bookton','Helper Bot','Helper Bot']},
+  {n:'Bräkken',d:'',c:['Hallafest'],f:{h:'Brobnar',t:TR('bräkken'),k:3}},
+  {n:'Brobnar Weapons',d:'You can never have too many weapons.',c:['Might Club','Mighty Javelin'],f:{h:'Brobnar',t:TR('weapon'),k:2}},
+  {n:'Dark Æmber Vault',d:'The Dark Æmber Vault has opened and mutants have gathered.',c:['Dark Æmber Vault'],f:{h:'Shadows',t:x=>TR('mutant')(x)&&x.rw.card_type==='Creature',k:4}},
+  {n:'Deusillus',d:'',c:['Deusillus',"It's Coming..."]},
+  {n:'Epic Quest',d:'The knights of Sanctum embark on the most Epic Quest.',c:['Epic Quest','Round Table'],f:{h:'Sanctum',t:x=>TR('knight')(x)&&x.rw.card_type==='Creature',k:4}},
+  {n:'Frost Giant',d:'The colossal Frost Giant needs a little help getting going.',c:['Frost Giant','Anger','Relentless Assault']},
+  {n:'GenKA',d:'The iconic Mars combo of Martian Generosity and Key Abduction.',c:['Martian Generosity','Key Abduction']},
+  {n:'Hastatus Raptors',d:'Raptors hunt in packs. Eons of evolution haven’t changed that.',c:['Hastatus Raptor','Hastatus Raptor','Hastatus Raptor']},
+  {n:'Horseman',d:'The Four Horsemen will bring doom to your opponents.',c:['Horseman of Death','Horseman of Famine','Horseman of Pestilence','Horseman of War']},
+  {n:'Keyraken',d:'The Keyraken emerges to join its power with the Archons.',c:['Legendary Keyraken']},
+  {n:'Leader',d:'A fearless house leader makes an appearance!',any:{t:x=>TR('leader')(x)&&x.rw.card_type==='Creature',k:1}},
+  {n:'Logos Draw-ma',d:'Logos with explosive draw power.',c:['Infomorph','Infomorph','Fission Bloom','Fila the Researcher','Wild Bounty']},
+  {n:'Lycanthropy',d:'The curse spreads when the moon is full.',c:['Narl Gibbus','Werewolf Curse']},
+  {n:'Mars Abduction',d:'Mars takes what it wants and capitalizes on the opportunity.',pick:{from:['Glimmerspore','Memrox the Red','Uxlyx the Zookeeper','Scoop Up','Curse of Disappearances','Mass Abduction'],k:4}},
+  {n:'Molluscaller',d:'The Strange Shell appears. What do they contain?',c:['Molluscaller','Molluscaller'],tok:'Strange Shell'},
+  {n:'Moor Wolves',d:'The adorable pack animal blinks into existence.',c:['Moor Wolf','Moor Wolf','Moor Wolf']},
+  {n:'Niffle Kong',d:'The colossal Niffle wrecks havoc downtown!',c:['Niffle Kong',"It's Coming...",'Niffle Ape','Niffle Ape']},
+  {n:'Omnipus',d:'A powerful and dynamic creature emerges from the sea.',c:['Omnipus','Tentaclid','Tentaclid','Tentaclid']},
+  {n:'Pennys for Æmber',d:'Æmber for sale.',c:['Rad Penny','Rad Penny','Rad Penny']},
+  {n:'Rocket Tezzy',d:'',c:['Tezmal','Rocket Boots']},
+  {n:'Saurian Law',d:'',c:['Election']},
+  {n:'Saurian Philosophers',d:'Philosophers gather to debate in the Saurian battleline.',f:{h:'Saurian',t:x=>TR('philosopher')(x)&&x.rw.card_type==='Creature',k:4}},
+  {n:'Sins',d:'',f:{h:'Dis',t:TR('sin'),k:4}},
+  {n:'Star Alliance Laws',d:'The laws of Star Alliance are available to all.',c:['Peace Accord']},
+  {n:'Tangaika',d:'A group of Unfathomable cultists have summoned a creature with immense power.',c:['Tangaika','Primordial Vault'],tok:'Cultist'},
+  {n:'Treachery',d:'Treat your opponent to a variety of cards featuring Treachery.',treach:3},
+  {n:'Ultra Gravitron',d:'The gigantic Logos Robot will crush your opponent.',c:['Ultra Gravitron',"It's Coming..."]},
+];
+let MBYNAME=null;
+function menByName(){ if(MBYNAME) return MBYNAME; const R=rpools(); MBYNAME={}; for(const h of Object.keys(R.men)) for(const x of R.men[h]) MBYNAME[x.rw.card_title.replace(/’/g,"'")]=x; return MBYNAME; }
+const cardsOf=x=>x.giant?[Object.assign({},x.rw,{card_type:'Creature1'}),Object.assign({},x.rw,{card_type:'Creature2',amber:0})]:[Object.assign({},x.rw)];
+// resolve a packet into {name, desc, cards:[raw], houses:Set, tok}
+function buildPacket(P,rng,R){ const B=menByName(); const out=[]; const hs=new Set(); const add=x=>{ if(!x) return false; out.push(...cardsOf(x)); hs.add(x.rw.house); return true; };
+  for(const nm of P.c||[]) if(!add(B[nm.replace(/’/g,"'")])) return null;
+  if(P.f){ const L=shuffle((R.men[P.f.h]||[]).filter(x=>P.f.t(x)&&!(P.c||[]).includes(x.rw.card_title)),rng); if(L.length<Math.min(2,P.f.k)) return null; L.slice(0,P.f.k).forEach(add); }
+  if(P.pick){ shuffle(P.pick.from.slice(),rng).slice(0,P.pick.k).forEach(n=>add(B[n])); }
+  if(P.any){ const L=shuffle(Object.values(R.men).flat().filter(P.any.t),rng); if(!L.length) return null; add(L[0]); }
+  if(P.treach){ const L=shuffle(Object.values(R.men).flat().filter(x=>/Treachery/.test(x.rw.card_text||'')),rng); const seen=new Set(); for(const x of L){ if(seen.size>=P.treach) break; if(seen.has(x.rw.house)) continue; seen.add(x.rw.house); add(x); } }
+  if(!out.length) return null; return {name:P.n,desc:P.d,cards:out,houses:hs,tok:P.tok}; }
 // a Menagerie packet: a themed group of cards from one house
 function packet(pool,rng,room){ const pick=L=>L[Math.floor(rng()*L.length)]; const kinds=shuffle(['trait','trait','copies','keyword','giant'],rng);
   for(const kind of kinds){
@@ -9395,10 +9446,17 @@ function makeDeck(o={}){ const R=rpools(); const rng=mulberry(o.seed!=null?o.see
   const st=o.set&&R.sets[o.set]?o.set:R.list[Math.floor(rng()*R.list.length)];
   const hs=shuffle(R.sets[st].slice(),rng).slice(0,3); const cards=[]; const men=st==='MG24'; const packets=[];
   // Menagerie decks get one or two packets first, then the normal fill
-  const pre={}; if(men){ const np=rng()<0.35?2:1; for(let i=0;i<np;i++){ const h=hs[Math.floor(rng()*3)]; const have=(pre[h]||[]).length; const pk=packet(R.men[h],rng,Math.min(6,12-have)); if(pk){ (pre[h]=pre[h]||[]).push(...pk.cards); packets.push(`${pk.name} (${h})`); } } }
+  const pre={}; let tok=null;
+  if(men){ // official packets decide (some of) the houses; the rest are random
+    const H=new Set(); const want=rng()<0.35?2:1; const order=shuffle(PACKETS.slice(),rng);
+    for(const P of order){ if(packets.length>=want) break; const pk=buildPacket(P,rng,R); if(!pk) continue;
+      const nh=new Set([...H,...pk.houses]); if(nh.size>3||[...pk.houses].some(h=>!R.men[h])) continue; if(pk.tok&&tok) continue;
+      const cnt={}; for(const c of pk.cards) cnt[c.house]=(cnt[c.house]||0)+1; if(Object.entries(cnt).some(([h,n])=>n+(pre[h]||[]).length>12)) continue;
+      for(const c of pk.cards) (pre[c.house]=pre[c.house]||[]).push(c); pk.houses.forEach(h=>H.add(h)); if(pk.tok) tok=pk.tok; packets.push(pk.name); }
+    const rest=shuffle(Object.keys(R.men).filter(h=>!H.has(h)),rng); hs.length=0; hs.push(...H,...rest.slice(0,3-H.size)); }
   for(const h of hs){ const P=men?R.men[h]:R.pools[st+'|'+h]; if(pre[h]) cards.push(...pre[h]); const cnt=new Map(); let n=men?(pre[h]||[]).length:0,guard=0; const tot=P.reduce((a,x)=>a+x.w,0);
     while(n<12&&guard++<3000){ let t=rng()*tot, j=0; while(t>P[j].w){ t-=P[j].w; j++; } const x=P[j]; const m=cnt.get(x)||0; if(m>=(x.rare?1:2)) continue; if(x.giant){ if(n>10) continue; cnt.set(x,1); cards.push(Object.assign({},x.rw,{card_type:'Creature1'}),Object.assign({},x.rw,{card_type:'Creature2',amber:0})); n+=2; continue; } cnt.set(x,m+1); cards.push(Object.assign({},x.rw)); n++; } }
-  const d={name:archonName(rng),id:'rnd-'+rid(rng),houses:hs,set:st,cards,source:`Random deck · ${SET_NAMES[st]||st}`,random:true}; if(packets.length) d.packets=packets; d.power=deckPower(d); return d; }
+  const d={name:archonName(rng),id:'rnd-'+rid(rng),houses:hs,set:st,cards,source:`Random deck · ${SET_NAMES[st]||st}`,random:true}; if(packets.length) d.packets=packets; if(tok&&TOK[tok]) d.token=Object.assign({},TOK[tok]); d.power=deckPower(d); return d; }
 function deckNear(target,o={}){ let best=null; const base=o.seed!=null?o.seed:(Math.random()*1e9)|0;
   for(let i=0;i<(o.tries||10);i++){ const d=makeDeck(Object.assign({},o,{seed:base+i*7919})); const df=Math.abs(d.power-target); if(!best||df<best.df) best={d,df}; if(df<=2) break; } return best.d; }
 // sealed: two random decks of about the same strength
@@ -9412,7 +9470,7 @@ async function newRandomDeck(){
   const v=await App.modal('<h3>🎲 New random deck</h3><p class="small muted">A fresh deck of real cards from one set: three houses, 12 cards each, with rarer cards less common — like opening a real deck.</p>',[{label:'Any set',value:'*'},...sets.map(s=>({label:SET_NAMES[s]||s,value:s,cls:'ghost'})),{label:'Cancel',value:null,cls:'ghost'}]);
   if(!v) return; const d=makeDeck({set:v==='*'?null:v}); await reveal(d,'Your new random deck'); preview(d,true); }
 function preview(d,offerSave){ const hs=d.houses.map(h=>`${houseMeta(h).g} ${esc(h)}`).join(' · ');
-  App.modal(`<h3>${esc(d.name)}</h3><p class="small">${hs}<br>${esc(SET_NAMES[d.set]||d.set||'')} · Power <b>${d.power||deckPower(d)}</b>${d.packets?`<br>🎪 Menagerie packets: ${d.packets.map(esc).join(', ')}`:''}</p><div class="small" style="text-align:left;max-height:40vh;overflow:auto;columns:2;column-gap:14px">${d.houses.map(h=>`<b>${esc(h)}</b><br>`+d.cards.filter(c=>c.house===h).map(c=>esc(c.card_title)).join('<br>')+'<br>').join('<br>')}</div>`,
+  App.modal(`<h3>${esc(d.name)}</h3><p class="small">${hs}<br>${esc(SET_NAMES[d.set]||d.set||'')} · Power <b>${d.power||deckPower(d)}</b></p>${d.packets?`<div class="small" style="text-align:left;margin:-4px 0 8px">${d.packets.map(n=>{ const P=PACKETS.find(x=>x.n===n); return `🎪 <b>${esc(n)}</b>${P&&P.d?` — <i>${esc(P.d)}</i>`:''}`; }).join('<br>')}${d.token?`<br>Token creature: <b>${esc(d.token.card_title)}</b>`:''}</div>`:''}<div class="small" style="text-align:left;max-height:40vh;overflow:auto;columns:2;column-gap:14px">${d.houses.map(h=>`<b>${esc(h)}</b><br>`+d.cards.filter(c=>c.house===h).map(c=>esc(c.card_title)).join('<br>')+'<br>').join('<br>')}</div>`,
     [...(offerSave?[{label:'💾 Save deck',value:'save'},{label:'🎲 Another one',value:'again',cls:'ghost'}]:[]),{label:'Close',value:null,cls:'ghost'}])
     .then(v=>{ if(v==='save'){ saveDeck(d); if(document.querySelector('#decks.on')) App.deckScreen(); } else if(v==='again'){ const n=makeDeck({set:d.set}); reveal(n,'Your new random deck').then(()=>preview(n,true)); } }); }
 
@@ -9588,7 +9646,7 @@ if(typeof Shell!=='undefined'){ const pm=Shell.pauseMenu; Shell.pauseMenu=async 
 
 if(typeof Shell!=='undefined'){ const rs=Shell.renderSettings.bind(Shell); Shell.renderSettings=function(){ const r=rs.apply(this,arguments); try{ const ab=[...document.querySelectorAll('#settings .panel h3')].find(h=>h.textContent==='About'); if(ab&&!document.getElementById('stArt')){ ab.parentElement.insertAdjacentHTML('beforebegin',`<div class="panel"><h3>Offline & help</h3><button class="ghost" id="stArt" style="width:100%">⬇ Download card art for offline play</button><button class="ghost" id="stRep" style="width:100%;margin-top:8px">🐞 Report a problem</button></div>`); }
   const a=document.getElementById('stArt'); if(a) a.onclick=()=>artDownload(); const b=document.getElementById('stRep'); if(b) b.onclick=()=>report(); }catch(e){ console.warn(e); } return r; }; }
-return {reveal,setOptions,makeDeck,deckNear,sealedPair,saveDeck,newRandomDeck,preview,endModal,Ach,statsScreen,artDownload,report};
+return {PACKETS,reveal,setOptions,makeDeck,deckNear,sealedPair,saveDeck,newRandomDeck,preview,endModal,Ach,statsScreen,artDownload,report};
 })();
 
 </script>
