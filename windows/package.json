@@ -2,18 +2,52 @@
   "name": "crucible-adventures",
   "productName": "Crucible Adventures",
   "version": "1.0.0",
-  "description": "KeyForge solo adventures",
+  "description": "KeyForge solo adventures and online battles",
   "main": "main.js",
-  "author": "SarcasticLoudmouth",
+  "author": {
+    "name": "SarcasticLoudmouth",
+    "email": "sarcasticloudmouth@users.noreply.github.com"
+  },
   "license": "UNLICENSED",
-  "scripts": { "start": "electron .", "dist": "electron-builder --win portable nsis" },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable nsis",
+    "dist:linux": "electron-builder --linux AppImage deb --x64"
+  },
   "build": {
     "appId": "com.crucible.adventures",
     "productName": "Crucible Adventures",
-    "files": ["main.js", "preload.js", "game/**"],
-    "win": { "icon": "icon.png", "artifactName": "CrucibleAdventures-${version}-${arch}.${ext}" },
-    "portable": { "artifactName": "CrucibleAdventures-Portable.exe" },
-    "nsis": { "artifactName": "CrucibleAdventures-Setup.exe", "oneClick": true, "perMachine": false }
+    "files": [
+      "main.js",
+      "preload.js",
+      "game/**"
+    ],
+    "win": {
+      "icon": "icon.png",
+      "artifactName": "CrucibleAdventures-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "CrucibleAdventures-Portable.exe"
+    },
+    "nsis": {
+      "artifactName": "CrucibleAdventures-Setup.exe",
+      "oneClick": true,
+      "perMachine": false
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "icon.png",
+      "category": "Game",
+      "artifactName": "CrucibleAdventures-Linux.${ext}",
+      "synopsis": "KeyForge solo adventures and online battles"
+    }
   },
-  "devDependencies": { "electron": "33.2.0", "electron-builder": "25.1.8" }
+  "devDependencies": {
+    "electron": "33.2.0",
+    "electron-builder": "25.1.8"
+  },
+  "homepage": "https://github.com/SarcasticLoudmouth/crucible-cardpacks"
 }

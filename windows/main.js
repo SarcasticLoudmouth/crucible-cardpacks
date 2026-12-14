@@ -1,11 +1,12 @@
-// Crucible Adventures — Windows shell.
+// Crucible Adventures — desktop shell (Windows and Linux).
 // Runs the game (one index.html) in a window. Live updates work like the Android app: the newest game is downloaded
 // from the update channel on GitHub into the user's app data, checked (size + SHA-256), and offered with a
 // "Restart now" button. If a downloaded version fails to start, the built-in copy is used instead.
-const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, session } = require('electron');
 const path = require('path'), fs = require('fs'), https = require('https'), crypto = require('crypto');
 
-const SHELL_VERSION = 2;
+const SHELL_VERSION = 3;
+const PLATFORM = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
 const API = 'https://api.github.com/repos/SarcasticLoudmouth/crucible-cardpacks/contents/app/'; // no CDN delay
 const CHANNEL = 'https://raw.githubusercontent.com/SarcasticLoudmouth/crucible-cardpacks/main/app/';
 const MIRROR = 'https://cdn.jsdelivr.net/gh/SarcasticLoudmouth/crucible-cardpacks@main/app/';
@@ -28,7 +29,7 @@ function loadGame() {
 
 function get(url, toFile) {
   return new Promise((res, rej) => {
-    const headers = { 'User-Agent': 'CrucibleAdventures-Win/' + SHELL_VERSION, 'Cache-Control': 'no-cache' };
+    const headers = { 'User-Agent': 'CrucibleAdventures-' + PLATFORM + '/' + SHELL_VERSION, 'Cache-Control': 'no-cache' };
     if (url.startsWith(API)) headers.Accept = 'application/vnd.github.raw';
     const req = https.get(url, { headers }, r => {
       if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) { r.resume(); return get(new URL(r.headers.location, url).toString(), toFile).then(res, rej); }
@@ -68,7 +69,7 @@ ipcMain.on('exit', () => app.quit());
 ipcMain.on('bootOk', () => setPrefs({ pendingBoot: 0 }));
 ipcMain.on('checkUpdate', () => checkForUpdate(true));
 ipcMain.on('restartApp', () => loadGame());
-ipcMain.on('appInfo', e => { e.returnValue = JSON.stringify({ shell: SHELL_VERSION, platform: 'windows', version: loadedVersion, from: loadedFrom, bundled: bundledVersion() }); });
+ipcMain.on('appInfo', e => { e.returnValue = JSON.stringify({ shell: SHELL_VERSION, platform: PLATFORM, version: loadedVersion, from: loadedFrom, bundled: bundledVersion() }); });
 ipcMain.on('httpGet', async (e, url, id) => {
   let ok = false, body;
   try { body = await get(url); ok = true; } catch (err) { body = String(err.message || err); }
@@ -80,6 +81,10 @@ ipcMain.on('saveFile', async (e, name, b64) => {
 });
 
 app.whenReady().then(() => {
+  // let the game save Master Vault card pictures for offline play (the image server sends no CORS headers)
+  session.defaultSession.webRequest.onHeadersReceived({ urls: ['https://*.amazonaws.com/*', 'https://*.keyforgegame.com/*', 'https://*.archonarcana.com/*'] }, (d, cb) => {
+    const h = d.responseHeaders || {}; for (const k of Object.keys(h)) if (/^access-control-allow-origin$/i.test(k)) delete h[k];
+    h['Access-Control-Allow-Origin'] = ['*']; cb({ responseHeaders: h }); });
   win = new BrowserWindow({ width: 1280, height: 860, backgroundColor: '#0B0D1A', autoHideMenuBar: true, title: 'Crucible Adventures',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: false, nodeIntegration: false, sandbox: false } });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });

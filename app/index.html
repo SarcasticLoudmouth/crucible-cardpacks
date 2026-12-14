@@ -391,6 +391,56 @@ body:not(.ingame) #side, body:not(.ingame) #logPanel.desk{display:none}
 @keyframes olIn{from{opacity:0;transform:translateX(-50%) scale(.8)}to{opacity:1;transform:translateX(-50%) scale(1)}}
 #online{max-width:620px}
 .olInv{border-color:#3aa0ff;background:linear-gradient(180deg,#14305a,#10132a);text-align:center;line-height:1.5}
+
+.chkRow{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px;text-align:left}.chkRow input{width:auto;margin-top:3px}
+.endSave{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.endSave small{display:block;font-size:10px;opacity:.7}
+.achNew{margin:8px 0;padding:8px;border-radius:10px;background:#c9a22722;border:1px solid #c9a22766;text-align:left;font-size:14px}
+.achGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-bottom:12px}
+.ach{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff14;opacity:.5;filter:grayscale(1)}
+.ach.on{opacity:1;filter:none;border-color:#c9a22780;background:#c9a22714}.ach .ai{font-size:26px}.ach small{display:block;color:var(--mut);font-size:12px}
+#trophies{max-width:900px}
+
+/* deck opening */
+#reveal{position:fixed;inset:0;z-index:90;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rc) 35%,#0b0d1a) 0%,#05060d 62%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;transition:opacity .35s}
+#reveal.out{opacity:0}
+.rvRays{position:absolute;left:50%;top:40%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;background:repeating-conic-gradient(from 0deg,#fff2 0 6deg,transparent 6deg 18deg);opacity:0;border-radius:50%;mask:radial-gradient(circle,#000 0%,transparent 60%);-webkit-mask:radial-gradient(circle,#000 0%,transparent 60%)}
+#reveal.s2 .rvRays{opacity:1;animation:rvSpin 14s linear infinite,rvFade .6s ease-out}
+@keyframes rvSpin{to{transform:rotate(360deg)}}@keyframes rvFade{from{opacity:0}}
+.rvBox{position:absolute;top:30%;left:50%;width:120px;height:160px;margin-left:-60px;transform:translateY(-120vh);border-radius:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 70%,#222),#151830);border:3px solid #ffd76a;box-shadow:0 0 40px color-mix(in srgb,var(--rc) 70%,transparent);display:flex;align-items:center;justify-content:center}
+.rvBody span{font-family:Cinzel,Georgia,serif;font-weight:800;color:#ffd76a;letter-spacing:2px;font-size:15px}
+.rvLid{position:absolute;top:-16px;font-size:28px;filter:drop-shadow(0 0 8px #ffd76a)}
+#reveal.s1 .rvBox{animation:rvDrop .55s cubic-bezier(.2,1.4,.5,1) forwards,rvShake .3s .6s 1}
+@keyframes rvDrop{to{transform:translateY(0)}}@keyframes rvShake{0%,100%{transform:translateY(0) rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+#reveal.s2 .rvBox{animation:rvBurst .5s ease-in forwards}@keyframes rvBurst{from{transform:scale(1)}to{transform:scale(2.4);opacity:0}}
+.rvFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#reveal.s2 .rvFlash{animation:rvFl .6s ease-out}@keyframes rvFl{0%{opacity:.9}100%{opacity:0}}
+.rvInfo{position:relative;text-align:center;opacity:0;transform:scale(.7);margin-top:-80px;padding:0 16px}
+#reveal.s2 .rvInfo{animation:rvPop .6s .35s cubic-bezier(.2,1.5,.4,1) forwards}@keyframes rvPop{to{opacity:1;transform:scale(1)}}
+.rvLab{font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#ffd76a}
+.rvName{font-family:Cinzel,Georgia,serif;font-size:clamp(20px,6vw,34px);font-weight:800;margin:6px 0 10px;text-shadow:0 2px 18px color-mix(in srgb,var(--rc) 80%,transparent)}
+.rvHs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.rvHs .hchip{opacity:0;transform:translateY(12px) scale(.6);animation:rvChip .45s cubic-bezier(.2,1.6,.4,1) forwards}@keyframes rvChip{to{opacity:1;transform:none}}
+.rvSub{margin-top:8px;color:var(--mut);font-size:13px;opacity:0}#reveal.s2 .rvSub{animation:rvFade2 .5s 2.4s forwards}@keyframes rvFade2{to{opacity:1}}
+.rvFan{position:relative;height:150px;width:100%;margin-top:26px}
+.rvCard{position:absolute;left:50%;bottom:0;width:82px;height:116px;margin-left:-41px;border-radius:10px;border:2px solid var(--hc);background:#151935 center/cover;box-shadow:0 6px 18px #000a;transform-origin:50% 120%;opacity:0;transform:translateY(60px) scale(.4);display:flex;align-items:flex-end;padding:5px;font-size:10px;line-height:1.1}
+#reveal.s2 .rvCard{animation:rvCardIn .55s cubic-bezier(.2,1.3,.4,1) forwards}@keyframes rvCardIn{to{opacity:1;transform:translateX(var(--x)) rotate(var(--r))}}
+.rvCard b{text-shadow:0 1px 3px #000}.rvCard i{position:absolute;top:4px;right:6px;color:#ffd76a;font-style:normal;text-shadow:0 0 6px #ffd76a}
+.rvGo{position:relative;margin-top:24px;opacity:0;pointer-events:none;transition:opacity .4s}#reveal.s3 .rvGo{opacity:1;pointer-events:auto}
+/* online extras */
+#olTimer2{position:fixed;top:52px;right:8px;z-index:60;display:none;padding:4px 10px;border-radius:999px;font-size:12px;background:#0b0f24e6;border:1px solid #c9a22780;pointer-events:none}#olTimer2.on{display:block}#olTimer2.low{border-color:#ff6b6b;color:#ffb3b3;animation:olPulse 1s infinite}
+@keyframes olPulse{50%{transform:scale(1.08)}}
+#olNudge{position:fixed;top:52px;left:8px;z-index:61;display:none}#olNudge.on{display:block}
+.olFr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid #ffffff10}
+
+/* ===== phone in landscape: board on the left, hand in a column on the right ===== */
+@media (orientation:landscape) and (max-height:520px){
+  #game.on{display:grid;grid-template-columns:minmax(0,1fr) 232px;column-gap:8px;align-items:start;max-width:none;padding:4px 6px 0}
+  #game.on>*{grid-column:1;min-width:0}
+  #game.on>#hand{grid-column:2;grid-row:1 / span 12;position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;overflow-x:hidden;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:6px;margin:0;padding:6px 4px calc(8px + env(safe-area-inset-bottom));background:#090b18e6;border-left:1px solid var(--line);border-radius:0}
+  .card{width:66px;height:90px;padding:4px 4px 3px}.card .cn{font-size:9.5px}.card .ctext{display:none}
+  .card.hc{width:104px;height:140px}.card.hc .ctext{display:block;font-size:9px;max-height:70px}
+  .line{min-height:98px}.zone{padding:4px 2px;gap:6px}.bar{padding:4px 8px}#midBar{min-height:40px;padding:4px 10px}
+  .gtop{margin-bottom:2px}
+  #olTimer2,#olWait,#olNet{top:44px}
+}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -504,7 +554,7 @@ body:not(.ingame) #side, body:not(.ingame) #logPanel.desk{display:none}
     <h3>Undo and skipping</h3><ul>
       <li><b>↶ Undo</b> takes back your last action when nothing random or hidden happened (no draws, shuffles, random picks or reveals).</li>
       <li><b>⏭ Skip to my turn</b> appears during the opponent's turn and plays it out instantly.</li></ul>
-    <h3>Online Battle</h3><ul><li>Home → <b>Online Battle</b>. Pick your name and deck. One player taps <b>Host a game</b> and shares the 6-letter room code; the other types it and taps <b>Join</b>.</li><li>Both players need the same app version — restart the app to pick up updates first.</li><li>The host is the first player shown in the game; a coin flip decides who goes first. Your deck's prophecies and archon power come with it.</li><li>Use 💬 for quick messages, and ☰ Menu → Concede to give up. After a match both can tap <b>Rematch</b>.</li><li>If the connection drops, the game waits and reconnects by itself. If a room code won't connect, open <i>Use connection codes instead</i> and swap the two codes by text message.</li><li>Online games aren't saved — leaving the app for long can end the match.</li></ul><h3>Vault Run (roguelike)</h3><ul>
+    <h3>Online Battle</h3><ul><li>Home → <b>Online Battle</b>. Pick your name and deck. One player taps <b>Host a game</b> and shares the 6-letter room code; the other types it and taps <b>Join</b>.</li><li>Both players need the same app version — restart the app to pick up updates first.</li><li>The host is the first player shown in the game; a coin flip decides who goes first. Your deck's prophecies and archon power come with it.</li><li>Use 💬 for quick messages, and ☰ Menu → Concede to give up. After a match both can tap <b>Rematch</b>.</li><li>If the connection drops, the game waits and reconnects by itself. If a room code won't connect, open <i>Use connection codes instead</i> and swap the two codes by text message.</li><li>Android, Windows, Linux and the browser version can all play each other.</li><li>Match options when hosting: a <b>sealed match</b> (both players get fresh random decks of similar strength, from any set or one you choose) and a <b>turn timer</b> (when it runs out, your turn ends).</li><li>Waiting on your opponent? After 20 seconds a ⏰ <b>Nudge</b> button appears. You’ll also see a notice if they switch away from the app or lose connection.</li><li>If your app closes mid-match, open it again and tap <b>Rejoin online match</b> on the home screen — the game picks up where it left off (your opponent needs to still be in the match).</li></ul><h3>Random decks, sealed and trophies</h3><ul><li><b>My decks → 🎲 New random real deck</b> opens a brand-new deck of real cards from one set — three houses, rarer cards less common, like opening a real deck. Save the ones you like.</li><li>In Duel, <b>Sealed match</b> gives you and the AI fresh random decks of about the same strength; <b>Brand-new random deck</b> gives only the AI a fresh one. Choose the set below. You can save both decks after the game.</li><li><b>🏆 Trophies</b> on the home screen shows achievements and win rates by mode, deck and online opponent.</li></ul><h3>Vault Run (roguelike)</h3><ul>
       <li>Three acts, each a branching map: ⚔ battles, 💀 elites, 🛒 shops, 🔥 rest sites, ❔ events, 💎 treasure, then a 👑 boss. Opponents get stronger each act.</li>
       <li>You have 3 lives. Losing (or forfeiting) a battle costs one; lose a boss fight and you can try it again. At 0 lives the run ends. Beating a boss restores a life.</li>
       <li>Win battles for 💠 shards and a new card. Elites and bosses also give a relic, and consumables sometimes drop.</li>
@@ -7325,7 +7375,7 @@ const App={
   renderOppList(){
     const box=$('#oppList'); if(!box) return; const l=this.settings.aiLevel||'heroic';
     const lad=ladder()[l]||[]; const mine=this.decks.map(d=>({d,pw:deckPower(d)})).filter(x=>tierForPower(x.pw)===l);
-    if(!this.sel.oppPick||!(this.sel.oppPick==='random'||[...lad,...mine.map(x=>x.d)].some(d=>d.id===this.sel.oppPick))) this.sel.oppPick='random';
+    if(!this.sel.oppPick||!(this.sel.oppPick==='random'||this.sel.oppPick==='fresh'||[...lad,...mine.map(x=>x.d)].some(d=>d.id===this.sel.oppPick))) this.sel.oppPick='random';
     const row=(d,pw,tag)=>`<div class="opp ${this.sel.oppPick===d.id?'on':''}" data-opp="${esc(d.id)}"><div class="pw-badge">${pw}<small>POWER</small></div><div class="on-n"><b>${esc(d.name)}</b><small>${d.houses.map(h=>houseMeta(h).g+' '+esc(h)).join(' · ')}${d.set&&typeof SET_NAMES!=='undefined'?' · '+esc(SET_NAMES[d.set]||d.set):''}${tag?' · '+tag:''}</small></div><button class="vw" data-oppview="${esc(d.id)}">Cards</button></div>`;
     box.innerHTML=`<div class="opp ${this.sel.oppPick==='random'?'on':''}" data-opp="random"><div class="pw-badge">🎲<small>RANDOM</small></div><div class="on-n"><b>Random opponent</b><small>Any of the ${lad.length} ${esc(LADDER_TIERS.find(t=>t.id===l).label)} decks</small></div></div>`
       +`<div class="oppH">${esc(LADDER_TIERS.find(t=>t.id===l).label)} decks</div>`+lad.map(d=>row(d,d.power,'')).join('')
@@ -7520,7 +7570,9 @@ const App={
     if(P.online&&typeof Online!=='undefined') return Online.afterGame(P,win,r,g);
     this.recordResult(P,win,g);
     await sleep(500);
-    const again=await this.modal(`<div class="endT ${win?'win':'lose'}">${win?'Victory':'Defeat'}</div><p>${esc(r.reason)}</p><p class="muted">Turns played: ${g.turn} · Your keys: ${g.p[0].keys}${P.adv?'':` · ${({easy:'Easy',normal:'Normal',heroic:'Heroic',legendary:'Legendary'})[P.tier]||''} · Opponent Power ${P.opp?deckPower(P.opp):'?'}`}</p>`,[{label:'Play again',value:true},{label:'Menu',value:false,cls:'ghost'}]);
+    const endPr=this.modal(`<div class="endT ${win?'win':'lose'}">${win?'Victory':'Defeat'}</div><p>${esc(r.reason)}</p><p class="muted">Turns played: ${g.turn} · Your keys: ${g.p[0].keys}${P.adv?'':` · ${({easy:'Easy',normal:'Normal',heroic:'Heroic',legendary:'Legendary'})[P.tier]||''} · Opponent Power ${P.opp?deckPower(P.opp):'?'}`}</p><div id="endExtra"></div>`,[{label:'Play again',value:true},{label:'Menu',value:false,cls:'ghost'}]);
+    try{ if(typeof More!=='undefined'&&More) More.endModal(P,win,g); }catch(e){ console.warn(e); }
+    const again=await endPr;
     if(again){ this.sel.tutorial=false; this.start(Object.assign({},P,{seed:(Math.random()*1e9)|0,events:null,tutorial:false})); } else this.home();
   },
   // Undo: rebuild the game from its start and replay every recorded choice except the last action.
@@ -8752,7 +8804,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v44';
+const BUILD_ID='v45';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -8841,7 +8893,7 @@ const AppUpdate={
   auto(){ if(!this.native()||this.pending) return; const now=Date.now(); if(this.last&&now-this.last<10*60*1000) return; this.last=now; this.quiet=true; try{ window.AndroidBridge.checkUpdate(); }catch(e){} },
   // version line at the bottom of the main menu
   footer(){ const el=document.getElementById('verFoot'); if(!el) return; const i=this.native()?this.info():null;
-    el.innerHTML=`<a href="#" id="verLink" style="color:inherit">Crucible Adventures ${esc(BUILD_ID)}</a>${i?` · ${i.platform==='windows'?'Windows':'Android'} app ${i.shell}${i.from==='downloaded'?' · updated':''}`:''}${this.pending?` · <b style="color:var(--gold)">${esc(this.pending.build)} ready</b>`:''}`; const vl=document.getElementById('verLink'); if(vl) vl.onclick=e=>{ e.preventDefault(); WhatsNew.show(WhatsNew.ver()-4); }; },
+    el.innerHTML=`<a href="#" id="verLink" style="color:inherit">Crucible Adventures ${esc(BUILD_ID)}</a>${i?` · ${({windows:'Windows',linux:'Linux',mac:'Mac',android:'Android'})[i.platform]||'Android'} app ${i.shell}${i.from==='downloaded'?' · updated':''}`:''}${this.pending?` · <b style="color:var(--gold)">${esc(this.pending.build)} ready</b>`:''}`; const vl=document.getElementById('verLink'); if(vl) vl.onclick=e=>{ e.preventDefault(); WhatsNew.show(WhatsNew.ver()-4); }; },
   async ready(info){ this.pending=info; this.footer();
     if(App.g&&!App.g.over){ App.toast(`Update ${info.build} downloaded — it will install when you restart the app or finish this game.`); return; }
     const v=await App.modal(`<h3>Update ready: ${esc(info.build)}</h3>${info.notes?`<p class="small" style="white-space:pre-line">${esc(info.notes)}</p>`:''}<p class="small muted">Your decks, settings and saved games are kept.</p>`,[{label:'Restart now',value:true},{label:'Later',value:false,cls:'ghost'}]);
@@ -8860,6 +8912,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:45,items:['🎲 Random real decks: My decks → “New random real deck” opens a brand-new deck from any set or one you pick — with a deck-opening animation and fanfare. Save any you like.','Sealed matches: in Duel, tick “Sealed match” and both you and the AI get fresh random decks of about the same strength, from any set or one you choose. Or face a “Brand-new random deck” opponent. Save either deck at the end.','Online: sealed matches, random decks, an optional turn timer, a ⏰ Nudge button, “opponent away / disconnected” notices, Rejoin if the app closes mid-match, and a Recent opponents list with records and one-tap re-invites.','🏆 Trophies: 22 achievements plus win rates by mode, by deck and by online opponent.','Phones in landscape: the board sits on the left and your hand in a column on the right.','Settings: download card art for offline play, and 🐞 Report a problem (also in the ☰ Menu during a game).','A Linux version of the app, and every version — Android, Windows, Linux and browser — plays online with every other.']},
   {v:44,items:['Invite links: hosting an online battle now gives you a link to send. Your friend can play right in their web browser — no download — and pick a starter deck, one of 8 ready-made real decks, or import their own.','Your online name and deck are remembered as soon as you type or pick them.']},
   {v:43,items:['🌐 Online Battle: play a friend on another phone or PC with your own decks. One hosts and shares a 6-letter room code, the other joins. Includes quick chat messages, concede and rematch, and it reconnects by itself if the connection drops.','Can’t connect with a room code? Use connection codes instead (swap two codes by text message).','Card actions (Play, Reap, Fight, Action) now sit at the top of the card view and stay there while you scroll.']},
   {v:42,items:['Fixed adventure buttons that act on a specific card: exploring Gormangeist mansion rooms and picking Heist locks now work (tapping them did nothing before).','Adventure cards that check shared houses now count cards with extra house icons.']},
@@ -9008,7 +9061,7 @@ async function copyText(t){ try{ await navigator.clipboard.writeText(t); return 
 
 // ---------------- connection (sequenced, chunked, survives switching between direct and relayed paths) ----------------
 class Link{
-  constructor(role,opts={}){ this.role=role; this.manual=!!opts.manual; this.code=opts.code||null; this.out=[]; this.inN=0; this.buf=new Map(); this.parts={}; this.peer=null; this.ws=null; this.dc=null; this.pc=null; this.closed=false; this.cands=[]; this.onmsg=()=>{}; this.onstatus=()=>{}; this.onerror=()=>{}; }
+  constructor(role,opts={}){ this.role=role; this.manual=!!opts.manual; this.code=opts.code||null; this.out=[]; this.inN=0; this.buf=new Map(); this.parts={}; this.peer=null; this.ws=null; this.dc=null; this.pc=null; this.closed=false; this.cands=[]; this.lastRx=Date.now(); this.away=false; this.pt=setInterval(()=>{ if(this.up) this.txRaw('{"_p":1}'); },4000); this.onmsg=()=>{}; this.onstatus=()=>{}; this.onerror=()=>{}; }
   get direct(){ return !!(this.dc&&this.dc.readyState==='open'); }
   get relay(){ return !!(this.ws&&this.ws.readyState===1&&this.peer); }
   get up(){ return this.direct||this.relay; }
@@ -9016,7 +9069,8 @@ class Link{
   tx(m){ const s=JSON.stringify(m); if(s.length<=15000) return this.txRaw(s); const id=rid(6), k=Math.ceil(s.length/15000); for(let i=0;i<k;i++) this.txRaw(JSON.stringify({_c:id,i,k,d:s.slice(i*15000,(i+1)*15000)})); }
   txRaw(s){ try{ if(this.direct){ this.dc.send(s); return; } if(this.relay) this.ws.send(JSON.stringify({type:'CANDIDATE',dst:this.peer,payload:{r:s}})); }catch(e){ console.warn('online tx',e); } }
   sync(){ this.txRaw(JSON.stringify({_sync:this.inN})); }
-  rx(str){ let m; try{ m=JSON.parse(str); }catch(e){ return; }
+  rx(str){ let m; try{ m=JSON.parse(str); }catch(e){ return; } this.lastRx=Date.now();
+    if(m._p) return; if(m._aw!=null){ this.away=!!m._aw; this.onstatus(); return; } if(m._ro){ if(this.role==='guest'&&!this.manual) this.restartPC(); return; }
     if(m._c){ const P=this.parts[m._c]||(this.parts[m._c]=[]); P[m.i]=m.d; if(P.filter(x=>x!=null).length===m.k){ delete this.parts[m._c]; this.rx(P.join('')); } return; }
     if(m._sync!=null){ for(const x of this.out.slice(m._sync)) this.tx(x); return; }
     if(m.n==null||m.n<this.inN) return;
@@ -9028,7 +9082,8 @@ class Link{
     pc.ondatachannel=e=>this.useDC(e.channel);
     pc.onconnectionstatechange=()=>this.onstatus();
     return pc; }
-  useDC(dc){ this.dc=dc; dc.onopen=()=>{ this.sync(); this.onstatus(); }; dc.onmessage=e=>this.rx(e.data); dc.onclose=()=>this.onstatus(); if(dc.readyState==='open') dc.onopen(); }
+  useDC(dc){ this.dc=dc; dc.onopen=()=>{ this.sync(); this.onstatus(); }; dc.onmessage=e=>this.rx(e.data); dc.onclose=()=>{ this.onstatus(); if(this.role==='guest'&&!this.manual&&!this.closed&&this.dc===dc) setTimeout(()=>{ if(!this.direct&&!this.closed&&this.dc===dc) this.restartPC(); },4000); }; if(dc.readyState==='open') dc.onopen(); }
+  async restartPC(){ if(this.closed||!this.ws||this.ws.readyState!==1) return; try{ this.pc&&this.pc.close(); }catch(e){} this.pc=null; this.cands=[]; const pc=this.mkPC(); this.useDC(pc.createDataChannel('kf',{ordered:true})); try{ await pc.setLocalDescription(await pc.createOffer()); this.bsend('OFFER',{sdp:pc.localDescription}); }catch(e){ console.warn(e); } }
   async addCand(c){ if(!this.pc||!this.pc.remoteDescription){ this.cands.push(c); return; } try{ await this.pc.addIceCandidate(c); }catch(e){} }
   async flushCands(){ const L=this.cands; this.cands=[]; for(const c of L) await this.addCand(c); }
   gathered(pc,ms=5000){ return new Promise(res=>{ if(pc.iceGatheringState==='complete') return res(); const t=setTimeout(res,ms); pc.addEventListener('icegatheringstatechange',()=>{ if(pc.iceGatheringState==='complete'){ clearTimeout(t); res(); } }); }); }
@@ -9050,7 +9105,7 @@ class Link{
     if(m.type==='LEAVE') return;
     if(this.role==='host'&&m.src&&this.peer&&m.src!==this.peer){ if(m.type==='OFFER') try{ this.ws.send(JSON.stringify({type:'CANDIDATE',dst:m.src,payload:{full:1}})); }catch(e){} return; }
     if(m.src&&!this.peer) this.peer=m.src;
-    if(m.type==='OFFER'&&this.role==='host'){ if(this.pc) return; const pc=this.mkPC(); try{ await pc.setRemoteDescription(p.sdp); await this.flushCands(); const a=await pc.createAnswer(); await pc.setLocalDescription(a); this.bsend('ANSWER',{sdp:pc.localDescription}); }catch(e){ console.warn('answer failed',e); } this.onstatus(); return; }
+    if(m.type==='OFFER'&&this.role==='host'){ if(this.pc){ try{ this.pc.close(); }catch(e){} this.pc=null; this.dc=null; this.cands=[]; } const pc=this.mkPC(); try{ await pc.setRemoteDescription(p.sdp); await this.flushCands(); const a=await pc.createAnswer(); await pc.setLocalDescription(a); this.bsend('ANSWER',{sdp:pc.localDescription}); }catch(e){ console.warn('answer failed',e); } this.onstatus(); return; }
     if(m.type==='ANSWER'&&this.pc){ try{ await this.pc.setRemoteDescription(p.sdp); await this.flushCands(); }catch(e){ console.warn(e); } return; }
     if(m.type==='CANDIDATE'){ if(p.full){ this.onerror('That room already has two players.'); return; } if(p.r!=null){ this.rx(p.r); return; } if(p.c) this.addCand(p.c); }
   }
@@ -9060,7 +9115,7 @@ class Link{
   async manualOffer(){ const pc=this.mkPC(); this.useDC(pc.createDataChannel('kf',{ordered:true})); await pc.setLocalDescription(await pc.createOffer()); await this.gathered(pc); return 'CA1H.'+await pack(pc.localDescription.sdp); }
   async manualAnswer(code){ const m=/^CA1H\.(.+)$/.exec((code||'').trim().replace(/\s+/g,'')); if(!m) throw new Error('That is not a host code (it starts with CA1H.)'); const pc=this.mkPC(); await pc.setRemoteDescription({type:'offer',sdp:await unpack(m[1])}); await pc.setLocalDescription(await pc.createAnswer()); await this.gathered(pc); return 'CA1G.'+await pack(pc.localDescription.sdp); }
   async manualFinish(code){ const m=/^CA1G\.(.+)$/.exec((code||'').trim().replace(/\s+/g,'')); if(!m) throw new Error('That is not a reply code (it starts with CA1G.)'); await this.pc.setRemoteDescription({type:'answer',sdp:await unpack(m[1])}); }
-  close(){ this.closed=true; clearInterval(this.hb); try{ this.dc&&this.dc.close(); }catch(e){} try{ this.pc&&this.pc.close(); }catch(e){} try{ this.ws&&this.ws.close(); }catch(e){} }
+  close(){ this.closed=true; clearInterval(this.hb); clearInterval(this.pt); try{ this.dc&&this.dc.close(); }catch(e){} try{ this.pc&&this.pc.close(); }catch(e){} try{ this.ws&&this.ws.close(); }catch(e){} }
 }
 
 // ---------------- session / game state ----------------
@@ -9068,11 +9123,25 @@ let L=null;            // the Link
 let S={};              // session: {role, me:{name,deck}, them:{name,deck}, P, wantRe, theyRe}
 let live=false, inq=[], waiter=null, warned=false;
 const name=()=>{ const v=(store.get('kf_online_name','')||'').trim(); return v||'Archon'; };
-function packDeck(d){ const ex=(store.get('kf_deckextras',{})||{})[d.id]||{}; const c=JSON.parse(JSON.stringify(d));
+function packDeck(d,set){ if(d==='__random') return packRandom(More.makeDeck({set:set||null}));
+  return packDeck0(d); }
+function packDeck0(d){ const ex=(store.get('kf_deckextras',{})||{})[d.id]||{}; const c=JSON.parse(JSON.stringify(d));
   c.prophecies=(ex.prophecies&&ex.prophecies.length?ex.prophecies:d.prophecies)||[]; c.archonPower=ex.archonPower!==undefined?ex.archonPower:(d.archonPower||null);
   c.id='online-'+rid(8); delete c.stats; return c; }
+function packRandom(d){ const c=JSON.parse(JSON.stringify(d)); c.random=true; c.id='online-'+rid(8); c.prophecies=[]; c.archonPower=null; return c; }
 function hash(g){ return [g._rc|0,g.turn,...g.p.map(p=>[p.aember,p.keys,p.hand.length,p.deck.length,p.discard.length,p.line.length,p.artifacts.length,p.archives.length].join('.'))].join('|'); }
 
+let saveT=null;
+function save(){ if(saveT) return; saveT=setTimeout(()=>{ saveT=null; if(!L||L.manual||!live||!App.cur||!App.cur.online) return; try{ store.set('kf_online_sess',{role:S.role,code:L.code,myId:L.myId,peer:L.peer,out:L.out,inN:L.inN,inq,P:App.cur,rec:GameUI.rec,them:S.them,me:S.me,at:Date.now()}); }catch(e){ console.warn('online save',e); } },250); }
+function clearSess(){ clearTimeout(saveT); saveT=null; try{ localStorage.removeItem('kf_online_sess'); }catch(e){} }
+function loadSess(){ const x=store.get('kf_online_sess',null); return x&&x.P&&Date.now()-x.at<12*3600e3?x:null; }
+async function rejoin(){ const x=loadSess(); if(!x) return; if(L) leave(true);
+  S={role:x.role,me:x.me,them:x.them}; L=new Link(x.role,{code:x.code}); Object.assign(L,{out:x.out||[],inN:x.inN||0,peer:x.peer}); L.onmsg=onmsg; L.onstatus=()=>netPill(); L.onerror=()=>{};
+  App.toast('Reconnecting to your online match…');
+  try{ await L.openWs(x.myId); }catch(e){ setTimeout(()=>L&&L.reconnect(),3000); }
+  if(L.ws&&L.ws.readyState===1){ if(x.role==='guest') L.restartPC(); else L.bsend('CANDIDATE',{r:'{"_ro":1}'}); }
+  inq=(x.inq||[]).slice(); waiter=null; warned=false; live=true; closeModal();
+  App.start(Object.assign({},x.P,{events:(x.rec||[]).slice()})); setTimeout(chatBtn,400); }
 function onmsg(m){
   switch(m.k){
     case 'hello':
@@ -9084,7 +9153,8 @@ function onmsg(m){
       if(m.v&&m.v!==BUILD_ID){ status(`App versions differ (host ${esc(m.v)}, you ${BUILD_ID}). Both players need the latest update.`,true); return; }
       S.them={name:m.P.names[0],deck:m.P.deck}; begin(m.P,1); return;
     case 'err': status(esc(m.msg),true); App.toast(m.msg,true); return;
-    case 'ev': inq.push(m); pump(); return;
+    case 'ev': inq.push(m); pump(); save(); return;
+    case 'nudge': { const nm=S.them?S.them.name:'Your opponent'; App.toast(`⏰ ${nm} nudged you — it’s your move!`); try{ Haptic.buzz([80,60,80]); Sound.play('turn'); }catch(e){} return; }
     case 'emote': { const t=EMOTES[m.i]||''; showEmote(S.them?S.them.name:'Opponent',t); return; }
     case 'concede': if(live&&App.g){ const g=App.g; finish(g,true,`${S.them.name} conceded.`); } return;
     case 'rematch': S.theyRe=true; if(S.role==='host'&&S.wantRe) newMatch(); else App.toast(`${S.them?S.them.name:'Your opponent'} wants a rematch!`); refreshRematch(); return;
@@ -9092,9 +9162,13 @@ function onmsg(m){
   }
 }
 function newMatch(){ if(S.role!=='host'||!S.them) return; S.wantRe=S.theyRe=false;
-  const P={v:2,online:true,deck:S.me.deck,opp:S.them.deck,names:[S.me.name,S.them.name],seed:(Math.random()*1e9)|0,started:Date.now()};
+  let d0=S.me.deck, d1=S.them.deck; const O=S.opts||{};
+  if(O.sealed&&typeof More!=='undefined'&&More){ const [a,b]=More.sealedPair(null,O.set||null); d0=packRandom(a); d1=packRandom(b); }
+  const P={v:2,online:true,deck:d0,opp:d1,names:[S.me.name,S.them.name],seed:(Math.random()*1e9)|0,started:Date.now(),timer:O.timer||0,sealed:!!O.sealed};
   L.send({k:'start',P,v:BUILD_ID}); begin(P,0); }
-function begin(P,seat){ S.wantRe=S.theyRe=false; inq=[]; waiter=null; warned=false; live=true; closeModal(); App.start(Object.assign({},P,{seat})); setTimeout(chatBtn,400); setTimeout(chatBtn,1500); }
+async function begin(P,seat){ S.wantRe=S.theyRe=false; inq=[]; waiter=null; warned=false; closeModal();
+  if(P.sealed&&typeof More!=='undefined'&&More){ await More.reveal(seat===1?P.opp:P.deck,'Sealed match — your deck',2600); }
+  live=true; App.start(Object.assign({},P,{seat})); setTimeout(chatBtn,400); setTimeout(chatBtn,1500); }
 
 // ---- the opponent's decisions ----
 function pump(){ if(waiter&&inq.length){ const w=waiter; waiter=null; w(inq.shift()); } }
@@ -9105,23 +9179,52 @@ function wait(types,msg){ if(msg) setWait(msg); return new Promise(res=>{ waiter
 function desync(){ App.toast('The two games went out of sync — this match can’t continue. Start a rematch.',true); if(App.g) finish(App.g,null,'The games went out of sync.'); }
 function setWait(msg){ let w=document.getElementById('olWait'); if(!w){ w=document.createElement('div'); w.id='olWait'; document.body.appendChild(w); } if(msg){ w.innerHTML=`⏳ ${esc(msg)}`; w.classList.add('on'); } else w.classList.remove('on'); netPill(); }
 function netPill(){ let n=document.getElementById('olNet'); if(!n){ n=document.createElement('div'); n.id='olNet'; document.body.appendChild(n); }
-  const bad=live&&L&&!L.up; n.classList.toggle('on',!!bad); n.textContent='⚠ Connection lost — reconnecting…'; }
+  const nm=S.them?S.them.name:'Your opponent'; let t='';
+  if(live&&L){ if(!L.up) t='⚠ Connection lost — reconnecting…'; else if(Date.now()-L.lastRx>15000) t=`⚠ ${nm}’s connection dropped — waiting for them to come back…`; else if(L.away) t=`💤 ${nm} switched away from the app`; }
+  n.classList.toggle('on',!!t); n.textContent=t; }
+let tKey=null, tStart=0, tFired=false, waitSince=0, nudgeAt=0;
+setInterval(()=>{ if(!live) { const e=document.getElementById('olTimer2'); if(e) e.classList.remove('on'); const nb=document.getElementById('olNudge'); if(nb) nb.classList.remove('on'); return; }
+  netPill(); const g=App.g, P=App.cur; if(!g||g.over||!P) return; const me=GameUI.me;
+  // turn timer
+  let el=document.getElementById('olTimer2'); if(!el){ el=document.createElement('div'); el.id='olTimer2'; document.body.appendChild(el); }
+  if(P.timer&&g.turn>=1){ const key=g.turn+':'+g.cur; if(key!==tKey){ tKey=key; tStart=Date.now(); tFired=false; }
+    const rem=Math.max(0,Math.ceil(P.timer-(Date.now()-tStart)/1000)); const mine=g.cur===me;
+    el.textContent=`⏱ ${mine?'Your turn':g.p[g.cur].name}: ${Math.floor(rem/60)}:${String(rem%60).padStart(2,'0')}`; el.classList.add('on'); el.classList.toggle('low',rem<=15);
+    if(mine&&rem<=0&&!tFired&&!GameUI.replay){
+      const M=$('#modal'); const mb=M.classList.contains('on')&&!/End your turn/.test(M.textContent)?M.querySelector('.mbtns button'):null;
+      if(GameUI.mullState){ GameUI.pickMull(false); }
+      else if(GameUI.houseState){ GameUI.pickHouse(GameUI.houseState.p.houses[0]); }
+      else if(GameUI.chooseState){ const c=GameUI.chooseState; c.picked=c.cands.slice(0,Math.min(c.cands.length,c.min||0)); GameUI.finishChoose(); if(GameUI.chooseState===c&&c.cands.length){ c.picked=c.cands.slice(0,1); GameUI.finishChoose(); } }
+      else if(mb&&!document.getElementById('olReB')){ mb.click(); }
+      else if(GameUI.mainRes&&!GameUI.busy){ tFired=true; const m=$('#modal'); if(m.classList.contains('on')&&/End your turn/.test(m.textContent)){ m.className='modal'; m.innerHTML=''; }
+        GameUI.closeSheet&&GameUI.closeSheet(); const k=GameUI.skipEndConfirm; GameUI.skipEndConfirm=true; App.toast('⏱ Time’s up — your turn ended.',true); GameUI.endTurn(); GameUI.skipEndConfirm=k; } } }
+  else el.classList.remove('on');
+  // nudge: offered while you have been waiting on your opponent for a while
+  const waiting=!!waiter||(g.cur!==me&&!GameUI.mainRes); if(!waiting) waitSince=0; else if(!waitSince) waitSince=Date.now();
+  let nb=document.getElementById('olNudge'); if(!nb){ nb=document.createElement('button'); nb.id='olNudge'; nb.className='ghost sm'; nb.textContent='⏰ Nudge'; nb.onclick=()=>{ if(!L) return; L.send({k:'nudge'}); nudgeAt=Date.now(); nb.classList.remove('on'); App.toast('Nudge sent.'); }; document.body.appendChild(nb); }
+  nb.classList.toggle('on',waiting&&waitSince&&Date.now()-waitSince>20000&&Date.now()-nudgeAt>20000&&!!L&&L.up);
+},500);
+document.addEventListener('visibilitychange',()=>{ if(L&&live) L.txRaw(JSON.stringify({_aw:document.hidden?1:0})); if(!document.hidden&&L&&live&&L.ws&&L.ws.readyState>1) L.reconnect(); });
 
 // ---- patch the game UI: decisions for the remote seat come from the network ----
 const decider=(o)=>{ const g=GameUI.g; if(o&&o.p!=null) return typeof o.p==='object'?o.p.id:o.p; return g?g.cur:0; };
 const oppName=()=>{ const g=GameUI.g; return g?g.p[1-GameUI.me].name:'Opponent'; };
+function nextRemote(types,msg){ const G=GameUI;
+  if(G.replay){ const ev=G.peek(); if(ev){ G.rIdx++; if(G.rIdx>=G.replay.length) G.endReplay(); if(!types.includes(ev.t)){ console.warn('resume desync',types,ev); } return Promise.resolve(ev); } G.endReplay(); }
+  return wait(types,msg).then(ev=>{ G.rec.push(ev); save(); return ev; }); }
+const localTurn=()=>!!(GameUI.replay&&GameUI.peek());
 const _record=GameUI.record, _option=GameUI.option, _choose=GameUI.choose, _house=GameUI.chooseHouse, _main=GameUI.main, _pick=GameUI.pickList;
-GameUI.record=function(ev){ const before=this.rec.length; const h=live&&this.g?hash(this.g):null; _record.call(this,ev); if(live&&!this.replay&&this.rec.length>before&&L) L.send({k:'ev',ev:this.rec[this.rec.length-1],h}); };
-GameUI.option=async function(q,opts,o={}){ if(!live||this.replay||decider(o)===this.me) return _option.call(this,q,opts,o);
-  const ev=await wait(['option'],`${oppName()} is choosing…`); return this.revive(ev.v); };
-GameUI.choose=async function(a){ if(!live||this.replay||!a.p||a.p.id===this.me) return _choose.call(this,a);
-  this.render(); const ev=await wait(['choose'],`${oppName()} is choosing…`); return ev.u.map(u=>a.cands.find(c=>c.uid===u)).filter(Boolean); };
-GameUI.chooseHouse=async function(p){ if(!live||this.replay||p.id===this.me) return _house.call(this,p);
-  const ev=await wait(['house'],null); return this.revive(ev.v); };
+GameUI.record=function(ev){ const before=this.rec.length; const h=live&&this.g?hash(this.g):null; _record.call(this,ev); if(live&&!this.replay&&this.rec.length>before&&L){ L.send({k:'ev',ev:this.rec[this.rec.length-1],h}); save(); } };
+GameUI.option=async function(q,opts,o={}){ if(!live||decider(o)===this.me) return _option.call(this,q,opts,o);
+  const ev=await nextRemote(['option'],`${oppName()} is choosing…`); return this.revive(ev.v); };
+GameUI.choose=async function(a){ if(!live||!a.p||a.p.id===this.me) return _choose.call(this,a);
+  if(!this.replay) this.render(); const ev=await nextRemote(['choose'],`${oppName()} is choosing…`); return ev.u.map(u=>a.cands.find(c=>c.uid===u)).filter(Boolean); };
+GameUI.chooseHouse=async function(p){ if(!live||p.id===this.me) return _house.call(this,p);
+  const ev=await nextRemote(['house'],null); return this.revive(ev.v); };
 GameUI.pickList=function(a){ if(live&&a&&a.p&&a.p.id!==this.me&&a.max===0) return Promise.resolve([]); return _pick.call(this,a); };
-GameUI.main=async function(p){ if(!live||this.replay||p.id===this.me) return _main.call(this,p);
-  const g=this.g; this.undoPt=null; this.render();
-  while(!g.over){ const ev=await wait(['act','adv','tool','tide','end','rogue'],null); if(g.over||App.g!==g) return; if(ev.t==='end') return;
+GameUI.main=async function(p){ if(!live||p.id===this.me) return _main.call(this,p);
+  const g=this.g; this.undoPt=null; if(!this.replay) this.render();
+  while(!g.over){ const ev=await nextRemote(['act','adv','tool','tide','end','rogue'],null); if(g.over||App.g!==g) return; if(ev.t==='end') return;
     try{ await this.applyMain(g,p,ev); }catch(e){ console.error(e); App.toast('Error applying the opponent’s move: '+e.message,true); }
     this.render(); }
 };
@@ -9129,7 +9232,8 @@ GameUI.main=async function(p){ if(!live||this.replay||p.id===this.me) return _ma
 // ---- end of a match ----
 async function finish(g,win,reason){ if(!live) return; live=false; setWait(null); g.over=g.over||{winner:win===true?GameUI.me:win===false?1-GameUI.me:-1,reason}; GameUI.abort(); App.g=null;
   const P=App.cur; afterGame(P,win,{reason},g,true); }
-async function afterGame(P,win,r,g,early){ live=false; setWait(null); chatBtn(true); App.g=null;
+async function afterGame(P,win,r,g,early){ live=false; clearSess(); setWait(null); chatBtn(true); App.g=null;
+  if(win!=null&&S.them){ const F=store.get('kf_online_friends',{}); const e=F[S.them.name]||{w:0,l:0}; if(win) e.w++; else e.l++; e.last=Date.now(); F[S.them.name]=e; store.set('kf_online_friends',F); }
   if(win!=null){ const st=store.get('kf_stats',{}); const e=st.online||{w:0,l:0}; if(win) e.w++; else e.l++; st.online=e; store.set('kf_stats',st); }
   if(!early) await sleep(500);
   const head=win==null?'<div class="endT">Match over</div>':`<div class="endT ${win?'win':'lose'}">${win?'Victory':'Defeat'}</div>`;
@@ -9143,7 +9247,7 @@ function refreshRematch(){ const e=document.getElementById('olRe'); if(!e) retur
   e.innerHTML=S.gone?`${nm} has left.`:S.wantRe&&S.theyRe?'Starting…':S.wantRe?`Waiting for ${nm} to accept…`:S.theyRe?`<b>${nm} wants a rematch!</b>`:'';
   if(b) b.disabled=!!(S.gone||S.wantRe); }
 function closeModal(){ const m=$('#modal'); if(m&&m.querySelector('#olReB')){ m.className='modal'; m.innerHTML=''; } }
-function leave(){ if(L){ try{ L.send({k:'bye'}); }catch(e){} const l=L; setTimeout(()=>l.close(),400); } L=null; S={}; live=false; setWait(null); chatBtn(true); netPill(); }
+function leave(keepSess){ if(!keepSess) clearSess(); if(L){ try{ if(!keepSess) L.send({k:'bye'}); }catch(e){} const l=L; setTimeout(()=>l.close(),400); } L=null; S={}; live=false; setWait(null); chatBtn(true); netPill(); }
 
 // ---- in-game chat (quick messages) ----
 function chatBtn(remove){ const old=document.getElementById('olChat'); if(remove||!live){ if(old) old.remove(); return; } if(old) return;
@@ -9166,7 +9270,7 @@ let retLobby=null;
 function lobby(opt={}){
   let el=document.getElementById('online'); if(!el){ el=document.createElement('div'); el.id='online'; el.className='screen'; $('#home').insertAdjacentElement('afterend',el); }
   if(L&&!live) leave();
-  const DC=deckChoices(), decks=DC.all; let sel=opt.deck||store.get('kf_online_deck',null)||App.sel.deck; if(!decks.some(d=>d.id===sel)) sel=decks[0]&&decks[0].id;
+  const DC=deckChoices(), decks=DC.all; let sel=opt.deck||store.get('kf_online_deck',null)||App.sel.deck; if(sel!=='__random'&&!decks.some(d=>d.id===sel)) sel=decks[0]&&decks[0].id;
   const joinCode=opt.join||retLobby&&retLobby.join||''; const invited=!!joinCode;
   const og=(lab,L)=>L.length?`<optgroup label="${lab}">${L.map(d=>`<option value="${esc(d.id)}" ${d.id===sel?'selected':''}>${esc(d.name)} — ${esc((d.houses||[]).join(' / '))}</option>`).join('')}</optgroup>`:'';
   el.innerHTML=`<button class="ghost sm back" id="olBack">← Back</button>
@@ -9174,19 +9278,27 @@ function lobby(opt={}){
   ${invited?`<div class="panel olInv"><b>⚔ You’ve been invited to a KeyForge battle!</b><br><span class="small">Pick a name and a deck — or import your own — then tap <b>Join</b>. No download needed.</span></div>`:''}
   <p class="small muted" style="margin:0 0 10px">Play a friend on another phone or PC. One of you hosts and shares the room code, the other joins with it. You both need the same app version (you have <b>${BUILD_ID}</b>).</p>
   <div class="panel"><label>Your name</label><input type="text" id="olName" maxlength="24" value="${esc(name())}">
-    <label style="margin-top:8px;display:block">Your deck</label><select id="olDeck">${og('Your decks',DC.own)}${og('Starter decks',DC.st)}${og('Ready-made decks (real cards)',DC.ready)}</select>
+    <label style="margin-top:8px;display:block">Your deck</label><select id="olDeck"><optgroup label="Random"><option value="__random" ${sel==='__random'?'selected':''}>🎲 A brand-new random real deck</option></optgroup>${og('Your decks',DC.own)}${og('Starter decks',DC.st)}${og('Ready-made decks (real cards)',DC.ready)}</select>
+    <div class="small" style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="white-space:nowrap">Random &amp; sealed decks from</span><select id="olSet">${typeof More!=='undefined'&&More?More.setOptions(store.get('kf_online_set','')):''}</select></div>
     <button class="ghost sm" id="olImp" style="margin-top:8px;width:100%">➕ Import my own deck (Master Vault link, file or code)</button></div>
   <div class="panel" id="olMain">
     ${invited?'':'<button id="olHost" style="width:100%;font-size:16px;padding:12px">🏠 Host a game</button>'}
     <div style="display:flex;gap:8px;margin-top:${invited?0:12}px;align-items:center"><input type="text" id="olCode" placeholder="Room code" maxlength="8" autocomplete="off" autocapitalize="characters" value="${esc(joinCode)}" style="text-transform:uppercase;letter-spacing:3px;flex:1"><button id="olJoin" ${invited?'style="padding:12px 22px;font-size:16px"':''}>Join</button></div>
     ${invited?'<button class="ghost sm" id="olHost" style="margin-top:10px">or host your own game</button>':''}
+    ${invited?'':`<details style="margin-top:10px"><summary class="small">Match options (when you host)</summary>
+      <label class="chkRow"><input type="checkbox" id="olSealed" ${store.get('kf_online_sealed',false)?'checked':''}> <span>🎲 <b>Sealed match</b> — both players get brand-new random decks of about the same strength</span></label>
+      <div class="small" style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="white-space:nowrap">⏱ Turn timer</span><select id="olTimer">${[[0,'Off'],[60,'1 minute'],[120,'2 minutes'],[180,'3 minutes'],[300,'5 minutes']].map(([v,l])=>`<option value="${v}" ${+store.get('kf_online_timer',0)===v?'selected':''}>${l}</option>`).join('')}</select></div></details>`}
   </div>
+  ${(()=>{ const F=Object.entries(store.get('kf_online_friends',{})).sort((a,b)=>b[1].last-a[1].last).slice(0,6); return F.length&&!invited?`<div class="panel"><h3 style="margin:0 0 6px">Recent opponents</h3>${F.map(([nm,e])=>`<div class="olFr"><span><b>${esc(nm)}</b> <span class="small muted">you ${e.w}–${e.l}</span></span><button class="ghost sm" data-reinv="${esc(nm)}">📨 Invite</button></div>`).join('')}</div>`:''; })()}
   <div class="panel" id="olStatus" style="display:none"></div>
   <details class="panel" id="olMan"><summary class="small">Can’t connect? Use connection codes instead</summary>
     <p class="small muted">This skips the matchmaking server: the host sends a code, the joiner sends one back (by text message, email…). Both phones need to stay on this screen while you swap them.</p>
     <div style="display:flex;gap:8px"><button class="ghost" id="olMH" style="flex:1">Host with codes</button><button class="ghost" id="olMJ" style="flex:1">Join with a code</button></div><div id="olManual"></div></details>`;
   App.show('online');
-  const me=()=>{ const nm=($('#olName').value||'').trim().slice(0,24)||'Archon'; store.set('kf_online_name',nm); const d=decks.find(x=>x.id===$('#olDeck').value)||decks[0]; store.set('kf_online_deck',d.id); S.me={name:nm,deck:packDeck(d)}; };
+  const me=()=>{ const nm=($('#olName').value||'').trim().slice(0,24)||'Archon'; store.set('kf_online_name',nm); const v=$('#olDeck').value; const set=$('#olSet')?$('#olSet').value:''; const d=v==='__random'?'__random':(decks.find(x=>x.id===v)||decks[0]); store.set('kf_online_deck',v==='__random'?'__random':d.id);
+    S.me={name:nm,deck:packDeck(d,set)}; const sc=document.getElementById('olSealed'), tm=document.getElementById('olTimer'); S.opts={sealed:!!(sc&&sc.checked),timer:tm?+tm.value:0,set}; };
+  const so=()=>{ const sc=document.getElementById('olSealed'), tm=document.getElementById('olTimer'); if(sc) store.set('kf_online_sealed',sc.checked); if(tm) store.set('kf_online_timer',+tm.value); if($('#olSet')) store.set('kf_online_set',$('#olSet').value); };
+  ['olSealed','olTimer','olSet'].forEach(i=>{ const e=document.getElementById(i); if(e) e.onchange=so; });
   $('#olBack').onclick=()=>{ leave(); retLobby=null; App.home(); };
   $('#olName').oninput=$('#olName').onchange=()=>{ const v=($('#olName').value||'').trim().slice(0,24); if(v) store.set('kf_online_name',v); };
   $('#olDeck').onchange=()=>store.set('kf_online_deck',$('#olDeck').value);
@@ -9194,19 +9306,21 @@ function lobby(opt={}){
   const busy=on=>{ ['olHost','olJoin','olMH','olMJ'].forEach(i=>{ const b=document.getElementById(i); if(b) b.disabled=on; }); };
   const cancelBtn=`<button class="ghost sm" id="olCancel" style="margin-top:8px">Cancel</button>`;
   const wireCancel=()=>{ const c=document.getElementById('olCancel'); if(c) c.onclick=()=>{ leave(); busy(false); $('#olStatus').style.display='none'; $('#olManual').innerHTML=''; }; };
-  const mkLink=(role,opts)=>{ if(L) leave(); S={role}; me(); L=new Link(role,opts); L.onmsg=onmsg; L.onstatus=()=>{ netPill(); updConn(); }; L.onerror=msg=>{ status(esc(msg)+cancelBtn,true); wireCancel(); }; return L; };
+  const mkLink=(role,opts)=>{ if(L) leave(); S={role}; me(); if(S.me.deck.random&&typeof More!=='undefined') setTimeout(()=>More.reveal(S.me.deck,'Your random deck'),50); L=new Link(role,opts); L.onmsg=onmsg; L.onstatus=()=>{ netPill(); updConn(); }; L.onerror=msg=>{ status(esc(msg)+cancelBtn,true); wireCancel(); }; return L; };
   const updConn=()=>{ const e=document.getElementById('olConn'); if(e&&L) e.textContent=L.direct?'Direct connection ✓':L.relay?'Connected via relay':'Connecting…'; };
   $('#olHost').onclick=async()=>{ busy(true); const l=mkLink('host'); status('Creating a room…'+cancelBtn); wireCancel();
     try{ const code=await l.startHost(); if(L!==l) return;
       status(`<div class="small muted">Room code</div><div class="olCode">${code}</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button id="olLink">🔗 Copy invite link</button>${navigator.share?'<button class="ghost" id="olShare">📤 Share invite</button>':''}<button class="ghost sm" id="olCopy">📋 Copy code</button></div><p class="small muted" style="word-break:break-all">${esc(inviteLink(code))}</p><p class="small">Send the link — your friend can play right in their browser, no download. Or they can type the code in their app. Keep this screen open.</p>`+cancelBtn); wireCancel();
       $('#olCopy').onclick=async()=>{ App.toast((await copyText(code))?'Room code copied.':'Copy failed — read the code out instead.'); };
       $('#olLink').onclick=async()=>{ App.toast((await copyText(inviteLink(code)))?'Invite link copied — send it to your friend.':'Copy failed — long-press the link above.'); };
+      if(autoShare){ autoShare=false; setTimeout(()=>{ if(navigator.share) navigator.share({title:'Crucible Adventures',text:`Join my KeyForge battle! Room code ${code}`,url:inviteLink(code)}).catch(()=>{}); else $('#olLink').click(); },300); }
       const sh=document.getElementById('olShare'); if(sh) sh.onclick=()=>navigator.share({title:'Crucible Adventures',text:`Join my KeyForge battle! Room code ${code}`,url:inviteLink(code)}).catch(()=>{});
     }catch(e){ if(L!==l) return; status(`${esc(e.message)}<br><span class="small muted">You can still play with connection codes below.</span>`+cancelBtn,true); wireCancel(); } };
   $('#olJoin').onclick=async()=>{ const code=($('#olCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(code.length!==6){ App.toast('Room codes have 6 letters and numbers.',true); return; }
     busy(true); const l=mkLink('guest'); status(`Joining room <b>${code}</b>… <span class="small muted" id="olConn"></span>`+cancelBtn); wireCancel();
     try{ await l.startGuest(code); if(L!==l) return; l.send({k:'hello',v:BUILD_ID,name:S.me.name,deck:S.me.deck}); status(`Joining room <b>${code}</b>… <span class="small muted" id="olConn">Connecting…</span><p class="small muted">Waiting for the host to start.</p>`+cancelBtn); wireCancel(); updConn(); }
     catch(e){ if(L!==l) return; status(esc(e.message)+cancelBtn,true); wireCancel(); } };
+  let autoShare=false; document.querySelectorAll('[data-reinv]').forEach(b=>b.onclick=()=>{ autoShare=true; App.toast(`Making a room — send the invite to ${b.dataset.reinv}.`); $('#olHost').click(); });
   $('#olCode').onkeydown=e=>{ if(e.key==='Enter') $('#olJoin').click(); };
   const M=()=>$('#olManual');
   $('#olMH').onclick=async()=>{ busy(true); const l=mkLink('host',{manual:true}); M().innerHTML='<p class="small">Making your code…</p>';
@@ -9227,10 +9341,229 @@ function lobby(opt={}){
 function homeButton(){ return `<button class="adv" data-online="1" style="--hc:#3aa0ff"><div class="advart">🌐</div><div><div class="advtag">Multiplayer</div><div class="advname">Online Battle</div><div class="advblurb">Duel a friend on another phone or PC with your own decks. Share a room code to connect.</div></div></button>`; }
 // home screen entry + leaving the lobby
 { const h0=App.home.bind(App); App.home=function(){ if(retLobby&&!App.g){ const r=retLobby; retLobby=null; const nd=App.decks.length>r.n?App.decks[0]:null; if(nd) App.toast(`“${nd.name}” is ready to battle.`); return lobby({join:r.join,deck:nd?nd.id:undefined}); }
-  if(L&&!live&&!(document.getElementById('olReB'))) leave(); const r=h0(); try{ const rb=document.querySelector('#advList [data-rogue]'); const html=homeButton(); if(rb) rb.insertAdjacentHTML('afterend',html); else $('#advList').insertAdjacentHTML('afterbegin',html); const b=document.querySelector('#advList [data-online]'); if(b) b.onclick=()=>lobby(); }catch(e){ console.warn(e); } return r; }; }
+  if(L&&!live&&!(document.getElementById('olReB'))) leave(); const r=h0(); try{ const rb=document.querySelector('#advList [data-rogue]'); const html=homeButton(); if(rb) rb.insertAdjacentHTML('afterend',html); else $('#advList').insertAdjacentHTML('afterbegin',html); const b=document.querySelector('#advList [data-online]'); if(b) b.onclick=()=>lobby();
+    const x=loadSess(); if(x&&!live){ const cb=$('#continueBox'); cb.style.display=''; cb.insertAdjacentHTML('afterbegin',`<button id="olRejoin" class="cont"><b>▶ Rejoin online match</b><small>vs ${esc(x.them?x.them.name:'opponent')} · turn ${(x.P&&x.rec&&x.rec.length)?'in progress':'1'} · they need to be in the match too</small></button><button class="ghost sm" id="olDrop" style="margin:4px 0 10px">Forget that match</button>`); $('#olRejoin').onclick=()=>rejoin(); $('#olDrop').onclick=()=>{ clearSess(); App.home(); }; }
+  }catch(e){ console.warn(e); } return r; }; }
 
 document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{ try{ const m=/[?&#]join=([A-Za-z0-9]{6})\b/.exec(location.search+location.hash); if(m&&!App.g) lobby({join:m[1].toUpperCase()}); }catch(e){ console.warn(e); } },350));
-return {lobby,afterGame,inviteLink,get live(){ return live; },get link(){ return L; },EMOTES,Link,_test:{onmsg,hash,pack,unpack,begin,newMatch,setS:x=>{S=x;},getS:()=>S,setL:x=>{L=x;}}};
+return {lobby,afterGame,inviteLink,rejoin,get live(){ return live; },get link(){ return L; },EMOTES,Link,_test:{onmsg,hash,pack,unpack,begin,newMatch,setS:x=>{S=x;},getS:()=>S,setL:x=>{L=x;}}};
+})();
+
+// ======================================================================
+// MORE: random real decks, sealed matches, achievements & stats, offline art, problem reports, wide layout helpers
+// ======================================================================
+const More=typeof App==='undefined'?null:(()=>{
+
+// ---------------- random real decks ----------------
+let RP=null;
+const RW={C:1,U:0.55,R:0.22,S:0.22};
+function rpools(){ if(RP) return RP; const IMG=typeof REAL_IMG!=='undefined'?REAL_IMG:''; const pools={};
+  for(const r of REAL_CARDS){ if(r[2]==='Keyraken'||r[2]==='Ouboros'||!r[10]) continue;
+    const rw={id:r[0],card_title:r[0],card_type:r[1],house:r[2],amber:r[3],power:r[4],armor:r[5],card_text:r[6],traits:r[7],front_image:r[8]?(r[8][0]==='~'?IMG+r[8].slice(1):r[8]):'',rarity:r[9]};
+    let def; try{ def=makeDef(rw); }catch(e){ continue; } if(def.auto!=='full'||def.gigantic) continue;
+    const k=r[10]+'|'+r[2]; (pools[k]=pools[k]||[]).push({rw,w:RW[String(r[9]||'C')[0]]||0.5,rare:/^[RS]/.test(String(r[9]||''))}); }
+  const sets={}; for(const k of Object.keys(pools)){ const [st,h]=k.split('|'); if(pools[k].length>=14) (sets[st]=sets[st]||[]).push(h); }
+  for(const st of Object.keys(sets)) if(sets[st].length<3) delete sets[st];
+  return RP={pools,sets,list:Object.keys(sets).sort()}; }
+function rid(rng){ return Math.floor(rng()*36**6).toString(36).padStart(6,'0'); }
+function archonName(rng){ return ARCHON_A[Math.floor(rng()*ARCHON_A.length)]+ARCHON_B[Math.floor(rng()*ARCHON_B.length)]+', '+ARCHON_T[Math.floor(rng()*ARCHON_T.length)]; }
+// one deck: a single set, three of its houses, 12 cards each, rarer cards less likely (like a real deck)
+function makeDeck(o={}){ const R=rpools(); const rng=mulberry(o.seed!=null?o.seed:(Math.random()*1e9)|0);
+  const st=o.set&&R.sets[o.set]?o.set:R.list[Math.floor(rng()*R.list.length)];
+  const hs=shuffle(R.sets[st].slice(),rng).slice(0,3); const cards=[];
+  for(const h of hs){ const P=R.pools[st+'|'+h]; const cnt=new Map(); let n=0,guard=0; const tot=P.reduce((a,x)=>a+x.w,0);
+    while(n<12&&guard++<3000){ let t=rng()*tot, j=0; while(t>P[j].w){ t-=P[j].w; j++; } const x=P[j]; const m=cnt.get(x)||0; if(m>=(x.rare?1:2)) continue; cnt.set(x,m+1); cards.push(Object.assign({},x.rw)); n++; } }
+  const d={name:archonName(rng),id:'rnd-'+rid(rng),houses:hs,set:st,cards,source:`Random deck · ${SET_NAMES[st]||st}`,random:true}; d.power=deckPower(d); return d; }
+function deckNear(target,o={}){ let best=null; const base=o.seed!=null?o.seed:(Math.random()*1e9)|0;
+  for(let i=0;i<(o.tries||10);i++){ const d=makeDeck(Object.assign({},o,{seed:base+i*7919})); const df=Math.abs(d.power-target); if(!best||df<best.df) best={d,df}; if(df<=2) break; } return best.d; }
+// sealed: two random decks of about the same strength
+function sealedPair(seed,set){ const rng=mulberry(seed!=null?seed:(Math.random()*1e9)|0); const a=makeDeck({seed:(rng()*1e9)|0,set}); const b=deckNear(a.power,{seed:(rng()*1e9)|0,tries:14,set}); return [a,b]; }
+const setOptions=sel=>`<option value="">Any set</option>`+rpools().list.map(s=>`<option value="${s}" ${s===sel?'selected':''}>${esc(SET_NAMES[s]||s)}</option>`).join('');
+function saveDeck(d,silent){ const c=JSON.parse(JSON.stringify(d)); c.id='saved-'+Math.random().toString(36).slice(2,9); delete c.random; c.source=(d.source||'Random deck').replace(/^Random deck/,'Saved random deck');
+  if(App.decks.some(x=>x.name===c.name&&x.cards.length===c.cards.length&&x.cards.every((y,i)=>y.card_title===c.cards[i].card_title))){ if(!silent) App.toast(`“${c.name}” is already in your decks.`); return null; }
+  App.decks.unshift(c); App.saveDecks(); if(!silent) App.toast(`💾 Saved “${c.name}” to My decks.`); Ach.count('saved',1); return c; }
+async function newRandomDeck(){
+  const R=rpools(); const sets=R.list;
+  const v=await App.modal('<h3>🎲 New random deck</h3><p class="small muted">A fresh deck of real cards from one set: three houses, 12 cards each, with rarer cards less common — like opening a real deck.</p>',[{label:'Any set',value:'*'},...sets.map(s=>({label:SET_NAMES[s]||s,value:s,cls:'ghost'})),{label:'Cancel',value:null,cls:'ghost'}]);
+  if(!v) return; const d=makeDeck({set:v==='*'?null:v}); await reveal(d,'Your new random deck'); preview(d,true); }
+function preview(d,offerSave){ const hs=d.houses.map(h=>`${houseMeta(h).g} ${esc(h)}`).join(' · ');
+  App.modal(`<h3>${esc(d.name)}</h3><p class="small">${hs}<br>${esc(SET_NAMES[d.set]||d.set||'')} · Power <b>${d.power||deckPower(d)}</b></p><div class="small" style="text-align:left;max-height:40vh;overflow:auto;columns:2;column-gap:14px">${d.houses.map(h=>`<b>${esc(h)}</b><br>`+d.cards.filter(c=>c.house===h).map(c=>esc(c.card_title)).join('<br>')+'<br>').join('<br>')}</div>`,
+    [...(offerSave?[{label:'💾 Save deck',value:'save'},{label:'🎲 Another one',value:'again',cls:'ghost'}]:[]),{label:'Close',value:null,cls:'ghost'}])
+    .then(v=>{ if(v==='save'){ saveDeck(d); if(document.querySelector('#decks.on')) App.deckScreen(); } else if(v==='again'){ const n=makeDeck({set:d.set}); reveal(n,'Your new random deck').then(()=>preview(n,true)); } }); }
+
+// deck screen button
+{ const ds=App.deckScreen.bind(App); App.deckScreen=function(){ const r=ds(); try{ if(!document.getElementById('rndDeckB')){ const L=$('#deckList'); if(L) L.insertAdjacentHTML('beforebegin',`<button class="ghost" id="rndDeckB" style="width:100%;margin:6px 0 10px">🎲 New random real deck</button>`); } const b=document.getElementById('rndDeckB'); if(b) b.onclick=()=>newRandomDeck(); }catch(e){ console.warn(e); } return r; }; }
+
+// duel: "fresh random opponent" and sealed matches
+{ const ro=App.renderOppList.bind(App); App.renderOppList=function(){ const r=ro(); try{ const box=$('#oppList'); const l=this.settings.aiLevel||'heroic'; const first=box&&box.querySelector('[data-opp="random"]');
+    if(first){ first.insertAdjacentHTML('afterend',`<div class="opp ${this.sel.oppPick==='fresh'?'on':''}" data-opp="fresh"><div class="pw-badge">✨<small>NEW</small></div><div class="on-n"><b>Brand-new random deck</b><small>A never-seen deck of real cards, built at ${esc(LADDER_TIERS.find(t=>t.id===l).label)} strength</small></div></div>`);
+      box.querySelector('[data-opp="fresh"]').onclick=()=>{ this.sel.oppPick='fresh'; this.renderOppList(); }; } }catch(e){ console.warn(e); } return r; };
+  const su=App.setup.bind(App); App.setup=function(adv){ const r=su(adv); try{ let row=document.getElementById('sealedRow'); if(!row){ $('#oppRow').insertAdjacentHTML('beforeend',`<label class="chkRow" id="sealedRow"><input type="checkbox" id="sealedChk"> <span>🎲 <b>Sealed match</b> — you both get brand-new random decks of about the same strength (your deck choice is ignored).</span></label>`); }
+    if(!document.getElementById('rsetRow')) $('#sealedRow').insertAdjacentHTML('afterend',`<div id="rsetRow" class="small" style="display:flex;gap:8px;align-items:center;margin-top:6px"><span style="white-space:nowrap">Random &amp; sealed decks from</span><select id="rsetSel"></select></div>`);
+    this.sel.rset=this.sel.rset!=null?this.sel.rset:store.get('kf_rset',''); $('#rsetSel').innerHTML=setOptions(this.sel.rset); $('#rsetSel').onchange=e=>{ this.sel.rset=e.target.value; store.set('kf_rset',this.sel.rset); };
+    const c=document.getElementById('sealedChk'); c.checked=!!this.sel.sealed; c.onchange=()=>{ this.sel.sealed=c.checked; }; }catch(e){ console.warn(e); } return r; };
+  const st=App.start.bind(App); App.start=function(resume){ if(!resume&&this.sel.adv==='duel'&&(this.sel.sealed||this.sel.oppPick==='fresh')){
+      const l=this.settings.aiLevel||'heroic'; const tier=LADDER_TIERS.find(t=>t.id===l)||LADDER_TIERS[2];
+      let deck=this.allDecks().find(d=>d.id===this.sel.deck), opp;
+      const set=this.sel.rset||null; if(this.sel.sealed){ const [a,b]=sealedPair(null,set); deck=a; opp=b; } else opp=deckNear(REAL_TIER_TARGET[l]||55,{set});
+      const P={v:2,deck,opp,adv:null,aiLevel:tier.ai,tier:l,seed:(Math.random()*1e9)|0,tutorial:false,started:Date.now(),sealed:!!this.sel.sealed,fresh:true};
+      if(P.sealed) return reveal(deck,'Sealed match — your deck').then(()=>st(P));
+      return st(P); }
+    return st(resume); }; }
+
+// end-of-game extras: save random decks, achievements unlocked this game
+function endModal(P,win,g){ const box=document.getElementById('endExtra')||(()=>{ const m=document.querySelector('#modal.on .mbox .mbtns'); if(!m) return null; m.insertAdjacentHTML('beforebegin','<div id="endExtra"></div>'); return document.getElementById('endExtra'); })(); if(!box) return;
+  const L=[]; if(P&&P.deck&&(P.deck.random||P.sealed)) L.push(['me',P.deck]); if(P&&P.opp&&(P.opp.random||P.fresh||P.sealed)&&!P.adv) L.push(['op',P.opp]);
+  if(P&&P.online){ const mine=P.seat===1?P.opp:P.deck, theirs=P.seat===1?P.deck:P.opp; L.length=0; if(mine&&mine.random) L.push(['me',mine]); if(theirs&&theirs.random) L.push(['op',theirs]); }
+  const un=Ach.fresh(); let h='';
+  if(L.length) h+=`<div class="endSave">${L.map(([w,d],i)=>`<button class="ghost sm" data-sv="${i}">💾 Save ${w==='me'?'your':'their'} deck <small>${esc(d.name)}</small></button>`).join('')}</div>`;
+  if(un.length) h+=`<div class="achNew">${un.map(a=>`<div>🏆 <b>${esc(a.name)}</b> — <span class="small">${esc(a.desc)}</span></div>`).join('')}</div>`;
+  box.innerHTML=h; box.querySelectorAll('[data-sv]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const d=L[+b.dataset.sv][1]; if(saveDeck(d)){ b.disabled=true; b.innerHTML='✔ Saved'; } }); }
+
+
+// ---------------- deck opening animation ----------------
+function fanfare(){ try{ if(!Sound.init()) return; Sound.unlock(); const T=Sound; const N=[523.25,659.25,783.99,1046.5];
+  T.noise({t:0.5,v:0.25,hp:400,lp:5000});
+  N.forEach((f,i)=>{ T.tone({f,t:0.22,type:'triangle',v:0.16,at:0.15+i*0.11}); T.tone({f:f*2,t:0.18,type:'sine',v:0.05,at:0.15+i*0.11}); });
+  [523.25,659.25,783.99,1046.5].forEach(f=>T.tone({f,t:1.3,type:'triangle',v:0.11,at:0.65,attack:0.02}));
+  [261.63,392].forEach(f=>T.tone({f,t:1.4,type:'sawtooth',v:0.04,at:0.65,attack:0.03}));
+  [0,1,2,3,4,5].forEach(i=>T.tone({f:1568+i*210,t:0.1,v:0.04,at:0.75+i*0.07})); }catch(e){} }
+function chime(i){ try{ Sound.tone({f:880+i*220,t:0.25,type:'sine',v:0.12}); Sound.tone({f:1320+i*330,t:0.2,type:'sine',v:0.05,at:0.03}); }catch(e){} }
+function reveal(d,label,auto){ return new Promise(res=>{
+  const hm=h=>houseMeta(h); const c0=hm(d.houses[0]).c;
+  const defs=d.cards.map(c=>{ const df=makeDef(c); return {c,df,sc:cardScore(df)+(/^[RS]/.test(String(c.rarity||''))?3:0)}; });
+  const seen=new Set(); const top=defs.sort((a,b)=>b.sc-a.sc).filter(x=>{ if(seen.has(x.df.name)) return false; seen.add(x.df.name); return true; }).slice(0,5);
+  const el=document.createElement('div'); el.id='reveal'; el.style.setProperty('--rc',c0);
+  el.innerHTML=`<div class="rvRays"></div><div class="rvBox"><div class="rvLid">🔑</div><div class="rvBody"><span>KeyForge</span></div></div><div class="rvFlash"></div>
+   <div class="rvInfo"><div class="rvLab">${esc(label||'A new deck')}</div><div class="rvName">${esc(d.name)}</div>
+    <div class="rvHs">${d.houses.map((h,i)=>`<span class="hchip" style="--hc:${hm(h).c};animation-delay:${1.5+i*0.35}s">${hm(h).g} ${esc(h)}</span>`).join('')}</div>
+    <div class="rvSub">${esc(SET_NAMES[d.set]||d.set||'')} · Power ${d.power||deckPower(d)}</div></div>
+   <div class="rvFan">${top.map((x,i)=>{ const a=ArtStore.get(x.df); const rot=(i-(top.length-1)/2)*12; return `<div class="rvCard" style="--hc:${hm(x.df.house).c};--r:${rot}deg;--x:${(i-(top.length-1)/2)*54}px;animation-delay:${2.6+i*0.12}s;${a?`background-image:linear-gradient(transparent 50%,#000c),${cssUrl(a)}`:''}"><b>${esc(x.df.name)}</b>${/^[RS]/.test(String(x.c.rarity||''))?'<i>★</i>':''}</div>`; }).join('')}</div>
+   <button class="rvGo">Continue ▶</button>`;
+  document.body.appendChild(el);
+  const ts=[]; const at=(ms,f)=>ts.push(setTimeout(f,ms));
+  at(80,()=>el.classList.add('s1')); at(950,()=>{ el.classList.add('s2'); fanfare(); try{ Haptic.buzz([30,40,60]); }catch(e){} });
+  d.houses.forEach((h,i)=>at(1500+i*350,()=>chime(i)));
+  at(2600,()=>{ try{ Sound.play('card'); }catch(e){} }); at(3200,()=>el.classList.add('s3'));
+  let done=false; const fin=()=>{ if(done) return; done=true; ts.forEach(clearTimeout); el.classList.add('out'); setTimeout(()=>el.remove(),350); res(); };
+  el.querySelector('.rvGo').onclick=fin; el.onclick=e=>{ if(el.classList.contains('s3')&&e.target===el) fin(); };
+  if(auto) at(Math.max(auto,3600),fin);
+}); }
+
+// ---------------- achievements & stats ----------------
+const Ach=(()=>{
+  const LIST=[
+    ['first','🥇','First victory','Win any game.'],
+    ['easy','🟢','Warm-up','Win a duel on Easy.'],['normal','🔵','Contender','Win a duel on Normal.'],['heroic','🟣','Hero of the Crucible','Win a duel on Heroic.'],['legendary','🟠','Legend','Win a duel on Legendary.'],
+    ['adv','🗺','Adventurer','Beat any adventure.'],['advall','👑','Master of Adventures','Beat all six adventures.'],
+    ['online','🌐','Online debut','Win an online battle.'],['online5','⚔','Rival','Win 5 online battles.'],
+    ['sealed','🎲','Sealed deal','Win a sealed match.'],['fresh','✨','Into the unknown','Beat a brand-new random deck.'],
+    ['vault','🗝','Vault runner','Win a Vault Run battle.'],
+    ['fastkey','⚡','Quick start','Forge a key on your 2nd turn or earlier.'],['rich','💰','Æmber hoard','Hold 12 or more Æmber at once.'],
+    ['bigturn','🌪','Big turn','Play 6 or more cards in one turn.'],['wipe','💥','Board wipe','Destroy 3 enemy creatures in one turn.'],['slayer','🗡','Slayer','Destroy 8 enemy creatures in one game.'],
+    ['flawless','🛡','Flawless','Win before your opponent forges a single key.'],['comeback','🔥','Comeback','Win after being 0 keys to 2.'],
+    ['houses','🏛','House master','Win with decks of 10 different houses.'],['games50','📅','Regular','Finish 50 games.'],['saved','💾','Collector','Save 3 random decks.'],
+  ].map(([id,icon,name,desc])=>({id,icon,name,desc}));
+  const got=()=>store.get('kf_ach',{}); const prog=()=>store.get('kf_ach_prog',{});
+  let newly=[], T=null;
+  function unlock(id){ const G=got(); if(G[id]) return; G[id]=Date.now(); store.set('kf_ach',G); const a=LIST.find(x=>x.id===id); if(a){ newly.push(a); if(!App.g||App.g.over) {} else App.toast(`🏆 Achievement: ${a.name}`); } }
+  function count(k,n){ const P=prog(); P[k]=(P[k]||0)+n; store.set('kf_ach_prog',P); if(k==='saved'&&P[k]>=3) unlock('saved'); return P[k]; }
+  function begin(){ T={kills:0,turnKills:0,turnPlays:0,lastTurn:-1,comeback:false}; newly=[]; }
+  function fx(ev){ const g=GameUI.g; if(!g||!T||GameUI.replay) return; const me=GameUI.me;
+    if(g.turn!==T.lastTurn){ T.lastTurn=g.turn; T.turnKills=0; T.turnPlays=0; }
+    if(ev.type==='play'&&ev.p&&ev.p.id===me&&!(App.cur&&App.cur.adv&&false)){ T.turnPlays++; if(T.turnPlays>=6) unlock('bigturn'); }
+    if(ev.type==='destroy'&&ev.c&&ev.c.ctrl!==me&&ev.c.def&&ev.c.def.type==='Creature'){ T.kills++; T.turnKills++; if(T.turnKills>=3&&g.cur===me) unlock('wipe'); if(T.kills>=8) unlock('slayer'); }
+    if(ev.type==='forge'&&ev.p&&ev.p.id===me&&(ev.p.turns||Math.ceil(g.turn/2))<=2) unlock('fastkey');
+    const p=g.p[me], o=g.p[1-me]; if(p&&p.aember>=12) unlock('rich'); if(p&&o&&p.keys===0&&o.keys>=2) T.comeback=true; }
+  function end(P,win,g,mode){ if(!P) return; try{ count('games',1); if((prog().games||0)>=50) unlock('games50'); if(!win) return;
+    const me=P.online?P.seat:0; unlock('first');
+    if(mode==='duel'&&P.tier&&!P.online) unlock(P.tier);
+    if(mode==='adv'&&P.adv){ unlock('adv'); const B=store.get('kf_ach_adv',{}); B[P.adv]=1; store.set('kf_ach_adv',B); if(['keyraken','abyssal','gormangeist','hunt','heist','forgemind'].every(k=>B[k])) unlock('advall'); }
+    if(mode==='online'){ unlock('online'); if(count('onlineWins',1)>=5) unlock('online5'); }
+    if(mode==='vault') unlock('vault');
+    if(P.sealed) unlock('sealed'); if(P.fresh&&!P.sealed&&!P.online) unlock('fresh');
+    if(g){ const o=g.p[1-me]; if(o&&o.keys===0) unlock('flawless'); if(T&&T.comeback) unlock('comeback');
+      const d=P.online?(me===1?P.opp:P.deck):P.deck; if(d&&d.houses){ const H=store.get('kf_ach_houses',{}); d.houses.forEach(h=>H[h]=1); store.set('kf_ach_houses',H); if(Object.keys(H).length>=10) unlock('houses'); } }
+  }catch(e){ console.warn('ach',e); } }
+  function fresh(){ const n=newly; newly=[]; return n; }
+  return {LIST,got,prog,unlock,count,begin,fx,end,fresh};
+})();
+// hooks
+{ const fx0=GameUI.fx; GameUI.fx=async function(ev){ try{ Ach.fx(ev); }catch(e){} return fx0.apply(this,arguments); };
+  const st0=App.start; App.start=function(resume){ Ach.begin(); return st0.apply(this,arguments); };
+  const rr=App.recordResult; App.recordResult=function(P,win,g){ rr.apply(this,arguments); Ach.end(P,win,g,P.adv?'adv':'duel'); };
+  if(typeof Rogue!=='undefined'&&Rogue&&Rogue.afterBattle){ const ab=Rogue.afterBattle; Rogue.afterBattle=function(P,win,r,g){ try{ Ach.end(P,win,g,'vault'); }catch(e){} return ab.apply(this,arguments); }; }
+  if(typeof Online!=='undefined'&&Online){ const ag=Online.afterGame; Online.afterGame=function(P,win,r,g){ try{ Ach.end(P,win,g,'online'); }catch(e){} const res=ag.apply(this,arguments); setTimeout(()=>endModal(P,win,g),30); return res; }; }
+  const ad=App.saveDecks; }
+
+function statsScreen(){
+  let el=document.getElementById('trophies'); if(!el){ el=document.createElement('div'); el.id='trophies'; el.className='screen'; $('#home').insertAdjacentElement('afterend',el); }
+  const G=Ach.got(), S=store.get('kf_stats',{}), DS=store.get('kf_deckstats',{}), F=store.get('kf_online_friends',{});
+  const n=Object.keys(G).length; const rate=e=>e&&(e.w+e.l)?Math.round(e.w/(e.w+e.l)*100)+'%':'—';
+  const modeName=k=>k==='online'?'🌐 Online':k.startsWith('duel:')?`⚔ Duel · ${(LADDER_TIERS.find(t=>t.id===k.slice(5))||{label:k.slice(5)}).label}`:k.startsWith('adv:')?`🗺 ${(ADVENTURES[k.split(':')[1]]||{name:k}).name} · ${k.split(':')[2]||''}`:k;
+  const allD=[...App.allDecks()]; const dname=id=>{ const d=allD.find(x=>x.id===id); return d?d.name:null; };
+  const deckRows=Object.entries(DS).map(([id,e])=>({n:dname(id),e})).filter(x=>x.n).sort((a,b)=>(b.e.w+b.e.l)-(a.e.w+a.e.l)).slice(0,15);
+  const tot=Object.values(S).reduce((a,e)=>({w:a.w+(e.w||0),l:a.l+(e.l||0)}),{w:0,l:0});
+  el.innerHTML=`<button class="ghost sm back" id="trBack">← Back</button><h2 style="margin:8px 0 4px">🏆 Trophies & stats</h2>
+   <p class="small muted" style="margin:0 0 10px">${n} of ${Ach.LIST.length} achievements · ${tot.w} wins, ${tot.l} losses overall (${rate(tot)})</p>
+   <div class="achGrid">${Ach.LIST.map(a=>`<div class="ach ${G[a.id]?'on':''}"><div class="ai">${a.icon}</div><div><b>${esc(a.name)}</b><small>${esc(a.desc)}${a.id==='houses'?` (${Object.keys(store.get('kf_ach_houses',{})).length}/10)`:a.id==='online5'?` (${Ach.prog().onlineWins||0}/5)`:a.id==='games50'?` (${Ach.prog().games||0}/50)`:a.id==='saved'?` (${Math.min(3,Ach.prog().saved||0)}/3)`:''}${G[a.id]?`<br>✔ ${new Date(G[a.id]).toLocaleDateString()}`:''}</small></div></div>`).join('')}</div>
+   <div class="panel"><h3>By mode</h3>${Object.keys(S).length?`<table class="stt">${Object.entries(S).map(([k,e])=>`<tr><td>${esc(modeName(k))}</td><td>${e.w}–${e.l}</td><td>${rate(e)}</td></tr>`).join('')}</table>`:'<p class="small muted">Play a game to see stats here.</p>'}</div>
+   <div class="panel"><h3>Your decks</h3>${deckRows.length?`<table class="stt">${deckRows.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.e.w}–${x.e.l}</td><td>${rate(x.e)}</td></tr>`).join('')}</table>`:'<p class="small muted">Win rates for each deck appear after you play with it.</p>'}</div>
+   ${Object.keys(F).length?`<div class="panel"><h3>Online opponents</h3><table class="stt">${Object.entries(F).sort((a,b)=>b[1].last-a[1].last).map(([nm,e])=>`<tr><td>${esc(nm)}</td><td>${e.w}–${e.l}</td><td>${rate(e)}</td></tr>`).join('')}</table></div>`:''}`;
+  App.show('trophies'); $('#trBack').onclick=()=>App.home(); }
+
+// ---------------- offline card art ----------------
+async function artDownload(){
+  const defs=new Map(); const add=d=>{ for(const c of (d&&d.cards)||[]){ const df=makeDef(c); if(df.img&&/^https:/.test(df.img)&&!ArtStore.urls[ArtStore.slug(df.img.split('?')[0].split('/').pop())]) defs.set(df.img,df); } };
+  const v=await App.modal('<h3>⬇ Card art for offline play</h3><p class="small">Saves card pictures on this device so games look right without internet.</p>',[{label:'My decks + starters',value:'mine'},{label:'Also all AI opponents (bigger)',value:'all',cls:'ghost'},{label:'Cancel',value:null,cls:'ghost'}]); if(!v) return;
+  App.allDecks().forEach(add); if(v==='all'){ const L=ladder(); Object.values(L).forEach(t=>t.forEach(add)); }
+  const list=[...defs.values()]; if(!list.length){ App.toast('All the art you need is already saved.'); return; }
+  const m=$('#modal'); m.className='modal on'; let stop=false; let ok=0, cached=0, fail=0;
+  m.innerHTML=`<div class="mbox"><h3>Saving card art…</h3><p id="adP">0 / ${list.length}</p><div class="hpbar"><i id="adB" style="width:0%"></i></div><div class="mbtns"><button class="ghost" id="adX">Stop</button></div></div>`; $('#adX').onclick=()=>{ stop=true; };
+  const getBlob=async u=>{ try{ const r=await fetch(u,{mode:'cors'}); if(r.ok) return await r.blob(); }catch(e){}
+    if(window.AndroidBridge&&window.AndroidBridge.httpGetB64) try{ const b64=await new Promise((res,rej)=>{ const id='b'+Math.random().toString(36).slice(2); (window.__nativeB64=window.__nativeB64||{})[id]={res,rej}; window.AndroidBridge.httpGetB64(u,id); setTimeout(()=>rej(new Error('timeout')),25000); }); const bin=atob(b64); const a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return new Blob([a],{type:'image/jpeg'}); }catch(e){}
+    return null; };
+  window.__nativeB64Done=(id,ok,b)=>{ const c=(window.__nativeB64||{})[id]; if(!c) return; delete window.__nativeB64[id]; ok&&b?c.res(b):c.rej(new Error('fail')); };
+  const warm=u=>new Promise(res=>{ const im=new Image(); im.onload=()=>res(true); im.onerror=()=>res(false); im.src=u; setTimeout(()=>res(false),15000); });
+  let i=0; const worker=async()=>{ while(!stop&&i<list.length){ const df=list[i++]; const u=df.img; const b=await getBlob(u);
+      if(b&&b.size>500){ await ArtStore.put(u.split('?')[0].split('/').pop(),b); ok++; } else if(await warm(u)){ cached++; ArtStore.remote[u]='ok'; } else fail++;
+      const p=document.getElementById('adP'); if(p){ p.textContent=`${ok+cached+fail} / ${list.length}`; $('#adB').style.width=((ok+cached+fail)/list.length*100)+'%'; } } };
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  m.className='modal'; m.innerHTML='';
+  App.modal(`<h3>Card art</h3><p>${ok?`<b>${ok}</b> pictures saved on this device for offline play.`:''}${cached?`<br><b>${cached}</b> pictures could only be kept in the app’s temporary cache (the card server doesn’t allow saving them permanently here) — they’ll usually still show offline.`:''}${fail?`<br>${fail} couldn’t be downloaded (no connection?).`:''}</p>`,[{label:'OK'}]); }
+
+// ---------------- report a problem ----------------
+const REPO='https://github.com/SarcasticLoudmouth/crucible-cardpacks';
+async function report(){ const g=App.g||GameUI.g; const P=App.cur;
+  const v=await new Promise(res=>{ const m=$('#modal'); m.className='modal on'; m.innerHTML=`<div class="mbox"><h3>🐞 Report a problem</h3><p class="small">What went wrong? Name the card if you can.</p><textarea id="rpT" class="tinput" style="min-height:90px" placeholder="e.g. Grinder Swarm didn’t capture Æmber after its fight"></textarea>${g?'<label class="chkRow"><input type="checkbox" id="rpG" checked> <span class="small">Include this game (deck lists, log and replay) so it can be reproduced</span></label>':''}<div class="mbtns"><button id="rpGo">Send via GitHub</button><button class="ghost" id="rpCp">Copy report</button><button class="ghost" id="rpX">Cancel</button></div></div>`;
+    const val=k=>({k,t:$('#rpT').value.trim(),inc:!!(document.getElementById('rpG')&&$('#rpG').checked)}); $('#rpGo').onclick=()=>{ res(val('gh')); }; $('#rpCp').onclick=()=>res(val('cp')); $('#rpX').onclick=()=>res(null); });
+  $('#modal').className='modal'; $('#modal').innerHTML=''; if(!v) return;
+  const info=typeof AppUpdate!=='undefined'?AppUpdate.info():null; const plat=info&&info.platform?`${info.platform} app`:(/^https?:/.test(location.protocol)?'browser':'app');
+  let body=`**What happened:**\n${v.t||'(no description)'}\n\n**Build:** ${BUILD_ID} · ${plat} · ${navigator.userAgent.slice(0,90)}\n`;
+  let full=body, replay='';
+  if(v.inc&&g){ const lines=[...document.querySelectorAll('#logList .lg')].map(e=>e.textContent).reverse();
+    const mode=P?(P.online?'Online':P.adv?'Adventure '+P.adv:P.rogue?'Vault Run':'Duel'):'?';
+    body+=`**Game:** ${mode} · turn ${g.turn} · seed ${P?P.seed:'?'}\n**Decks:** ${g.p.map(p=>p.name+' — '+((p===g.p[0]?(P&&P.deck):(P&&P.opp))||{}).name).join(' vs ')}\n\n**Last log lines:**\n\`\`\`\n${lines.slice(-25).join('\n')}\n\`\`\`\n`;
+    try{ replay=await (async()=>{ const s=JSON.stringify(Object.assign({},P,{events:GameUI.rec})); const bytes=new TextEncoder().encode(s); const cs=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw')); const u=new Uint8Array(await new Response(cs).arrayBuffer()); let b=''; for(let i=0;i<u.length;i+=0x8000) b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return 'KFR1.'+btoa(b); })(); }catch(e){}
+    full=body+`\n**Full log:**\n\`\`\`\n${lines.join('\n')}\n\`\`\`\n`+(replay?`\n**Replay:**\n\`\`\`\n${replay}\n\`\`\`\n`:''); }
+  if(v.k==='cp'){ const ok=await (Native.copy?Native.copy(full):navigator.clipboard.writeText(full).then(()=>true,()=>false)); App.toast(ok!==false?'Report copied — paste it to whoever looks after the app.':'Copy failed.'); return; }
+  let b2=body+(replay&&replay.length<5000?`\n**Replay:**\n\`\`\`\n${replay}\n\`\`\`\n`:replay?'\n_(Replay too long for a link — tap “Copy report” in the app and paste it here.)_\n':'');
+  const title=(v.t||'Problem report').split('\n')[0].slice(0,80);
+  const url=`${REPO}/issues/new?title=${encodeURIComponent('[Report] '+title)}&body=${encodeURIComponent(b2)}`.slice(0,7900);
+  try{ await (Native.copy?Native.copy(full):navigator.clipboard.writeText(full)); }catch(e){}
+  window.open(url,'_blank'); App.toast('Opening GitHub — sign in and tap “Submit”. The full report is also copied, in case you want to paste it.'); }
+
+// ---------------- home buttons, settings, pause menu ----------------
+{ const h0=App.home.bind(App); App.home=function(){ const r=h0.apply(this,arguments); try{ const t=$('#homeTools'); if(t&&!document.getElementById('btnTrophy')){ t.insertAdjacentHTML('afterbegin','<button class="ghost" id="btnTrophy">🏆 Trophies</button>'); } const b=document.getElementById('btnTrophy'); if(b) b.onclick=()=>statsScreen(); }catch(e){} return r; }; }
+if(typeof Shell!=='undefined'){ const pm=Shell.pauseMenu; Shell.pauseMenu=async function(){ if(App.cur&&App.cur.online&&typeof Online!=='undefined'&&Online&&Online.live) return pm.apply(this,arguments);
+    return pm.apply(this,arguments); };
+  // add "Report a problem" to the pause menu (both normal and online)
+  new MutationObserver(()=>{ const m=document.querySelector('#modal.on'); const box=m&&m.querySelector('.mbox'); if(!box||box.dataset.more) return; const h=box.querySelector('h3'); if(!h||!/^(Paused|Online match)$/.test(h.textContent)) return; box.dataset.more=1;
+    const bt=box.querySelector('.mbtns'); if(!bt) return; const b=document.createElement('button'); b.className='ghost'; b.textContent='🐞 Report a problem'; b.onclick=()=>{ m.className='modal'; m.innerHTML=''; setTimeout(report,30); }; bt.insertBefore(b,bt.lastElementChild); }).observe(document.getElementById('modal')||document.body,{childList:true}); }
+
+if(typeof Shell!=='undefined'){ const rs=Shell.renderSettings.bind(Shell); Shell.renderSettings=function(){ const r=rs.apply(this,arguments); try{ const ab=[...document.querySelectorAll('#settings .panel h3')].find(h=>h.textContent==='About'); if(ab&&!document.getElementById('stArt')){ ab.parentElement.insertAdjacentHTML('beforebegin',`<div class="panel"><h3>Offline & help</h3><button class="ghost" id="stArt" style="width:100%">⬇ Download card art for offline play</button><button class="ghost" id="stRep" style="width:100%;margin-top:8px">🐞 Report a problem</button></div>`); }
+  const a=document.getElementById('stArt'); if(a) a.onclick=()=>artDownload(); const b=document.getElementById('stRep'); if(b) b.onclick=()=>report(); }catch(e){ console.warn(e); } return r; }; }
+return {reveal,setOptions,makeDeck,deckNear,sealedPair,saveDeck,newRandomDeck,preview,endModal,Ach,statsScreen,artDownload,report};
 })();
 
 </script>

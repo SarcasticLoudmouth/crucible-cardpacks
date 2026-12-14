@@ -45,8 +45,25 @@ jobs:
         run: npm install --no-audit --no-fund && npx electron-builder --win nsis portable --x64 --publish never
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: 'windows/dist/*.exe' }
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '20' }
+      - name: Bundle the current game
+        run: mkdir -p windows/game && cp app/index.html app/version.json windows/game/
+      - name: Build Linux app
+        working-directory: windows
+        run: npm install --no-audit --no-fund && npx electron-builder --linux AppImage deb --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            windows/dist/*.AppImage
+            windows/dist/*.deb
   release:
-    needs: [android, windows]
+    needs: [android, windows, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -59,7 +76,11 @@ jobs:
           body: |
             **Android:** download `CrucibleAdventures.apk` and open it on your phone.
             **Windows:** `CrucibleAdventures-Setup.exe` installs the app; `CrucibleAdventures-Portable.exe` runs without installing.
-            Both apps update the game by themselves after this — you only need a new download when the app tells you to.
+            **Linux:** `CrucibleAdventures-Linux.AppImage` runs on most distributions (make it executable, then double-click); `.deb` installs on Debian/Ubuntu.
+            **Browser:** https://sarcasticloudmouth.github.io/crucible-cardpacks/ — no download.
+            All versions play online with each other. The apps update the game by themselves after this — you only need a new download when the app tells you to.
           files: |
             out/android/*.apk
             out/windows/*.exe
+            out/linux/*.AppImage
+            out/linux/*.deb

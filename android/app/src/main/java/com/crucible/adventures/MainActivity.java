@@ -42,7 +42,7 @@ import android.content.SharedPreferences;
  */
 public class MainActivity extends Activity {
     /** Version of this native shell. Bump when MainActivity changes; the channel can require a minimum. */
-    static final int SHELL_VERSION = 3;
+    static final int SHELL_VERSION = 4;
     static final String CHANNEL = "https://raw.githubusercontent.com/SarcasticLoudmouth/crucible-cardpacks/main/app/";
     // GitHub's API serves the newest file straight away (raw.githubusercontent.com can lag up to 5 minutes)
     static final String API = "https://api.github.com/repos/SarcasticLoudmouth/crucible-cardpacks/contents/app/";
@@ -311,6 +311,26 @@ public class MainActivity extends Activity {
                     if (!ok) body = "HTTP " + code;
                 } catch (Exception e) { body = e.toString(); }
                 final String js = "window.__nativeHttp(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(body) + ")";
+                runOnUiThread(() -> web.evaluateJavascript(js, null));
+            }).start();
+        }
+
+        /** Downloads a file (card art) and hands it to the page as base64. */
+        @JavascriptInterface
+        public void httpGetB64(final String url, final String id) {
+            new Thread(() -> {
+                boolean ok = false; String body = "";
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setRequestProperty("User-Agent", "CrucibleAdventures/1.0");
+                    c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                    if (c.getResponseCode() < 400) {
+                        InputStream in = c.getInputStream(); ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                        byte[] b = new byte[16384]; int r; while ((r = in.read(b)) > 0) buf.write(b, 0, r);
+                        body = Base64.encodeToString(buf.toByteArray(), Base64.NO_WRAP); ok = true;
+                    }
+                } catch (Exception e) { body = ""; }
+                final String js = "window.__nativeB64Done&&window.__nativeB64Done(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(body) + ")";
                 runOnUiThread(() -> web.evaluateJavascript(js, null));
             }).start();
         }

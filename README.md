@@ -29,3 +29,9 @@ Only changes to the native apps themselves need a new download, and the apps wil
 Android builds are signed with a key stored in the repository secrets `ANDROID_KEYSTORE_B64` (the keystore file,
 base64) and `ANDROID_KEYSTORE_PASSWORD` (Settings → Secrets and variables → Actions). Every build signed with the
 same key installs over the previous one. Without the secrets, builds get a throwaway key.
+
+## Linux and browser
+- **Linux:** download `CrucibleAdventures-Linux.AppImage` (any distro — mark it executable and run it) or the `.deb` (Debian/Ubuntu) from the latest release.
+- **Browser:** https://sarcasticloudmouth.github.io/crucible-cardpacks/ — nothing to install.
+
+Android, Windows, Linux and browser versions all play online with each other.

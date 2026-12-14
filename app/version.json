@@ -1,11 +1,11 @@
 {
- "version": 44,
- "build": "v44",
+ "version": 45,
+ "build": "v45",
  "date": "2026-12-14",
- "notes": "v44: invite links to play online in a browser",
+ "notes": "v45: random/sealed decks with opening animation, trophies, online timer/nudge/rejoin/recent opponents, landscape layout, offline art, problem reports, Linux app",
  "file": "index.html",
- "size": 4341124,
- "sha256": "4f9396419b3d79fbf28a9f0dd46bf61d93c8cbfe223df8a1f374b1e2ea5c810e",
+ "size": 4388718,
+ "sha256": "c8051c495fd14d30d6b7444bf0139d913f4647c5812b5646dceb817196621e73",
  "minShell": 0,
  "android": {
   "shell": 2,
