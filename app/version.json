@@ -1,11 +1,11 @@
 {
- "version": 50,
- "build": "v50",
+ "version": 51,
+ "build": "v51",
  "date": "2026-12-14",
- "notes": "v50: card action buttons pinned at the bottom",
+ "notes": "v51: The Forgemind Protocol rebuilt",
  "file": "index.html",
- "size": 4404068,
- "sha256": "1abf862a10b9b2a1c4fbe62ed9624288094a07a44dc6546da88d66ef487d3092",
+ "size": 4411964,
+ "sha256": "208dfa009288560ea6de638defb4b48a544697f567e03a6eb7879089523dfc2d",
  "minShell": 0,
  "android": {
   "shell": 4,

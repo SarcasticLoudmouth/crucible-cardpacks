@@ -6381,6 +6381,7 @@ async function advPlayArchivesThenDraw(g,boss,n,ctx){
 function advReclaimHand(g,boss){ for(const c of boss.hand.splice(0)){ if(c.spec) g.st.arch.push(c.spec); } }
 function advReadyAll(boss){ for(const c of [...boss.line,...boss.bzone,...boss.artifacts]) c.exhausted=false; }
 
+const FMC=(typeof process!=="undefined"&&process.env&&process.env.FMC)?JSON.parse(process.env.FMC):{ln:13,lh:12,d:6,cn:18,ch:22,pp:6};
 Object.assign(ADVENTURES,{
 // ===================================================================================
 // RISE OF THE KEYRAKEN
@@ -7200,66 +7201,120 @@ heist:{
 
 forgemind:{
   id:'forgemind', name:'The Forgemind Protocol', house:'Forgemind', tag:'Original adventure', theme:'forgemind',
-  blurb:'A rogue Logos intelligence is compiling a program that will rewrite the Crucible. Hack or smash its processors, then shatter the Core before compilation completes.',
+  blurb:'A rogue Logos intelligence is compiling a program that will rewrite the Crucible. Take down its three subroutines, steal its data, and shatter the Core before compilation completes — or race it to three keys.',
   rules:[
-    'Win: destroy the Forgemind Core, or forge 3 keys (keys cost +2 while any Processor is online). Lose: Compile reaches its limit (12, or 11 on Heroic).',
-    'Server rack: Processor Nodes sit beside the Core (not creatures — creature effects can\'t touch them). Fight them (they hit back with 2 feedback damage) or Hack them: exhaust a creature and spend 1Æ to deal 3 damage that ignores armor. Each destroyed Processor rolls Compile back by 2.',
-    'The Core (colossal) can only be attacked once no Processors remain. Its Firewall upgrades add armor.',
-    'Forgemind turn: ① Compile +1, plus 1 for each Processor; if it has 6Æ it spends it to Overclock (+2 Compile) ② play its archives, then draw 2 cards (3 on Heroic): drones enter exhausted, processors join the rack, firewalls attach to the Core ③ drones act left to right — prey fights, otherwise they reap Æmber for the Forgemind ④ its artifacts activate ⑤ ready.',
-    'Stunning the Core (if you can reach it) stops it compiling for a turn.',
+    'Win: shatter the Forgemind Core, or forge 3 keys. Lose: Compile reaches its limit (13, or 12 on Heroic).',
+    'Three Processors guard the Core, each running a subroutine while online — 🛡 Firewall (the Core has +2 armor; Logic Bombs hit harder), 🔁 Replicator (builds a Hunter Drone each turn, up to 3), 📡 Uplink (your keys cost +2; the Forgemind earns 1Æ a turn). Choose which to take down first.',
+    'Processors are not creatures (creature effects can’t touch them). Fight them — they hit back with 2 feedback damage — or 💻 Hack: exhaust a creature and spend 1Æ for 3 damage that ignores armor. Each Processor taken down rolls Compile back by 2 and gives you a 💾 Data Shard.',
+    '💾 Data Shards (you also get one for each drone you destroy, max 5) buy exploits: ⏪ Rollback (2): Compile −2 · 🔌 Backdoor (2): the Core skips its next turn · 🧨 Overload (3): 5 damage, ignoring armor, to a Processor or the exposed Core.',
+    'Protocols escalate as Compile rises — and switch off again if you roll it back: Δ Adaptive (from 6): the Forgemind draws an extra card. Ω Assimilation (from 10, or 9 on Heroic): each turn it purges your least powerful creature and builds a drone.',
+    'With every Processor down the Core is exposed: you can attack it (it is Colossal — only damage destroys it — and hits back for 4), but its defense laser deals 2 damage (3 on Heroic) to your most powerful creature each turn. Reboot cards can bring a Processor back.',
+    'Forgemind turn: ① Compile +1, +1 per online Processor (at 6Æ it overclocks: +2 more) ② play its archives, then draw 2 cards (3 on Heroic) ③ drones act — prey fights, otherwise they reap Æmber for it ④ artifacts activate ⑤ subroutines run.',
   ],
+  SUBS:{
+    firewall:{name:'Firewall Node',art:'🛡',short:'Core +2 armor · Logic Bombs +1',text:'Subroutine – Firewall: while online, the Core has +2 armor and Logic Bombs deal 1 more damage.'},
+    replicator:{name:'Replicator Node',art:'🔁',short:'Builds a drone each turn',text:'Subroutine – Replicator: while online, at the end of each Forgemind turn it builds a Hunter Drone (up to 3 drones).'},
+    uplink:{name:'Uplink Node',art:'📡',short:'Your keys +2 · Forgemind +1Æ/turn',text:'Subroutine – Uplink: while online, your keys cost +2 and the Forgemind gains 1Æ each turn.'},
+  },
   G:{
-    drone:{name:'Hunter Drone',type:'creature',power:3,kwText:'Elusive.',art:'🛸',text:'Elusive. Prey – the least powerful creature.',extra:{prey:'least'}},
-    sentry:{name:'Sentry Drone',type:'creature',power:4,armor:1,kwText:'Taunt.',art:'🤖',text:'Taunt.',extra:{}},
-    reaper:{name:'Logic Reaper',type:'creature',power:5,art:'🦾',text:'Prey – a damaged creature.',bonus:1,extra:{prey:'damaged'}},
-    proc:{name:'Processor Node',type:'proc',text:'Processor.'},
-    relay:{name:'Signal Relay',type:'artifact',art:'📡',text:'Action: the Forgemind gains 1Æ.',action:async g=>g.gain(g.p[1],1)},
+    drone:{name:'Hunter Drone',type:'creature',power:3,kwText:'Elusive.',art:'🛸',text:'Elusive. Prey – the least powerful creature.',extra:{prey:'least',drone:true}},
+    sentry:{name:'Sentry Drone',type:'creature',power:4,armor:1,kwText:'Taunt.',art:'🤖',text:'Taunt.',extra:{drone:true}},
+    reaper:{name:'Logic Reaper',type:'creature',power:5,art:'🦾',text:'Prey – a damaged creature.',bonus:1,extra:{prey:'damaged',drone:true}},
+    relay:{name:'Signal Relay',type:'artifact',art:'📶',text:'Action: the Forgemind gains 1Æ.',action:async g=>g.gain(g.p[1],1)},
     scanner:{name:'Threat Scanner',type:'artifact',art:'🛰',text:'Action: stun your most powerful creature.',action:async g=>{ const t=mostPowerful(g,g.p[0].line); if(t){ t.stun=true; await g.fx({type:'status',c:t,s:'stun'}); } }},
   },
+  online(g,k){ return g.p[1].bzone.some(c=>c.def.proc&&c.def.sub===k); },
+  procs(g){ return g.p[1].bzone.filter(c=>c.def.proc); },
+  syncCore(g){ const core=g.st&&g.st.core; if(!core) return; core.def.armor=g.st.coreArmor+(this.online(g,'firewall')?2:0); },
   setup(g,boss){
     const H=g.difficulty==='heroic';
-    g.st={deck:[],discard:[],arch:[],compile:0,limit:H?11:12,drawN:H?3:2};
+    g.st={deck:[],discard:[],arch:[],compile:0,limit:H?FMC.lh:FMC.ln,drawN:H?3:2,shards:0,proto:0,down:[],laser:H?3:2,omega:H?FMC.lh-3:FMC.ln-3,delta:FMC.d,coreArmor:2,skip:false};
     boss.name='The Forgemind'; boss.line=[]; boss.bzone=[];
-    const core=advCard(g,boss,{name:'Forgemind Core',type:'creature',power:H?18:14,armor:2,art:'🧠',text:'Colossal. Can only be attacked when no Processor Nodes remain. Destroy it to win.',extra:{isBossCore:true,colossal:true,fightDmg:4,notCreature:true}});
-    g.st.core=core; boss.bzone.push(core); this.proc(g); this.proc(g);
-    const d=advCard(g,boss,this.G.drone); boss.line.push(d);
+    const core=advCard(g,boss,{name:'Forgemind Core',type:'creature',power:H?FMC.ch:FMC.cn,armor:2,art:'🧠',text:'Colossal: only damage can destroy it. Can be attacked once every Processor is down. Hits back for 4. Destroy it to win.',extra:{isBossCore:true,colossal:true,fightDmg:4,notCreature:true}});
+    g.st.core=core; boss.bzone.push(core);
+    for(const k of ['firewall','replicator','uplink']) this.proc(g,k,true);
+    boss.line.push(advCard(g,boss,this.G.drone)); this.syncCore(g);
   },
-  proc(g){ const boss=g.p[1]; const c=advCard(g,boss,{name:'Processor Node',type:'creature',power:5,armor:1,art:'🖥',text:'Feedback: deals 2 damage when fought. Hack: exhaust a creature + 1Æ → 3 damage ignoring armor. Destroyed: Compile −2.',extra:{proc:true,fightDmg:2,notCreature:true,door:true}}); boss.bzone.push(c); g.log('🖥 A Processor Node comes online.','boss'); return c; },
+  proc(g,k,quiet){ const boss=g.p[1], S=this.SUBS[k];
+    const c=advCard(g,boss,{name:S.name,type:'creature',power:FMC.pp,armor:1,art:S.art,text:`${S.text} Feedback: deals 2 damage to a creature that fights it. Taken down: Compile −2, +1 Data Shard.`,extra:{proc:true,sub:k,fightDmg:2,notCreature:true,door:true}});
+    boss.bzone.push(c); this.syncCore(g); if(!quiet) g.log(`${S.art} ${S.name} comes online.`,'boss'); return c; },
   buildDeck(g){ const G=this.G, self=this, boss=g.p[1];
     return deckFrom(g,[[3,G.drone],[2,G.sentry],[1,G.reaper],[1,G.relay],[1,G.scanner],
-      [3,{name:'Deploy Processor',type:'action',text:'A Processor Node comes online.',run:async g=>{ self.proc(g); }}],
-      [2,{name:'Firewall',type:'upgrade',art:'🧱',text:'Attach to the Core: +2 armor.',st:{armor:2}}],
-      [2,{name:'Logic Bomb',type:'action',text:'Deal 3 damage to your most powerful creature and 1 to each of your other creatures.',run:async g=>{ const t=mostPowerful(g,you(g).line); for(const c of you(g).line.slice()) await g.damage(c,c===t?3:1); }}],
-      [1,{name:'Overclock',type:'action',text:'Compile +2.',run:async g=>{ g.st.compile+=2; await g.fx({type:'track'}); }}],
-      [2,{name:'Quarantine',type:'action',text:'Stun your most powerful creature.',run:async g=>{ const t=mostPowerful(g,you(g).line); if(t){ t.stun=true; await g.fx({type:'status',c:t,s:'stun'}); } }}],
-      [1,{name:'Defrag',type:'action',text:'Fully heal each Processor Node and the Core.',run:async g=>{ for(const c of boss.bzone) c.damage=0; }}],
-      [1,{name:'Rollback Exploit',type:'action',bonus:1,text:'Bonus 1Æ. You lose 2Æ.',run:async g=>{ const k=Math.min(2,you(g).aember); you(g).aember-=k; if(k) await g.fx({type:'aemberLoss',p:you(g),n:k}); }}],
-      [1,{name:'System Patch',type:'action',text:'If you are haunted, Compile +1.',run:async g=>{ if(you(g).discard.length>=10){ g.st.compile++; await g.fx({type:'track'}); } }}],
+      [2,{name:'Reboot',type:'action',art:'🔄',text:'The most recently destroyed Processor comes back online at full strength. If none is down, Compile +1.',run:async g=>{ const k=g.st.down.pop(); if(k){ self.proc(g,k); await g.fx({type:'banner',t:`🔄 ${self.SUBS[k].name} rebooted`,sub:self.SUBS[k].short}); } else { g.st.compile++; await g.fx({type:'track'}); } }}],
+      [2,{name:'Hardened Shell',type:'upgrade',art:'🧱',text:'Attach to the Core: +2 armor.',st:{armor:2}}],
+      [2,{name:'Logic Bomb',type:'action',art:'💣',text:'Deal 3 damage to your most powerful creature and 1 to each of your other creatures (+1 each while the Firewall is online).',run:async g=>{ const x=self.online(g,'firewall')?1:0; const t=mostPowerful(g,you(g).line); for(const c of you(g).line.slice()) await g.damage(c,(c===t?3:1)+x); }}],
+      [2,{name:'Quarantine',type:'action',art:'🔒',text:'Stun your most powerful creature.',run:async g=>{ const t=mostPowerful(g,you(g).line); if(t){ t.stun=true; await g.fx({type:'status',c:t,s:'stun'}); } }}],
+      [1,{name:'Overclock',type:'action',art:'⚡',text:'Compile +2.',run:async g=>{ g.st.compile+=2; await g.fx({type:'track'}); }}],
+      [1,{name:'Defrag',type:'action',art:'🧹',text:'Fully heal each Processor and the Core.',run:async g=>{ for(const c of boss.bzone) c.damage=0; }}],
+      [1,{name:'Countermeasure',type:'action',art:'🛑',text:'You lose 1 Data Shard. If you had none, Compile +1.',run:async g=>{ if(g.st.shards>0){ g.st.shards--; g.log('🛑 Countermeasure wipes one of your Data Shards.','boss'); } else { g.st.compile++; } await g.fx({type:'track'}); }}],
+      [1,{name:'Rollback Exploit',type:'action',bonus:1,art:'🕳',text:'Bonus 1Æ. You lose 2Æ.',run:async g=>{ const k=Math.min(2,you(g).aember); you(g).aember-=k; if(k) await g.fx({type:'aemberLoss',p:you(g),n:k}); }}],
     ]);
   },
-  keyCostMod(g,p){ return p.isBoss?999:(g.p[1].bzone.some(c=>c.def.proc)?2:0); },
-  canBeAttacked(g,d){ if(d.def.isBossCore) return !g.p[1].bzone.some(c=>c.def.proc); return true; },
-  async onDestroyed(g,c){ if(c.def.proc){ g.st.compile=Math.max(0,g.st.compile-2); g.log('🖥 Processor destroyed — Compile rolls back by 2!','ae'); await g.fx({type:'track'}); } if(c.ctrl===1&&c.spec&&!c.def.proc) g.st.discard.push(c.spec); },
+  keyCostMod(g,p){ return p.isBoss?999:(this.online(g,'uplink')?2:0); },
+  canBeAttacked(g,d){ if(d.def.isBossCore) return !this.procs(g).length; return true; },
+  shard(g,n,why){ const b=g.st.shards; g.st.shards=Math.min(5,g.st.shards+n); if(g.st.shards>b) g.log(`💾 +${g.st.shards-b} Data Shard${why?` (${why})`:''} — you have ${g.st.shards}.`,'ae'); },
+  async onDestroyed(g,c){
+    if(c.def.proc){ const S=this.SUBS[c.def.sub]; g.st.compile=Math.max(0,g.st.compile-2); g.st.down.push(c.def.sub); this.shard(g,1,'subroutine data'); this.syncCore(g);
+      g.log(`${S.art} ${S.name} is down — Compile rolls back by 2!`,'ae'); await g.fx({type:'banner',t:`${S.art} ${S.name} offline`,sub:this.procs(g).filter(x=>x!==c).length?'Compile −2 · +1 💾':'The Core is exposed!'}); await this.protocol(g); await g.fx({type:'track'}); return; }
+    if(c.ctrl===1&&c.def.drone) this.shard(g,1,'drone salvage');
+    if(c.ctrl===1&&c.spec&&!c.def.proc&&!c.def.isBossCore&&!c.def.built) g.st.discard.push(c.spec); },
+  async protocol(g){ const s=g.st; const want=s.compile>=s.omega?2:s.compile>=s.delta?1:0; if(want===s.proto) return; const up=want>s.proto; s.proto=want;
+    const N=['Base protocol','Δ Adaptive protocol','Ω Assimilation protocol'][want];
+    g.log(up?`⚠ ${N} engaged.`:`✔ Rolled back to ${N}.`,up?'boss':'ae'); await g.fx({type:'banner',t:up?`⚠ ${N}`:`✔ ${N}`,sub:want===2?'It purges your weakest creature each turn':want===1?'It draws an extra card each turn':'Protocols disengaged'}); },
+  build(g){ const boss=g.p[1]; const d=advCard(g,boss,Object.assign({},this.G.drone,{extra:Object.assign({},this.G.drone.extra,{built:true})})); d.exhausted=true; boss.line.push(d); return d; },
   async bossTurn(g,boss){
     const s=g.st, core=s.core;
-    if(g.inPlay(core)){ if(core.stun){ core.stun=false; g.log('The Core reboots (stun removed) — no compile this turn.'); }
-      else { const n=1+boss.bzone.filter(c=>c.def.proc).length; s.compile+=n; g.log(`Compiling… +${n} (${s.compile}/${s.limit})`,'boss'); await g.fx({type:'track'});
-        if(boss.aember>=6){ boss.aember-=6; s.compile+=2; g.log('⚡ The Forgemind overclocks (6Æ): Compile +2!','boss'); await g.fx({type:'banner',t:'⚡ Overclock',sub:'Compile +2'}); } } }
-    g.checkWin(); if(g.over) return;
-    await advPlayArchivesThenDraw(g,boss,s.drawN,{host:core}); if(g.over) return;
+    // ⓪ Ω Assimilation
+    if(s.proto===2&&you(g).line.length){ const t=leastPowerful(g,you(g).line); if(t){ g.log(`Ω The Forgemind assimilates ${t.def.name}.`,'boss'); await g.fx({type:'banner',t:'Ω Assimilation',sub:`${t.def.name} is purged`}); await g.leavePlay(t,'purged'); this.build(g); g.upd(); } }
+    // ① compile
+    if(g.inPlay(core)){
+      if(s.skip||core.stun){ s.skip=false; core.stun=false; g.log('🔌 The Core is locked out — no compile this turn.','ae'); }
+      else { const n=Math.max(1,this.procs(g).length); s.compile+=n; g.log(`Compiling… +${n} (${s.compile}/${s.limit})`,'boss'); await g.fx({type:'track'});
+        if(boss.aember>=6){ boss.aember-=6; s.compile+=2; g.log('⚡ The Forgemind overclocks (6Æ): Compile +2!','boss'); await g.fx({type:'banner',t:'⚡ Overclock',sub:'Compile +2'}); }
+        // exposed Core: defense laser
+        if(!this.procs(g).length){ const t=mostPowerful(g,you(g).line); if(t){ g.log(`🔴 Defense laser hits ${t.def.name} for ${s.laser}.`,'boss'); await g.damage(t,s.laser); await g.checkDeaths(); } } } }
+    await this.protocol(g); g.checkWin(); if(g.over) return;
+    // ② cards
+    await advPlayArchivesThenDraw(g,boss,s.drawN+(s.proto>=1?1:0),{host:core}); if(g.over) return;
+    // ③ drones
     for(const c of boss.line.slice()){ if(g.over) return; await preyOrReap(g,boss,c,async c=>g.gain(boss,1,c)); }
-    await useBossArtifacts(g,boss);
+    // ④ artifacts
+    await useBossArtifacts(g,boss); if(g.over) return;
+    // ⑤ subroutines
+    if(this.online(g,'uplink')){ await g.gain(boss,1); g.log('📡 Uplink: the Forgemind gains 1Æ.','boss'); }
+    if(this.online(g,'replicator')&&boss.line.filter(c=>c.def.drone).length<3){ this.build(g); g.log('🔁 Replicator builds a Hunter Drone.','boss'); }
+    await this.protocol(g); g.upd();
   },
-  actions(g,p){ const R=p.line.filter(c=>!c.exhausted&&!c.stun); const P=g.p[1].bzone.filter(c=>c.def.proc);
-    return [{id:'hack',label:'💻 Hack a Processor (1Æ)',enabled:P.length>0&&R.length>0&&p.aember>=1,hint:!P.length?'No processors left — attack the Core!':'Exhaust a ready creature and spend 1Æ: 3 damage to a Processor, ignoring armor.'}]; },
-  async doAction(g,p,id){ if(id!=='hack') return; const P=g.p[1].bzone.filter(c=>c.def.proc), R=p.line.filter(c=>!c.exhausted&&!c.stun); if(!P.length||!R.length||p.aember<1) return;
-    const t=P.length===1?P[0]:await g.chooseOne(p,P,'Hack which Processor?','damage',{p}); if(!t) return; const c=await g.chooseOne(p,R,'Exhaust a creature to run the hack','searcher',{p}); if(!c) return;
-    c.exhausted=true; p.aember--; g.log(`💻 ${c.def.name} hacks ${t.def.name}!`,'house'); await g.fx({type:'search',c}); await g.damage(t,3,{ignoreArmor:true}); await g.checkDeaths(); g.checkWin(); },
-  async aiActions(g,p,when){ if(when==='end') for(let i=0;i<2;i++){ const a=this.actions(g,p)[0]; if(a.enabled) await this.doAction(g,p,'hack'); } },
-  fightBonus(g,att,d){ if(att.ctrl!==0) return 0; if(d.def.proc){ const r=g.predictFight(att,d); return r.defDies?10:3+r.defDmg; } if(d.def.isBossCore){ const r=g.predictFight(att,d); return r.attDies?-4:3+r.defDmg; } return 0; },
+  actions(g,p){ const R=p.line.filter(c=>!c.exhausted&&!c.stun); const P=this.procs(g); const core=g.st.core, exposed=!P.length&&g.inPlay(core); const sh=g.st.shards;
+    return [
+      {id:'hack',label:exposed?'💻 Hack the Core (1Æ)':'💻 Hack a Processor (1Æ)',enabled:(P.length>0||exposed)&&R.length>0&&p.aember>=1,hint:'Exhaust a ready creature and spend 1Æ: 3 damage (2 to the Core), ignoring armor.'},
+      {id:'rollback',label:`⏪ Rollback · 2💾`,enabled:sh>=2&&g.st.compile>0,hint:'Spend 2 Data Shards: Compile −2.'},
+      {id:'backdoor',label:`🔌 Backdoor · 2💾`,enabled:sh>=2&&!g.st.skip&&g.inPlay(core),hint:'Spend 2 Data Shards: the Core skips its next compile (and laser).'},
+      {id:'overload',label:`🧨 Overload · 3💾`,enabled:sh>=3&&(P.length>0||exposed),hint:'Spend 3 Data Shards: 5 damage, ignoring armor, to a Processor or the exposed Core.'},
+    ]; },
+  async doAction(g,p,id){ const s=g.st, P=this.procs(g), core=s.core, exposed=!P.length&&g.inPlay(core);
+    if(id==='hack'){ const R=p.line.filter(c=>!c.exhausted&&!c.stun); if((!P.length&&!exposed)||!R.length||p.aember<1) return;
+      const T=exposed?[core]:P; const t=T.length===1?T[0]:await g.chooseOne(p,T,'Hack which Processor?','damage',{p}); if(!t) return; const c=R.length===1?R[0]:await g.chooseOne(p,R,'Exhaust a creature to run the hack','searcher',{p}); if(!c) return;
+      c.exhausted=true; p.aember--; g.log(`💻 ${c.def.name} hacks ${t.def.name}!`,'house'); await g.fx({type:'search',c}); await g.damage(t,t===core?2:3,{ignoreArmor:true}); }
+    else if(id==='rollback'){ if(s.shards<2) return; s.shards-=2; s.compile=Math.max(0,s.compile-2); g.log('⏪ Rollback: Compile −2.','ae'); await g.fx({type:'banner',t:'⏪ Rollback',sub:`Compile ${s.compile}/${s.limit}`}); await this.protocol(g); }
+    else if(id==='backdoor'){ if(s.shards<2) return; s.shards-=2; s.skip=true; g.log('🔌 Backdoor planted: the Core skips its next compile.','ae'); await g.fx({type:'banner',t:'🔌 Backdoor',sub:'The Core skips its next turn'}); }
+    else if(id==='overload'){ if(s.shards<3) return; const T=exposed?[core]:P; if(!T.length) return; const t=T.length===1?T[0]:await g.chooseOne(p,T,'Overload which target?','damage',{p}); if(!t) return; s.shards-=3; g.log(`🧨 Overload: 5 damage to ${t.def.name}!`,'ae'); await g.damage(t,5,{ignoreArmor:true}); }
+    await g.checkDeaths(); g.checkWin(); await g.fx({type:'track'}); g.upd(); },
+  async aiActions(g,p,when){ if(when!=='end') return; const s=g.st; const A=id=>this.actions(g,p).find(a=>a.id===id);
+    for(let i=0;i<3&&!g.over;i++){ const P=this.procs(g); const exposed=!P.length&&g.inPlay(s.core);
+      if(A('overload').enabled&&(exposed||P.some(c=>c.def.power+c.def.armor-c.damage<=5))) { await this.doAction(g,p,'overload'); continue; }
+      if(A('rollback').enabled&&s.compile>=s.limit-4){ await this.doAction(g,p,'rollback'); continue; }
+      if(A('backdoor').enabled&&s.compile>=s.limit-3){ await this.doAction(g,p,'backdoor'); continue; }
+      if(A('hack').enabled){ await this.doAction(g,p,'hack'); continue; } break; } },
+  fightBonus(g,att,d){ if(att.ctrl!==0) return 0; if(d.def.proc){ const r=g.predictFight(att,d); return r.defDies?12+(d.def.sub==='replicator'?2:0):3+r.defDmg; } if(d.def.isBossCore){ const r=g.predictFight(att,d); return r.attDies?-4:4+r.defDmg; } return 0; },
   checkEnd(g){ if(!g.st) return null; if(g.st.core&&!g.inPlay(g.st.core)) return {winner:0,reason:'You shattered the Forgemind Core!'}; if(g.st.compile>=g.st.limit) return {winner:1,reason:'Compilation complete. The Forgemind rewrites the Crucible.'}; return null; },
   keysToWin:3,
-  track(g){ const P=g.p[1].bzone.filter(c=>c.def.proc).length; return [{label:'Compile',value:g.st.compile,max:g.st.limit},{label:'🖥 Processors',value:P,plain:true},{label:'Next compile',value:`+${1+P}${g.p[1].aember>=6?' ⚡+2':''}`,plain:true}]; }
+  track(g){ const s=g.st, P=this.procs(g); const n=s.skip?0:Math.max(1,P.length);
+    return [{label:'Compile',value:s.compile,max:s.limit},
+      {label:['Protocol','Δ Adaptive','Ω Assimilation'][s.proto],value:s.proto?'⚠':'—',plain:true},
+      {label:'Online',value:P.length?P.map(c=>this.SUBS[c.def.sub].art).join(' '):'Core exposed!',plain:true},
+      {label:'💾 Shards',value:s.shards,plain:true},
+      {label:'Next compile',value:s.skip?'locked 🔌':`+${n}${g.p[1].aember>=6?' ⚡+2':''}`,plain:true}]; }
 },
 });
 
@@ -7434,7 +7489,7 @@ const App={
       if(id==='abyssal'){ for(const n of ['Deep Acolyte','Drowned Zealot','Seal Warden','Evil Twin','The Hierophant']) add(n,'Cultist'); }
       if(id==='hunt'){ for(const n of ['Stormkin Cutlass','Stormkin Gunner','Stormkin Boarder','Stormkin Captain']) add(n,'Stormkin pirate'); for(const n of ['Lost Treasure of Aileron','Drifting Cache','Squall Line','Updraft']) add(n,'Skybeast deck'); }
       if(id==='heist'){ for(const n of ['Vault Sentinel','Watch Captain','Patrol Hound','Clockwork Warden']) add(n,'Guard'); }
-      if(id==='forgemind'){ for(const n of ['Forgemind Core','Processor Node','Hunter Drone']) add(n,''); }
+      if(id==='forgemind'){ for(const n of ['Forgemind Core','Firewall Node','Replicator Node','Uplink Node','Hunter Drone','Sentry Drone','Logic Reaper']) add(n,''); }
     }catch(e){ console.warn(e); }
     return [...names.entries()].map(([name,text])=>({name,text}));
   },
@@ -8811,7 +8866,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v50';
+const BUILD_ID='v51';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -8919,6 +8974,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:51,items:['🧠 The Forgemind Protocol, rebuilt: three named Processors each run their own subroutine — 🛡 Firewall (armors the Core), 🔁 Replicator (builds drones), 📡 Uplink (makes your keys cost more and feeds the Forgemind Æmber). Choose which to take down first.','💾 Data Shards: earned by taking down Processors and drones, spent on exploits — ⏪ Rollback, 🔌 Backdoor and 🧨 Overload.','Escalating protocols: Δ Adaptive at Compile 6, Ω Assimilation near the end — and they switch off again if you roll Compile back.','A real final phase: once every Processor is down, the Core is exposed but fires a defense laser each turn. Reboot cards can bring a Processor back online.']},
   {v:50,items:['Card view: Play, Discard, Fight, Reap and Action buttons now sit at the bottom of the screen and stay pinned there while you scroll the card.']},
   {v:49,items:['⚡ Quick play: the first player to forge 1 key wins. Tap “First to 1 key” on the home screen for an instant game against a random AI deck at your difficulty, tick “Quick play” in the Duel setup (works with sealed and random opponents too), or turn it on when hosting an online battle.','Quick-play results get their own line in 🏆 Trophies, plus a new “Lightning round” achievement.']},
   {v:48,items:['🎪 Menagerie decks now use the real Menagerie 2024 packets — 32 of them, from Auto-Frog and GenKA to the Four Horsemen, Epic Quest, Niffle Kong, Blorb Hive and the Legendary Keyraken. A packet decides the deck’s houses, and packets that come with a token creature (Blorb, Strange Shell, Cultist) bring it along.']},
