@@ -1831,7 +1831,7 @@ class Game{
   checkWin(){
     if(this.over) return;
     if(this.adv&&this.adv.checkEnd){ const r=this.adv.checkEnd(this); if(r){ this.over=r; return; } }
-    for(const p of this.p){ const need=this.keysToWin+(this.hookSum?this.hookSum('extraKeysToWin',p):0); if(p.keys>=need){ this.over={winner:p.id,reason:`${p.name} forged ${need} keys!`}; return; } }
+    for(const p of this.p){ const need=this.keysToWin+(this.hookSum?this.hookSum('extraKeysToWin',p):0); if(p.keys>=need){ this.over={winner:p.id,reason:`${p.name} forged ${need} key${need===1?'':'s'}!`}; return; } }
   }
   async forge(p,o={}){
     const cost=o.cost!=null?Math.max(0,o.cost):this.keyCost(p)+(o.plus||0);
@@ -7546,12 +7546,13 @@ const App={
       let opp=null;
       if(!adv){ const l=this.settings.aiLevel||'heroic'; const lad=ladder()[l]; const pick=this.sel.oppPick||'random';
         opp=pick==='random'?lad[Math.floor(Math.random()*lad.length)]:([...lad,...this.decks].find(d=>d.id===pick)||lad[0]); }
-      P={v:2,deck,opp,adv,diff:this.sel.diff,aiLevel:(LADDER_TIERS.find(t=>t.id===(this.settings.aiLevel||'heroic'))||{ai:'heroic'}).ai,tier:this.settings.aiLevel||'heroic',seed:(Math.random()*1e9)|0,tutorial:!!this.sel.tutorial,started:Date.now()};
+      P={v:2,deck,opp,adv,diff:this.sel.diff,aiLevel:(LADDER_TIERS.find(t=>t.id===(this.settings.aiLevel||'heroic'))||{ai:'heroic'}).ai,tier:this.settings.aiLevel||'heroic',seed:(Math.random()*1e9)|0,tutorial:!!this.sel.tutorial,started:Date.now(),quick:!adv&&!!this.sel.quick};
     }
     this.cur=P;
     GameUI.me=P.online?P.seat:0;
     const g=await newGame({ui:GameUI,deck:P.deck,oppDeck:P.opp,adventure:P.adv,difficulty:P.diff,aiLevel:P.aiLevel,seed:P.seed,online:!!P.online});
     if(P.online){ g.p[0].name=P.names[0]; g.p[1].name=P.names[1]; }
+    if(P.quick&&!P.adv) g.keysToWin=1;
     { const r0=g.rng; g._rc=0; g.rng=function(){ g._rc++; return r0.apply(this,arguments); }; }
     if(P.rogue&&typeof Rogue!=='undefined') Rogue.applyBattle(g,P);
     ArtStore.preload(P.deck); ArtStore.preload(P.opp);
@@ -7561,7 +7562,7 @@ const App={
     Tutor.begin(P.tutorial&&!(resume&&resume.events&&resume.events.length));
     this.show('game'); GameUI.render();
     const first = P.adv?0:(g.rng()<0.5?0:1);
-    if(!GameUI.replay) await GameUI.banner(P.adv?`${g.adv.name}`:(first===GameUI.me?'You go first':(P.online?`${g.p[first].name} goes first`:'Opponent goes first')), P.adv?'You go first':'Coin flip');
+    if(!GameUI.replay) await GameUI.banner(P.adv?`${g.adv.name}`:(first===GameUI.me?'You go first':(P.online?`${g.p[first].name} goes first`:'Opponent goes first')), P.adv?'You go first':(P.quick?'⚡ Quick play — first to forge 1 key wins':'Coin flip'));
     await g.setup(first);
     const r=await g.run();
     if(this.g!==g) return;
@@ -7586,7 +7587,7 @@ const App={
   clearSave(){ try{ localStorage.removeItem('kf_save'); }catch(e){} },
   loadSave(){ const s=store.get('kf_save',null); return s&&s.v===2&&s.deck?s:null; },
   async resume(){ const s=this.loadSave(); if(!s) return; this.start(s); },
-  recordResult(P,win,g){ const st=store.get('kf_stats',{}); const key=P.adv?('adv:'+P.adv+':'+P.diff):('duel:'+P.tier); const e=st[key]||{w:0,l:0}; if(win) e.w++; else e.l++; st[key]=e; store.set('kf_stats',st); },
+  recordResult(P,win,g){ const st=store.get('kf_stats',{}); const key=P.adv?('adv:'+P.adv+':'+P.diff):((P.quick?'quick:':'duel:')+P.tier); const e=st[key]||{w:0,l:0}; if(win) e.w++; else e.l++; st[key]=e; store.set('kf_stats',st); },
   quit(keep){ const RP=this.cur&&this.cur.rogue&&!keep&&this.g&&!this.g.over?this.cur:null; if(RP){ this.clearSave(); this.g.over={winner:-1,reason:'quit'}; GameUI.abort(); const g=this.g; this.g=null; this.cur=null; GameUI.replay=null; $('#restoring').classList.remove('on'); return Rogue.afterBattle(RP,false,{reason:'You forfeited the battle.'},g); }
     if(this.g){ if(!keep) this.clearSave(); else this.saveProgress(); this.g.over={winner:-1,reason:'quit'}; GameUI.abort(); } this.g=null; this.cur=null; GameUI.replay=null; $('#restoring').classList.remove('on'); this.home(); }
 };
@@ -7920,7 +7921,7 @@ const GameUI={
     const me=g.p[this.me], op=g.p[1-this.me];
     const myTurn=!!this.mainRes&&!this.busy;
     const legal=myTurn?g.legal(me):[]; const canSet=new Set(legal.filter(a=>a.t!=='discard').map(a=>a.c.uid));
-    const keys=(p)=>{ const C=p.keyColors||[]; return ['yellow','red','blue'].map(k=>{ const on=C.includes(k); return `<span class="key kc-${k} ${on?'on':''}" title="${k} key ${on?'forged':'not forged'}">${on?'🔑':'○'}</span>`; }).join('')+(p.keys>C.length?`<span class="key on">🔑×${p.keys-C.length}</span>`:''); };
+    const keys=(p)=>{ const C=p.keyColors||[]; return (g.keysToWin===1?['yellow']:['yellow','red','blue']).map(k=>{ const on=g.keysToWin===1?p.keys>=1:C.includes(k); return `<span class="key kc-${k} ${on?'on':''}" title="${k} key ${on?'forged':'not forged'}">${on?'🔑':'○'}</span>`; }).join('')+(p.keys>C.length?`<span class="key on">🔑×${p.keys-C.length}</span>`:''); };
     const tr=g.adv&&g.adv.track?g.adv.track(g):null;
     $('#oppBar').innerHTML=`<div class="pn">${g.adv?`<span class="bossName">${esc(op.name)}</span>`:esc(op.name)+` <span class="lvl lvl-${op.aiLevel}">${({easy:'Easy',normal:'Normal',heroic:'Heroic',legendary:'Legendary'})[op.aiLevel]||''}</span>`}</div>
       <div class="pool" id="pool${1-this.me}"><span class="aeI">Æ</span>${op.aember}${g.adv&&g.adv.id==='heist'?'<small> vault</small>':''}</div>
@@ -8810,7 +8811,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v48';
+const BUILD_ID='v49';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -8918,6 +8919,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:49,items:['⚡ Quick play: the first player to forge 1 key wins. Tap “First to 1 key” on the home screen for an instant game against a random AI deck at your difficulty, tick “Quick play” in the Duel setup (works with sealed and random opponents too), or turn it on when hosting an online battle.','Quick-play results get their own line in 🏆 Trophies, plus a new “Lightning round” achievement.']},
   {v:48,items:['🎪 Menagerie decks now use the real Menagerie 2024 packets — 32 of them, from Auto-Frog and GenKA to the Four Horsemen, Epic Quest, Niffle Kong, Blorb Hive and the Legendary Keyraken. A packet decides the deck’s houses, and packets that come with a token creature (Blorb, Strange Shell, Cultist) bring it along.']},
   {v:47,items:['🎪 Menagerie decks: pick “Menagerie” as the set for random decks, sealed matches (Duel or online) and brand-new AI opponents. Houses and cards come from the first seven sets plus house Keyraken, and each deck gets one or two themed Menagerie packets — a trait pack, three copies of one card, a keyword squad or a gigantic creature.']},
   {v:46,items:['Gigantic creatures (Mass Mutation, Monuments of Mutation, Draconian Measures): random and sealed decks can now contain them — both halves, like a real deck.','Imported decks pair up gigantic halves even when the deck data doesn’t say which half is which.','Tapping a gigantic half now tells you what you need to play it.']},
@@ -9173,7 +9175,7 @@ function onmsg(m){
 function newMatch(){ if(S.role!=='host'||!S.them) return; S.wantRe=S.theyRe=false;
   let d0=S.me.deck, d1=S.them.deck; const O=S.opts||{};
   if(O.sealed&&typeof More!=='undefined'&&More){ const [a,b]=More.sealedPair(null,O.set||null); d0=packRandom(a); d1=packRandom(b); }
-  const P={v:2,online:true,deck:d0,opp:d1,names:[S.me.name,S.them.name],seed:(Math.random()*1e9)|0,started:Date.now(),timer:O.timer||0,sealed:!!O.sealed};
+  const P={v:2,online:true,deck:d0,opp:d1,names:[S.me.name,S.them.name],seed:(Math.random()*1e9)|0,started:Date.now(),timer:O.timer||0,sealed:!!O.sealed,quick:!!O.quick};
   L.send({k:'start',P,v:BUILD_ID}); begin(P,0); }
 async function begin(P,seat){ S.wantRe=S.theyRe=false; inq=[]; waiter=null; warned=false; closeModal();
   if(P.sealed&&typeof More!=='undefined'&&More){ await More.reveal(seat===1?P.opp:P.deck,'Sealed match — your deck',2600); }
@@ -9295,6 +9297,7 @@ function lobby(opt={}){
     <div style="display:flex;gap:8px;margin-top:${invited?0:12}px;align-items:center"><input type="text" id="olCode" placeholder="Room code" maxlength="8" autocomplete="off" autocapitalize="characters" value="${esc(joinCode)}" style="text-transform:uppercase;letter-spacing:3px;flex:1"><button id="olJoin" ${invited?'style="padding:12px 22px;font-size:16px"':''}>Join</button></div>
     ${invited?'<button class="ghost sm" id="olHost" style="margin-top:10px">or host your own game</button>':''}
     ${invited?'':`<details style="margin-top:10px"><summary class="small">Match options (when you host)</summary>
+      <label class="chkRow"><input type="checkbox" id="olQuick" ${store.get('kf_online_quick',false)?'checked':''}> <span>⚡ <b>Quick play</b> — first to forge 1 key wins</span></label>
       <label class="chkRow"><input type="checkbox" id="olSealed" ${store.get('kf_online_sealed',false)?'checked':''}> <span>🎲 <b>Sealed match</b> — both players get brand-new random decks of about the same strength</span></label>
       <div class="small" style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="white-space:nowrap">⏱ Turn timer</span><select id="olTimer">${[[0,'Off'],[60,'1 minute'],[120,'2 minutes'],[180,'3 minutes'],[300,'5 minutes']].map(([v,l])=>`<option value="${v}" ${+store.get('kf_online_timer',0)===v?'selected':''}>${l}</option>`).join('')}</select></div></details>`}
   </div>
@@ -9305,9 +9308,9 @@ function lobby(opt={}){
     <div style="display:flex;gap:8px"><button class="ghost" id="olMH" style="flex:1">Host with codes</button><button class="ghost" id="olMJ" style="flex:1">Join with a code</button></div><div id="olManual"></div></details>`;
   App.show('online');
   const me=()=>{ const nm=($('#olName').value||'').trim().slice(0,24)||'Archon'; store.set('kf_online_name',nm); const v=$('#olDeck').value; const set=$('#olSet')?$('#olSet').value:''; const d=v==='__random'?'__random':(decks.find(x=>x.id===v)||decks[0]); store.set('kf_online_deck',v==='__random'?'__random':d.id);
-    S.me={name:nm,deck:packDeck(d,set)}; const sc=document.getElementById('olSealed'), tm=document.getElementById('olTimer'); S.opts={sealed:!!(sc&&sc.checked),timer:tm?+tm.value:0,set}; };
-  const so=()=>{ const sc=document.getElementById('olSealed'), tm=document.getElementById('olTimer'); if(sc) store.set('kf_online_sealed',sc.checked); if(tm) store.set('kf_online_timer',+tm.value); if($('#olSet')) store.set('kf_online_set',$('#olSet').value); };
-  ['olSealed','olTimer','olSet'].forEach(i=>{ const e=document.getElementById(i); if(e) e.onchange=so; });
+    S.me={name:nm,deck:packDeck(d,set)}; const sc=document.getElementById('olSealed'), tm=document.getElementById('olTimer'); const qk=document.getElementById('olQuick'); S.opts={sealed:!!(sc&&sc.checked),timer:tm?+tm.value:0,set,quick:!!(qk&&qk.checked)}; };
+  const so=()=>{ const sc=document.getElementById('olSealed'), tm=document.getElementById('olTimer'); if(sc) store.set('kf_online_sealed',sc.checked); const qk=document.getElementById('olQuick'); if(qk) store.set('kf_online_quick',qk.checked); if(tm) store.set('kf_online_timer',+tm.value); if($('#olSet')) store.set('kf_online_set',$('#olSet').value); };
+  ['olSealed','olTimer','olSet','olQuick'].forEach(i=>{ const e=document.getElementById(i); if(e) e.onchange=so; });
   $('#olBack').onclick=()=>{ leave(); retLobby=null; App.home(); };
   $('#olName').oninput=$('#olName').onchange=()=>{ const v=($('#olName').value||'').trim().slice(0,24); if(v) store.set('kf_online_name',v); };
   $('#olDeck').onchange=()=>store.set('kf_online_deck',$('#olDeck').value);
@@ -9482,6 +9485,8 @@ function preview(d,offerSave){ const hs=d.houses.map(h=>`${houseMeta(h).g} ${esc
     if(first){ first.insertAdjacentHTML('afterend',`<div class="opp ${this.sel.oppPick==='fresh'?'on':''}" data-opp="fresh"><div class="pw-badge">✨<small>NEW</small></div><div class="on-n"><b>Brand-new random deck</b><small>A never-seen deck of real cards, built at ${esc(LADDER_TIERS.find(t=>t.id===l).label)} strength</small></div></div>`);
       box.querySelector('[data-opp="fresh"]').onclick=()=>{ this.sel.oppPick='fresh'; this.renderOppList(); }; } }catch(e){ console.warn(e); } return r; };
   const su=App.setup.bind(App); App.setup=function(adv){ const r=su(adv); try{ let row=document.getElementById('sealedRow'); if(!row){ $('#oppRow').insertAdjacentHTML('beforeend',`<label class="chkRow" id="sealedRow"><input type="checkbox" id="sealedChk"> <span>🎲 <b>Sealed match</b> — you both get brand-new random decks of about the same strength (your deck choice is ignored).</span></label>`); }
+    if(!document.getElementById('quickRow')) $('#sealedRow').insertAdjacentHTML('beforebegin',`<label class="chkRow" id="quickRow"><input type="checkbox" id="quickChk"> <span>⚡ <b>Quick play</b> — the first player to forge <b>1 key</b> wins.</span></label>`);
+    const qc=document.getElementById('quickChk'); qc.checked=!!this.sel.quick; qc.onchange=()=>{ this.sel.quick=qc.checked; };
     if(!document.getElementById('rsetRow')) $('#sealedRow').insertAdjacentHTML('afterend',`<div id="rsetRow" class="small" style="display:flex;gap:8px;align-items:center;margin-top:6px"><span style="white-space:nowrap">Random &amp; sealed decks from</span><select id="rsetSel"></select></div>`);
     this.sel.rset=this.sel.rset!=null?this.sel.rset:store.get('kf_rset',''); $('#rsetSel').innerHTML=setOptions(this.sel.rset); $('#rsetSel').onchange=e=>{ this.sel.rset=e.target.value; store.set('kf_rset',this.sel.rset); };
     const c=document.getElementById('sealedChk'); c.checked=!!this.sel.sealed; c.onchange=()=>{ this.sel.sealed=c.checked; }; }catch(e){ console.warn(e); } return r; };
@@ -9489,7 +9494,7 @@ function preview(d,offerSave){ const hs=d.houses.map(h=>`${houseMeta(h).g} ${esc
       const l=this.settings.aiLevel||'heroic'; const tier=LADDER_TIERS.find(t=>t.id===l)||LADDER_TIERS[2];
       let deck=this.allDecks().find(d=>d.id===this.sel.deck), opp;
       const set=this.sel.rset||null; if(this.sel.sealed){ const [a,b]=sealedPair(null,set); deck=a; opp=b; } else opp=deckNear(REAL_TIER_TARGET[l]||55,{set});
-      const P={v:2,deck,opp,adv:null,aiLevel:tier.ai,tier:l,seed:(Math.random()*1e9)|0,tutorial:false,started:Date.now(),sealed:!!this.sel.sealed,fresh:true};
+      const P={v:2,deck,opp,adv:null,aiLevel:tier.ai,tier:l,seed:(Math.random()*1e9)|0,tutorial:false,started:Date.now(),sealed:!!this.sel.sealed,fresh:true,quick:!!this.sel.quick};
       if(P.sealed) return reveal(deck,'Sealed match — your deck').then(()=>st(P));
       return st(P); }
     return st(resume); }; }
@@ -9540,7 +9545,7 @@ const Ach=(()=>{
     ['easy','🟢','Warm-up','Win a duel on Easy.'],['normal','🔵','Contender','Win a duel on Normal.'],['heroic','🟣','Hero of the Crucible','Win a duel on Heroic.'],['legendary','🟠','Legend','Win a duel on Legendary.'],
     ['adv','🗺','Adventurer','Beat any adventure.'],['advall','👑','Master of Adventures','Beat all six adventures.'],
     ['online','🌐','Online debut','Win an online battle.'],['online5','⚔','Rival','Win 5 online battles.'],
-    ['sealed','🎲','Sealed deal','Win a sealed match.'],['fresh','✨','Into the unknown','Beat a brand-new random deck.'],
+    ['sealed','🎲','Sealed deal','Win a sealed match.'],['quick','⚡','Lightning round','Win a quick-play game.'],['fresh','✨','Into the unknown','Beat a brand-new random deck.'],
     ['vault','🗝','Vault runner','Win a Vault Run battle.'],
     ['fastkey','⚡','Quick start','Forge a key on your 2nd turn or earlier.'],['rich','💰','Æmber hoard','Hold 12 or more Æmber at once.'],
     ['bigturn','🌪','Big turn','Play 6 or more cards in one turn.'],['wipe','💥','Board wipe','Destroy 3 enemy creatures in one turn.'],['slayer','🗡','Slayer','Destroy 8 enemy creatures in one game.'],
@@ -9560,12 +9565,12 @@ const Ach=(()=>{
     const p=g.p[me], o=g.p[1-me]; if(p&&p.aember>=12) unlock('rich'); if(p&&o&&p.keys===0&&o.keys>=2) T.comeback=true; }
   function end(P,win,g,mode){ if(!P) return; try{ count('games',1); if((prog().games||0)>=50) unlock('games50'); if(!win) return;
     const me=P.online?P.seat:0; unlock('first');
-    if(mode==='duel'&&P.tier&&!P.online) unlock(P.tier);
+    if(mode==='duel'&&P.tier&&!P.online&&!P.quick) unlock(P.tier);
     if(mode==='adv'&&P.adv){ unlock('adv'); const B=store.get('kf_ach_adv',{}); B[P.adv]=1; store.set('kf_ach_adv',B); if(['keyraken','abyssal','gormangeist','hunt','heist','forgemind'].every(k=>B[k])) unlock('advall'); }
     if(mode==='online'){ unlock('online'); if(count('onlineWins',1)>=5) unlock('online5'); }
     if(mode==='vault') unlock('vault');
-    if(P.sealed) unlock('sealed'); if(P.fresh&&!P.sealed&&!P.online) unlock('fresh');
-    if(g){ const o=g.p[1-me]; if(o&&o.keys===0) unlock('flawless'); if(T&&T.comeback) unlock('comeback');
+    if(P.sealed) unlock('sealed'); if(P.quick) unlock('quick'); if(P.fresh&&!P.sealed&&!P.online) unlock('fresh');
+    if(g&&!P.quick){ const o=g.p[1-me]; if(o&&o.keys===0) unlock('flawless'); if(T&&T.comeback) unlock('comeback');
       const d=P.online?(me===1?P.opp:P.deck):P.deck; if(d&&d.houses){ const H=store.get('kf_ach_houses',{}); d.houses.forEach(h=>H[h]=1); store.set('kf_ach_houses',H); if(Object.keys(H).length>=10) unlock('houses'); } }
   }catch(e){ console.warn('ach',e); } }
   function fresh(){ const n=newly; newly=[]; return n; }
@@ -9583,7 +9588,7 @@ function statsScreen(){
   let el=document.getElementById('trophies'); if(!el){ el=document.createElement('div'); el.id='trophies'; el.className='screen'; $('#home').insertAdjacentElement('afterend',el); }
   const G=Ach.got(), S=store.get('kf_stats',{}), DS=store.get('kf_deckstats',{}), F=store.get('kf_online_friends',{});
   const n=Object.keys(G).length; const rate=e=>e&&(e.w+e.l)?Math.round(e.w/(e.w+e.l)*100)+'%':'—';
-  const modeName=k=>k==='online'?'🌐 Online':k.startsWith('duel:')?`⚔ Duel · ${(LADDER_TIERS.find(t=>t.id===k.slice(5))||{label:k.slice(5)}).label}`:k.startsWith('adv:')?`🗺 ${(ADVENTURES[k.split(':')[1]]||{name:k}).name} · ${k.split(':')[2]||''}`:k;
+  const modeName=k=>k==='online'?'🌐 Online':k.startsWith('quick:')?`⚡ Quick play · ${(LADDER_TIERS.find(t=>t.id===k.slice(6))||{label:k.slice(6)}).label}`:k.startsWith('duel:')?`⚔ Duel · ${(LADDER_TIERS.find(t=>t.id===k.slice(5))||{label:k.slice(5)}).label}`:k.startsWith('adv:')?`🗺 ${(ADVENTURES[k.split(':')[1]]||{name:k}).name} · ${k.split(':')[2]||''}`:k;
   const allD=[...App.allDecks()]; const dname=id=>{ const d=allD.find(x=>x.id===id); return d?d.name:null; };
   const deckRows=Object.entries(DS).map(([id,e])=>({n:dname(id),e})).filter(x=>x.n).sort((a,b)=>(b.e.w+b.e.l)-(a.e.w+a.e.l)).slice(0,15);
   const tot=Object.values(S).reduce((a,e)=>({w:a.w+(e.w||0),l:a.l+(e.l||0)}),{w:0,l:0});
@@ -9637,7 +9642,13 @@ async function report(){ const g=App.g||GameUI.g; const P=App.cur;
   window.open(url,'_blank'); App.toast('Opening GitHub — sign in and tap “Submit”. The full report is also copied, in case you want to paste it.'); }
 
 // ---------------- home buttons, settings, pause menu ----------------
-{ const h0=App.home.bind(App); App.home=function(){ const r=h0.apply(this,arguments); try{ const t=$('#homeTools'); if(t&&!document.getElementById('btnTrophy')){ t.insertAdjacentHTML('afterbegin','<button class="ghost" id="btnTrophy">🏆 Trophies</button>'); } const b=document.getElementById('btnTrophy'); if(b) b.onclick=()=>statsScreen(); }catch(e){} return r; }; }
+{ const h0=App.home.bind(App); App.home=function(){ const r=h0.apply(this,arguments); try{ const t=$('#homeTools'); if(t&&!document.getElementById('btnTrophy')){ t.insertAdjacentHTML('afterbegin','<button class="ghost" id="btnTrophy">🏆 Trophies</button>'); } const b=document.getElementById('btnTrophy'); if(b) b.onclick=()=>statsScreen();
+    if(!document.querySelector('#advList [data-quick]')){ $('#advList').insertAdjacentHTML('afterbegin',`<button class="adv" data-quick="1" style="--hc:#ffb703"><div class="advart">⚡</div><div><div class="advtag">Quick play</div><div class="advname">First to 1 key</div><div class="advblurb">A fast duel against a random AI deck at your difficulty — the first player to forge one key wins. One tap and you’re in.</div></div></button>`); }
+    const qb=document.querySelector('#advList [data-quick]'); if(qb) qb.onclick=()=>quickPlay();
+  }catch(e){ console.warn(e); } return r; }; }
+function quickPlay(){ const decks=App.allDecks(); const deck=decks.find(d=>d.id===App.sel.deck)||decks[0]; if(!deck){ App.toast('Import or pick a deck first.',true); return; }
+  const l=App.settings.aiLevel||'heroic'; const tier=LADDER_TIERS.find(t=>t.id===l)||LADDER_TIERS[2]; const L=ladder()[l]||[]; const opp=L.length?L[Math.floor(Math.random()*L.length)]:deckNear(REAL_TIER_TARGET[l]||55);
+  App.sel.adv='duel'; return App.start({v:2,deck,opp,adv:null,aiLevel:tier.ai,tier:l,seed:(Math.random()*1e9)|0,tutorial:false,started:Date.now(),quick:true}); }
 if(typeof Shell!=='undefined'){ const pm=Shell.pauseMenu; Shell.pauseMenu=async function(){ if(App.cur&&App.cur.online&&typeof Online!=='undefined'&&Online&&Online.live) return pm.apply(this,arguments);
     return pm.apply(this,arguments); };
   // add "Report a problem" to the pause menu (both normal and online)
@@ -9646,7 +9657,7 @@ if(typeof Shell!=='undefined'){ const pm=Shell.pauseMenu; Shell.pauseMenu=async 
 
 if(typeof Shell!=='undefined'){ const rs=Shell.renderSettings.bind(Shell); Shell.renderSettings=function(){ const r=rs.apply(this,arguments); try{ const ab=[...document.querySelectorAll('#settings .panel h3')].find(h=>h.textContent==='About'); if(ab&&!document.getElementById('stArt')){ ab.parentElement.insertAdjacentHTML('beforebegin',`<div class="panel"><h3>Offline & help</h3><button class="ghost" id="stArt" style="width:100%">⬇ Download card art for offline play</button><button class="ghost" id="stRep" style="width:100%;margin-top:8px">🐞 Report a problem</button></div>`); }
   const a=document.getElementById('stArt'); if(a) a.onclick=()=>artDownload(); const b=document.getElementById('stRep'); if(b) b.onclick=()=>report(); }catch(e){ console.warn(e); } return r; }; }
-return {PACKETS,reveal,setOptions,makeDeck,deckNear,sealedPair,saveDeck,newRandomDeck,preview,endModal,Ach,statsScreen,artDownload,report};
+return {quickPlay,PACKETS,reveal,setOptions,makeDeck,deckNear,sealedPair,saveDeck,newRandomDeck,preview,endModal,Ach,statsScreen,artDownload,report};
 })();
 
 </script>

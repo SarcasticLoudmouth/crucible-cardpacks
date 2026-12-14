@@ -1,11 +1,11 @@
 {
- "version": 48,
- "build": "v48",
+ "version": 49,
+ "build": "v49",
  "date": "2026-12-14",
- "notes": "v48: official Menagerie 2024 packets",
+ "notes": "v49: quick play (first to 1 key)",
  "file": "index.html",
- "size": 4401015,
- "sha256": "90cd5afb66d870b93d9381351d70476e6faf5b6a5ab350a2e1c51d5fa0d25642",
+ "size": 4403792,
+ "sha256": "682ccee8b66d63369d10584eeff381a1836106471d60617af943432c170a4e6d",
  "minShell": 0,
  "android": {
   "shell": 4,
