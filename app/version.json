@@ -1,20 +1,20 @@
 {
-  "version": 45,
-  "build": "v45",
-  "date": "2026-12-14",
-  "notes": "v45: random/sealed decks with opening animation, trophies, online timer/nudge/rejoin/recent opponents, landscape layout, offline art, problem reports, Linux app",
-  "file": "index.html",
-  "size": 4388718,
-  "sha256": "c8051c495fd14d30d6b7444bf0139d913f4647c5812b5646dceb817196621e73",
-  "minShell": 0,
-  "android": {
-    "shell": 4,
-    "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
-    "notes": "New app version: saves card art for offline play."
-  },
-  "windows": {
-    "shell": 3,
-    "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
-    "notes": "New app version: saves card art for offline play. Linux version now available too."
-  }
+ "version": 46,
+ "build": "v46",
+ "date": "2026-12-14",
+ "notes": "v46: gigantic creatures in random/sealed decks, half pairing for imports",
+ "file": "index.html",
+ "size": 4390217,
+ "sha256": "652edb125f3af059d5a8668d890649ba0899d986abc1fff54f4042c846c63f5a",
+ "minShell": 0,
+ "android": {
+  "shell": 4,
+  "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
+  "notes": "New app version: saves card art for offline play."
+ },
+ "windows": {
+  "shell": 3,
+  "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
+  "notes": "New app version: saves card art for offline play. Linux version now available too."
+ }
 }

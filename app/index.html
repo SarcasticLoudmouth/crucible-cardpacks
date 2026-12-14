@@ -1255,7 +1255,11 @@ class Game{
 
   loadDeck(p,deck){
     p.houses=deck.houses.slice(); p.deckName=deck.name; p.deckRaw=deck.cards;
-    p.deck=deck.cards.map(raw=>mkCard(makeDef(raw),p.id)); shuffle(p.deck,this.rng);
+    p.deck=deck.cards.map(raw=>mkCard(makeDef(raw),p.id));
+    // gigantic halves whose data doesn't say which half is which: pair them up (first = top, second = bottom)
+    { const G={}; for(const c of p.deck) if(!c.def.gigantic&&c.def.type==='Creature'&&/play only with the other half/i.test(c.def.text||'')) (G[c.def.name]=G[c.def.name]||[]).push(c);
+      for(const L of Object.values(G)) L.forEach((c,i)=>{ c.def=Object.assign({},c.def,{gigantic:i%2===0?'top':'bottom'}); if(i%2===1) c.def.amber=0; }); }
+    shuffle(p.deck,this.rng);
     p.tokenDef=deck.token?makeDef(Object.assign({},deck.token,{card_type:'Creature'})):null;
   }
 
@@ -7782,7 +7786,9 @@ const GameUI={
     const kws=['elusive','taunt','skirmish','poison','deploy','alpha','omega','invulnerable','versatile','treachery','entrench','assault','hazardous','splash-attack'].filter(k=>inPlay?g.kw(c,k):d.kw[k]).map(k=>{ const v=inPlay?g.kw(c,k):d.kw[k]; return k+(v===true?'':' '+v); });
     let why=this.mullState?'Opening hand — decide to keep or mulligan below.':this.houseState?'Choose a house first — then glowing cards can be played or used.':'';
     if(myTurn&&!acts.length){
-      if(me.hand.includes(c)&&d.house!==me.house) why=`Not ${me.house} — you can only play/discard cards of your chosen house.`;
+      if(me.hand.includes(c)&&d.gigantic&&d.house===me.house){ const pt=me.hand.find(x=>x!==c&&x.def.name===d.name&&x.def.gigantic&&x.def.gigantic!==d.gigantic); why=!pt?`Gigantic creature (${d.gigantic==='top'?'1':'2'} of 2): you need both halves of ${d.name} in hand to play it.`:d.gigantic==='top'?'Gigantic creature: play the other half (2 of 2) from your hand — both halves come out together as one creature.':''; }
+      if(why){}
+      else if(me.hand.includes(c)&&d.house!==me.house) why=`Not ${me.house} — you can only play/discard cards of your chosen house.`;
       else if(me.hand.includes(c)&&g.turn===1&&me.played>=1) why='First-turn rule: only one card may be played on the first turn.';
       else if(inPlay&&c.ctrl===this.me&&c.exhausted) why='Exhausted — it readies at the end of your turn.';
       else if(inPlay&&c.ctrl===this.me&&d.house!==me.house) why=`Only ${me.house} cards can be used this turn.`;
@@ -8804,7 +8810,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v45';
+const BUILD_ID='v46';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -8912,6 +8918,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:46,items:['Gigantic creatures (Mass Mutation, Monuments of Mutation, Draconian Measures): random and sealed decks can now contain them — both halves, like a real deck.','Imported decks pair up gigantic halves even when the deck data doesn’t say which half is which.','Tapping a gigantic half now tells you what you need to play it.']},
   {v:45,items:['🎲 Random real decks: My decks → “New random real deck” opens a brand-new deck from any set or one you pick — with a deck-opening animation and fanfare. Save any you like.','Sealed matches: in Duel, tick “Sealed match” and both you and the AI get fresh random decks of about the same strength, from any set or one you choose. Or face a “Brand-new random deck” opponent. Save either deck at the end.','Online: sealed matches, random decks, an optional turn timer, a ⏰ Nudge button, “opponent away / disconnected” notices, Rejoin if the app closes mid-match, and a Recent opponents list with records and one-tap re-invites.','🏆 Trophies: 22 achievements plus win rates by mode, by deck and by online opponent.','Phones in landscape: the board sits on the left and your hand in a column on the right.','Settings: download card art for offline play, and 🐞 Report a problem (also in the ☰ Menu during a game).','A Linux version of the app, and every version — Android, Windows, Linux and browser — plays online with every other.']},
   {v:44,items:['Invite links: hosting an online battle now gives you a link to send. Your friend can play right in their web browser — no download — and pick a starter deck, one of 8 ready-made real decks, or import their own.','Your online name and deck are remembered as soon as you type or pick them.']},
   {v:43,items:['🌐 Online Battle: play a friend on another phone or PC with your own decks. One hosts and shares a 6-letter room code, the other joins. Includes quick chat messages, concede and rematch, and it reconnects by itself if the connection drops.','Can’t connect with a room code? Use connection codes instead (swap two codes by text message).','Card actions (Play, Reap, Fight, Action) now sit at the top of the card view and stay there while you scroll.']},
@@ -9360,8 +9367,8 @@ const RW={C:1,U:0.55,R:0.22,S:0.22};
 function rpools(){ if(RP) return RP; const IMG=typeof REAL_IMG!=='undefined'?REAL_IMG:''; const pools={};
   for(const r of REAL_CARDS){ if(r[2]==='Keyraken'||r[2]==='Ouboros'||!r[10]) continue;
     const rw={id:r[0],card_title:r[0],card_type:r[1],house:r[2],amber:r[3],power:r[4],armor:r[5],card_text:r[6],traits:r[7],front_image:r[8]?(r[8][0]==='~'?IMG+r[8].slice(1):r[8]):'',rarity:r[9]};
-    let def; try{ def=makeDef(rw); }catch(e){ continue; } if(def.auto!=='full'||def.gigantic) continue;
-    const k=r[10]+'|'+r[2]; (pools[k]=pools[k]||[]).push({rw,w:RW[String(r[9]||'C')[0]]||0.5,rare:/^[RS]/.test(String(r[9]||''))}); }
+    let def; try{ def=makeDef(rw); }catch(e){ continue; } const giant=/play only with the other half/i.test(r[6]||''); if(def.auto!=='full') continue;
+    const k=r[10]+'|'+r[2]; (pools[k]=pools[k]||[]).push({rw,w:(RW[String(r[9]||'C')[0]]||0.5)*(giant?0.6:1),rare:giant||/^[RS]/.test(String(r[9]||'')),giant}); }
   const sets={}; for(const k of Object.keys(pools)){ const [st,h]=k.split('|'); if(pools[k].length>=14) (sets[st]=sets[st]||[]).push(h); }
   for(const st of Object.keys(sets)) if(sets[st].length<3) delete sets[st];
   return RP={pools,sets,list:Object.keys(sets).sort()}; }
@@ -9372,7 +9379,7 @@ function makeDeck(o={}){ const R=rpools(); const rng=mulberry(o.seed!=null?o.see
   const st=o.set&&R.sets[o.set]?o.set:R.list[Math.floor(rng()*R.list.length)];
   const hs=shuffle(R.sets[st].slice(),rng).slice(0,3); const cards=[];
   for(const h of hs){ const P=R.pools[st+'|'+h]; const cnt=new Map(); let n=0,guard=0; const tot=P.reduce((a,x)=>a+x.w,0);
-    while(n<12&&guard++<3000){ let t=rng()*tot, j=0; while(t>P[j].w){ t-=P[j].w; j++; } const x=P[j]; const m=cnt.get(x)||0; if(m>=(x.rare?1:2)) continue; cnt.set(x,m+1); cards.push(Object.assign({},x.rw)); n++; } }
+    while(n<12&&guard++<3000){ let t=rng()*tot, j=0; while(t>P[j].w){ t-=P[j].w; j++; } const x=P[j]; const m=cnt.get(x)||0; if(m>=(x.rare?1:2)) continue; if(x.giant){ if(n>10) continue; cnt.set(x,1); cards.push(Object.assign({},x.rw,{card_type:'Creature1'}),Object.assign({},x.rw,{card_type:'Creature2',amber:0})); n+=2; continue; } cnt.set(x,m+1); cards.push(Object.assign({},x.rw)); n++; } }
   const d={name:archonName(rng),id:'rnd-'+rid(rng),houses:hs,set:st,cards,source:`Random deck · ${SET_NAMES[st]||st}`,random:true}; d.power=deckPower(d); return d; }
 function deckNear(target,o={}){ let best=null; const base=o.seed!=null?o.seed:(Math.random()*1e9)|0;
   for(let i=0;i<(o.tries||10);i++){ const d=makeDeck(Object.assign({},o,{seed:base+i*7919})); const df=Math.abs(d.power-target); if(!best||df<best.df) best={d,df}; if(df<=2) break; } return best.d; }
