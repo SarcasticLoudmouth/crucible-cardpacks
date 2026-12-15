@@ -1,11 +1,11 @@
 {
- "version": 57,
- "build": "v57",
+ "version": 58,
+ "build": "v58",
  "date": "2026-12-15",
- "notes": "v57: Gormangeist complete (Ancestral Timekeeper, Strange Passages)",
+ "notes": "v58: The Great Hunt rebuilt from real cards; Gormangeist intro/conclusions; Keyraken art",
  "file": "index.html",
- "size": 7091758,
- "sha256": "ed916528e8a8e4b44fe8ff5b86e1c87e61c50fc891f81bf4f851f6e4a66509b7",
+ "size": 9788287,
+ "sha256": "47d85d9f4392a25586314e35fef02b8743fff16771c0bcf91d267ad45fce7682",
  "minShell": 0,
  "android": {
   "shell": 5,
