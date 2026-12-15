@@ -510,7 +510,7 @@ body.cb .hp.low .hpf{background-image:repeating-linear-gradient(45deg,#0005 0 3p
       <p class="small muted" id="aiInfo"></p>
       <label>Opponent</label><div id="oppList" class="oppList"></div>
     </div>
-    <div id="diffRow"><label>Difficulty</label><div class="seg"><button data-d="normal">Normal</button><button data-d="heroic">Heroic</button></div></div>
+    <div id="diffRow"><label>Difficulty</label><div class="seg"><button data-d="easy" id="diffEasy" style="display:none">Easy</button><button data-d="normal">Normal</button><button data-d="heroic">Heroic</button></div><p class="small muted" id="diffNote" style="margin:4px 0 0"></p></div>
   </div>
   <button id="btnStart" style="width:100%;font-size:17px;padding:14px">Begin ⚔</button>
 </div>
@@ -6545,12 +6545,12 @@ keyraken:{
 // THE ABYSSAL CONSPIRACY
 // ===================================================================================
 abyssal:{
-  id:'abyssal', name:'The Abyssal Conspiracy', house:'Abyss', tag:'Official Adventure rules', theme:'abyss',
+  id:'abyssal', name:'The Abyssal Conspiracy', house:'Abyss', tag:'Official Adventure cards', theme:'abyss', easy:true, diffNote:'Official difficulties: the Conspiracy draws 1 card a turn on Easy, 2 on Normal and 3 on Heroic. Heroic also uses the black-banner locations.',
   blurb:'The Conspiracy of Evil Twins is opening five seals. Descend through a 3×3 grid of undersea locations, find the Vaultbinder in the upper locations and use it at Titan\'s Gate.',
   rules:[
-    'Win: search the upper locations for the Vaultbinder (or play it at Sonitorium while the tide is high), bring it to Titan\'s Gate, and at the start of your turn there, while the tide is high, spend 6Æ (9Æ on Heroic) to end the Conspiracy. Lose: the Conspiracy opens all 5 seals. No keys are used.',
+    'Win: The Vaultbinder starts set aside. Reveal the Sonitorium (depth 2) and, while the tide is high, play The Vaultbinder there as if it were in your hand. Then bring it to Titan\'s Gate, and at the start of your turn there, while the tide is high, spend 6Æ (9Æ on Heroic) to end the Conspiracy. Lose: the Conspiracy opens all 5 seals. No keys are used.',
     'Moving replaces forging a key: in your "forge a key" step you may move to the location directly above (free) or below (4Æ — descending lowers the tide), or to either other location at the same depth (2Æ). Key-cost effects change these costs. If you can\'t pay, you don\'t move.',
-    'Locations are the official cards: Normal uses the gold-banner set, Heroic the black-banner set (9 each). Locations start facedown and are revealed when you enter them. The Vaultbinder is hidden at one of the five facedown upper locations — you find it when you reveal that location. Only the text of your current location is active.',
+    'Locations are the official cards: Easy and Normal use the gold-banner set, Heroic the black-banner set (9 each). Locations start facedown and are revealed when you enter them. Only the text of your current location is active.',
     'The Vaultbinder (Relic, cannot leave play) — Omni: exhaust a friendly creature of the active house to raise the tide.',
     'Conspiracy turn: ① open the next seal if it can pay 2, 3, 4, 5, then 6Æ (key-cost effects apply); the seal\'s effect resolves and the tide is lowered ② draw every card that was in its archives, then 2 adventure cards (3 on Heroic), playing each as drawn: creatures enter exhausted on the right flank of your enemy battleline (engaged with you, they travel with you); artifacts enter ready at your location; actions resolve; bonus Æ goes to the Conspiracy ③ each ready engaged creature is used left to right — prey fights, otherwise reap ④ each Conspiracy artifact at your location is used ⑤ ready.',
     'Tide: high or low for everyone, starts low. Low Tide card — Omni: Raise the tide. Gain 3 chains. High Tide card — after a player descends to a lower depth, lower the tide. It\'s lowered when you descend and when a seal opens.',
@@ -6583,9 +6583,8 @@ abyssal:{
     const vort={name:'SLRS Vortexilon',num:'001',text:'Your ship — the team starts here.',d:1,revealed:true,ship:true};
     const d1=shuffle(set[1].slice(),rng);
     const grid=[[mk(d1[0],1),vort,mk(d1[1],1)],shuffle(set[2].slice(),rng).map(l=>mk(l,2)),shuffle(set[3].slice(),rng).map(l=>mk(l,3))];
-    const upper=[grid[0][0],grid[0][2],...grid[1]]; upper[Math.floor(rng()*upper.length)].vault=true;
     const seals=shuffle(['burning','primal','arcane','frigid','entropic'],rng);
-    g.st={deck:[],discard:[],arch:[],grid,pos:{r:0,c:1},seals:[],sealDeck:seals,drawN:H?3:2,tide:'low',vault:false,won:false};
+    g.st={deck:[],discard:[],arch:[],grid,pos:{r:0,c:1},seals:[],sealDeck:seals,drawN:H?3:g.difficulty==='easy'?1:2,tide:'low',vault:false,won:false};
     g.tideInUse=true; g.tide=1;
     boss.name='The Conspiracy'; boss.line=[];
     const self=this; g.p[0].nextReady=c=>{ const L=self.loc(g); return !!(L.readyHigh&&g.st.tide==='high'); };
@@ -6641,15 +6640,15 @@ abyssal:{
   },
   async searchHere(g,p,L){
     const s=g.st; if(L.d>2) return; await g.fx({type:'search',c:null});
-    if(L.vault){ L.vault=false; s.vault=true; const v=advCard(g,p,{name:'The Vaultbinder',type:'artifact',art:'🔱',text:'Relic. The Vaultbinder cannot leave play. Omni: Exhaust a friendly creature of the active house. If you do, raise the tide.',extra:{relic:true}}); v.ctrl=0; v.owner=0; p.artifacts.push(v);
+    if(false){ const v=advCard(g,p,{name:'The Vaultbinder',type:'artifact',art:'🔱',text:'Relic. The Vaultbinder cannot leave play. Omni: Exhaust a friendly creature of the active house. If you do, raise the tide.',extra:{relic:true}}); v.ctrl=0; v.owner=0; p.artifacts.push(v);
       g.log(`🔱 You find the Vaultbinder at ${L.name}!`,'key'); await g.fx({type:'banner',t:'🔱 The Vaultbinder!',sub:'Bring it to Titan\'s Gate'}); }
-    else g.log(`No sign of the Vaultbinder at ${L.name}.`);
+    else if(L.soni) g.log('🔱 The Sonitorium hums — while the tide is high you may play The Vaultbinder here.','key');
   },
   aiPick(g,p){
     const s=g.st;
     let tgt=null;
     if(s.vault){ const known=[0,1,2].find(c=>s.grid[2][c].revealed&&s.grid[2][c].gate); tgt= known!=null?{r:2,c:known}:{r:2,c:[0,1,2].find(c=>!s.grid[2][c].revealed)??s.pos.c}; }
-    else { let bd=99; for(let r=0;r<2;r++) for(let c=0;c<3;c++){ const L=s.grid[r][c]; if(L.revealed) continue; const d=Math.abs(r-s.pos.r)*2+Math.abs(c-s.pos.c); if(d<bd){ bd=d; tgt={r,c}; } } }
+    else { const so=[0,1,2].find(c=>s.grid[1][c].revealed&&s.grid[1][c].soni); if(so!=null) tgt={r:1,c:so}; else { let bd=99; for(let r=1;r<2;r++) for(let c=0;c<3;c++){ const L=s.grid[r][c]; if(L.revealed) continue; const d=Math.abs(r-s.pos.r)*2+Math.abs(c-s.pos.c); if(d<bd){ bd=d; tgt={r,c}; } } } }
     if(!tgt||(tgt.r===s.pos.r&&tgt.c===s.pos.c)) return null;
     const opts=this.moves(g,p).filter(m=>p.aember>=m.cost);
     const score=m=>Math.abs(m.r-tgt.r)*3+(m.c!==tgt.c?1:0);
@@ -6738,14 +6737,14 @@ abyssal:{
       g.log('🔱 Sonitorium: the resonance calls The Vaultbinder to your hand — you play it!','key'); await g.fx({type:'banner',t:'🔱 The Vaultbinder!',sub:'Bring it to Titan\'s Gate'}); g.upd(); return; }
     if(id==='vbtide'&&s.vault&&s.tide==='low'){ const R=p.line.filter(c=>!c.exhausted&&!c.stun&&(isHouse(c.def,p.house)||g.kw(c,'versatile'))); const c=await g.chooseOne(p,R,'Vaultbinder: exhaust a friendly creature of the active house','searcher',{p}); if(!c) return; c.exhausted=true; await advSetTide(g,true,'the Vaultbinder hums'); }
   },
-  async aiActions(g,p,when){ const s=g.st; if(when==='start'&&!s.vault&&this.loc(g).soni&&s.tide==='high') await this.doAction(g,p,'soni'); if(when==='end'&&s.vault&&s.tide==='low'&&this.loc(g).gate){ const R=p.line.filter(c=>!c.exhausted&&!c.stun&&(isHouse(c.def,p.house)||g.kw(c,'versatile'))); if(R.length) await this.doAction(g,p,'vbtide'); else await g.raiseTideOmni(p); } },
+  async aiActions(g,p,when){ const s=g.st; if(!s.vault&&this.loc(g).soni){ if(s.tide==='low'&&when==='end') await g.raiseTideOmni(p); if(s.tide==='high') await this.doAction(g,p,'soni'); } if(when==='end'&&s.vault&&s.tide==='low'&&this.loc(g).gate){ const R=p.line.filter(c=>!c.exhausted&&!c.stun&&(isHouse(c.def,p.house)||g.kw(c,'versatile'))); if(R.length) await this.doAction(g,p,'vbtide'); else await g.raiseTideOmni(p); } },
   panelLabel:'🗺 Map',
   panel(g,interactive,start){
     const s=g.st, p=g.p[0]; const mv=interactive?this.moves(g,p):[]; const here=this.loc(g);
     let h=`<h3>${start?'Start of turn — move instead of forging':'The Depths'}</h3><p class="small muted">You are at <b>${esc(here.name)}</b>. Tide: <b>${s.tide}</b>. ${interactive?'Tap a highlighted location to move, or Close to stay.':''}</p><div class="mapgrid abyssmap">`;
     for(let r=0;r<3;r++){ h+=`<div class="maprow"><div class="depth">Depth ${r+1}</div>`; for(let c=0;c<3;c++){ const L=s.grid[r][c]; const me=s.pos.r===r&&s.pos.c===c; const m=mv.find(x=>x.r===r&&x.c===c); const can=m&&p.aember>=m.cost;
       const la=L.revealed&&typeof BUILTIN_ART!=='undefined'&&BUILTIN_ART[ArtStore.slug(L.name)+'-location']; const bg=la?` style="background-image:linear-gradient(#0b1a2e55,#0b1a2ed9 55%),url('${la.art}');background-size:cover;background-position:center"`:'';
-      h+=`<div class="maptile ${me?'here':''} ${L.revealed?'':'hidden'} ${can?'go':''} ${L.gate&&L.revealed?'gate':''}"${bg} ${can?`data-advpick="${r},${c}"`:''}>${me?'<div class="you">📍 You</div>':''}<b>${L.revealed?esc(L.name):'? Unexplored'}</b>${L.revealed?`<small>${esc(L.text)}</small>`:''}${m?`<em class="mcost">${m.dir==='up'?'⬆':m.dir==='down'?'⬇':'↔'} ${m.cost}Æ</em>`:''}${L.revealed&&L.d<=2&&!L.ship?'<i>searched</i>':''}</div>`; }
+      h+=`<div class="maptile ${me?'here':''} ${L.revealed?'':'hidden'} ${can?'go':''} ${L.gate&&L.revealed?'gate':''}"${bg} ${can?`data-advpick="${r},${c}"`:''}>${me?'<div class="you">📍 You</div>':''}<b>${L.revealed?esc(L.name):'? Unexplored'}</b>${L.revealed?`<small>${esc(L.text)}</small>`:''}${m?`<em class="mcost">${m.dir==='up'?'⬆':m.dir==='down'?'⬇':'↔'} ${m.cost}Æ</em>`:''}${L.revealed&&L.soni&&!g.st.vault?'<i class="small">🔱 Vaultbinder here at high tide</i>':''}</div>`; }
       h+='</div>'; }
     h+='</div>';
     h+=`<p class="small">Seals open: <b>${s.seals.length}/5</b> · next costs ${this.sealCost(g)}Æ${s.vault?' · 🔱 you carry the Vaultbinder':''}</p>`;
@@ -6753,7 +6752,7 @@ abyssal:{
   },
   checkEnd(g){ if(!g.st) return null; if(g.st.won) return {winner:0,reason:'The Vaultbinder seals the abyss. The Conspiracy is undone!'}; if(g.st.seals.length>=5) return {winner:1,reason:'The fifth seal breaks. The twins\' dimension pours into the Crucible.'}; return null; },
   keysToWin:99,
-  track(g){ const s=g.st; return [{label:'Seals',value:s.seals.length,max:5},{label:'📍 '+this.loc(g).name,value:`D${s.pos.r+1}`,plain:true},{label:s.tide==='high'?'🌊 High':'🌊 Low',value:`seal ${this.sealCost(g)}Æ`,plain:true},{label:'🔱',value:s.vault?'found':'hidden',plain:true}]; }
+  track(g){ const s=g.st; return [{label:'Seals',value:s.seals.length,max:5},{label:'📍 '+this.loc(g).name,value:`D${s.pos.r+1}`,plain:true},{label:s.tide==='high'?'🌊 High':'🌊 Low',value:`seal ${this.sealCost(g)}Æ`,plain:true},{label:'🔱',value:s.vault?'in play':'set aside',plain:true}]; }
 },
 
 // ===================================================================================
@@ -7580,6 +7579,7 @@ const App={
     $('#setupTitle').textContent=A?A.name:'Duel an AI Archon';
     $('#setupRules').innerHTML=A?`<ul>${A.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:'<p>Standard rules. Coin flip decides who goes first. First to 3 keys wins.</p>';
     $('#diffRow').style.display=A?'':'none';
+    { const e=$('#diffEasy'); if(e) e.style.display=A&&A.easy?'':'none'; if(this.sel.diff==='easy'&&!(A&&A.easy)) this.sel.diff='normal'; const n=$('#diffNote'); if(n) n.textContent=A&&A.diffNote?A.diffNote:''; }
     $('#oppRow').style.display=A?'none':'';
     const all=this.allDecks();
     if(!this.sel.deck||!all.find(d=>d.id===this.sel.deck)) this.sel.deck=all[0].id;
@@ -9031,7 +9031,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v61';
+const BUILD_ID='v62';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9139,6 +9139,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:62,items:['🌊 The Abyssal Conspiracy has the official Easy difficulty: the Conspiracy draws 1 card a turn (2 on Normal, 3 on Heroic).','🔱 The Vaultbinder now works as the rulebook says: it starts set aside, and you play it at the Sonitorium while the tide is high (use the Low Tide Omni to raise it). It is no longer hidden at a random location.']},
   {v:61,items:['🌊 The Abyssal Conspiracy rebuilt from your scans: all 42 adventure cards (adds the missing Whirlpool Turrets and Truths Uncovered), with real collector numbers, pips and art.','🗺 The official locations replace the invented ones: Normal uses the gold-banner set and Heroic the black-banner set, 9 each, with their real effects. That includes The Abyss, Hatchery, Sonitorium (play The Vaultbinder at high tide), Bloodreef and Titan’s Gate (6Æ to win on Normal, 9Æ on Heroic). The map shows each location’s art.','🔱 The Vaultbinder, both tide cards and the five seals use their exact card text and art.']},
   {v:60,items:['🎓 New learner decks for The Abyssal Conspiracy (Mars/Brobnar/Dis, Æmber Skies — wins almost twice as often as the old pick) and Gormangeist (Dis/Star Alliance/Saurian, Mass Mutation). Hundreds of real-card decks were test-played to find them.','🐛 Fixed freezes with the real cards Delta P and Numquid the Fair (and safety limits for Fiery Jark and Bouncing Deathquark) when the enemy has creatures that can\'t be destroyed, like the Gormangeist mansion rooms.']},
   {v:59,items:['🎓 Learner decks: each adventure’s setup screen recommends a deck made of real cards to learn it with — the best of all 30 real-card decks when each was test-played against that adventure. Tap “Use learner deck”, or “Cards” to see the list.','⛵ The Great Hunt: Stormkin skyships now hunt Nantucket while it is in the Skyrealm. Normal is the official ruleset; Heroic is labelled as the app’s own extra challenge.']},

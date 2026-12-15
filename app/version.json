@@ -1,11 +1,11 @@
 {
- "version": 61,
- "build": "v61",
+ "version": 62,
+ "build": "v62",
  "date": "2026-12-15",
- "notes": "v61: Abyssal Conspiracy from real cards",
+ "notes": "v62: Abyssal Easy difficulty; Vaultbinder via Sonitorium",
  "file": "index.html",
- "size": 10247482,
- "sha256": "2060ceccab742d0e4e6d327b137911c92704828add39c3a0cce9a83f1a07b2d1",
+ "size": 10248459,
+ "sha256": "c391ba094d1c92de06e58e929054ecf94007d834cb4be60c1c4033c4e706b044",
  "minShell": 0,
  "android": {
   "shell": 5,
