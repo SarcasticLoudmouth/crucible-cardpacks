@@ -1,11 +1,11 @@
 {
- "version": 65,
- "build": "v65",
+ "version": 66,
+ "build": "v66",
  "date": "2026-12-15",
- "notes": "v65: two-line card names no longer clipped",
+ "notes": "v66: Icarus 2.0 art",
  "file": "index.html",
- "size": 10249819,
- "sha256": "7fef29985bbd46efd69084331ca8f8ee606aacafbba9864a6eb556fd5b7fc4b1",
+ "size": 10249923,
+ "sha256": "703b38a362edcb4e6c1b37e15ed7c7ab380c4f3415d4c1e330406dccffdab744",
  "minShell": 0,
  "android": {
   "shell": 5,

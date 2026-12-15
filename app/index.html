@@ -7511,7 +7511,7 @@ function pipsText(d){ const b=d.bonus||{}; const P=[]; if(b.amber) P.push(`${b.a
 const KW_HELP={elusive:'The first time it is attacked each turn, no damage is dealt.',taunt:'Its neighbors can\'t be attacked unless they also have taunt.',skirmish:'Takes no damage back when it attacks.',poison:'Any damage it deals in a fight destroys the creature.',deploy:'Can be played anywhere in your battleline, not just on a flank.',alpha:'Can only be played before you do anything else this step.',omega:'After you play it, the "play, use, discard" step ends.',invulnerable:'Cannot be dealt damage or destroyed.',versatile:'Can be used as if it belonged to the active house.',assault:'Before it fights, deal this much damage to the creature it attacks.',hazardous:'Before it is attacked, deal this much damage to the attacker.','splash-attack':'When it fights, deal this much damage to the defender\'s neighbors.',treachery:'Enters play under your opponent\'s control.',exalt:'Place 1Æ on it.',haunted:'You are haunted while 10 or more cards are in your discard pile.',entrench:'During your ready step you may leave it exhausted; many entrench creatures have an effect while exhausted.',ward:'The next time it would be damaged or destroyed, remove the ward instead.',enrage:'It must fight if it can; the enrage ends after it fights.',overwhelmed:'You are overwhelmed while your opponent controls more creatures than you.',gigantic:'Played with both halves of the card together.',rampage:'Rampage: see card text.'};
 const ArtStore={
   urls:{}, db:null,
-  slug(n){ return String(n||'').toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); },
+  slug(n){ return String(n||'').toLowerCase().replace(/\.(png|jpe?g|webp|gif|avif|svg)$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); },
   keysFor(def){ const k=[]; if(def.img){ const b=def.img.split('?')[0].split('/').pop(); k.push(this.slug(b)); } if(def.id) k.push(this.slug(def.id)); k.push(this.slug(def.name)); return k; },
   remote:{},
   get(def){ if(!def) return null; for(const k of this.keysFor(def)) if(this.urls[k]) return this.urls[k];
@@ -9036,7 +9036,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v65';
+const BUILD_ID='v66';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9144,6 +9144,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v66',d:'2026-12-15',notes:['Great Hunt: Icarus 2.0 now shows its card art']},
   {v:'v65',d:'2026-12-15',notes:['Card names that wrap to two lines are no longer cut off on the battlefield or in hand']},
   {v:64,items:['🐛 Thorium Plasmate could pick a Skybeast, which duplicated the beast and removed another card. It now only moves creatures in the enemy battleline.','🐛 The same fix for ~20 other cards that move or take control of enemy creatures (Immortal Greking, Elenya the Charming, Aerial Pedlar and every “take control” card): they can no longer pick Skyrealm beasts, Stormkin skyships or Gormangeist mansion cards, and no longer remove the wrong card.']},
   {v:63,items:['📜 The Nantucket panel (and the mansion and depths maps) now scroll inside the window with the Close button always visible, instead of running off the bottom of the screen.']},
