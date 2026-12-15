@@ -486,6 +486,7 @@ body.cb .hp.low .hpf{background-image:repeating-linear-gradient(45deg,#0005 0 3p
 .learnBox{display:flex;flex-direction:column;gap:3px;margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:#14233a;border:1px solid #5aa8ff66}.learnBox small{color:#b9c6e6;line-height:1.35}.learnBox .lbB{display:flex;gap:8px;margin-top:6px}
 .mbox.apBox>.apBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-right:2px}
 .mbox.apBox>.mbtns{flex:0 0 auto;overflow:visible}
+.card .cn{max-height:none;overflow:visible}.card .cn>.cnt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;line-height:1.15}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -8123,7 +8124,7 @@ const GameUI={
     const kwI=[]; if(d.type==='Creature'){ const K=k=>inPlay?g.kw(c,k):d.kw[k]; if(K('taunt'))kwI.push('🛡'); if(K('elusive'))kwI.push('💨'); if(K('poison'))kwI.push('☠'); if(K('skirmish'))kwI.push('⚔'); }
     const hpLeft = inPlay&&pw!=null ? Math.max(0,pw-c.damage) : null;
     return `<div class="${cls}" data-uid="${c.uid}" style="--hc:${hm.c}">
-      <div class="cn">${esc(d.name)}</div>
+      <div class="cn"><span class="cnt">${esc(d.name)}</span></div>
       ${art&&!o.hand?`<div class="cimg" style="background-image:${cssUrl(art)}"></div>`:''}${art&&o.hand?`<div class="himg" style="background-image:${cssUrl(art)}"></div>`:''}
       ${!o.hand&&d.text&&d.type!=='Upgrade'?`<div class="btext">${esc(d.text.replace(/\n/g,' · ').slice(0,90))}</div>`:''}
       ${o.hand?`<div class="ctype">${d.type}${pipsHTML(d)?' · '+pipsHTML(d,5):''}</div><div class="ctext">${esc(d.text).replace(/\n/g,' · ')}</div>`:(art?'':`<div class="art">${d.art||hm.g}</div>`)}
@@ -9035,7 +9036,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v64';
+const BUILD_ID='v65';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9143,6 +9144,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v65',d:'2026-12-15',notes:['Card names that wrap to two lines are no longer cut off on the battlefield or in hand']},
   {v:64,items:['🐛 Thorium Plasmate could pick a Skybeast, which duplicated the beast and removed another card. It now only moves creatures in the enemy battleline.','🐛 The same fix for ~20 other cards that move or take control of enemy creatures (Immortal Greking, Elenya the Charming, Aerial Pedlar and every “take control” card): they can no longer pick Skyrealm beasts, Stormkin skyships or Gormangeist mansion cards, and no longer remove the wrong card.']},
   {v:63,items:['📜 The Nantucket panel (and the mansion and depths maps) now scroll inside the window with the Close button always visible, instead of running off the bottom of the screen.']},
   {v:62,items:['🌊 The Abyssal Conspiracy has the official Easy difficulty: the Conspiracy draws 1 card a turn (2 on Normal, 3 on Heroic).','🔱 The Vaultbinder now works as the rulebook says: it starts set aside, and you play it at the Sonitorium while the tide is high (use the Low Tide Omni to raise it). It is no longer hidden at a random location.']},

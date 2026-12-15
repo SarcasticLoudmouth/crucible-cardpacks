@@ -1,11 +1,11 @@
 {
- "version": 64,
- "build": "v64",
+ "version": 65,
+ "build": "v65",
  "date": "2026-12-15",
- "notes": "v64: Thorium Plasmate / take-control fixes in adventures",
+ "notes": "v65: two-line card names no longer clipped",
  "file": "index.html",
- "size": 10249496,
- "sha256": "632779c4f85fe1ec381e7aa4f0dbf30d0e1266388da0503fa145b396a8a1079a",
+ "size": 10249819,
+ "sha256": "7fef29985bbd46efd69084331ca8f8ee606aacafbba9864a6eb556fd5b7fc4b1",
  "minShell": 0,
  "android": {
   "shell": 5,
