@@ -484,6 +484,8 @@ body.cb .hp.low .hpf{background-image:repeating-linear-gradient(45deg,#0005 0 3p
 .advConc{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:#2a1414;border:1px solid #8f3b2e88;text-align:left;font-size:13px;line-height:1.45}.advConc.win{background:#1d2414;border-color:#7ee08177}.advConc b{display:block;font-family:Cinzel,serif;margin-bottom:4px}.advConc i{display:block;color:#d9c9a8;font-size:12px;margin-bottom:6px}.advConc p{margin:0}
 .advIntro{text-align:left;font-size:14px;line-height:1.5;max-height:60vh;overflow:auto}.advIntro i{color:#d9c9a8}
 .learnBox{display:flex;flex-direction:column;gap:3px;margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:#14233a;border:1px solid #5aa8ff66}.learnBox small{color:#b9c6e6;line-height:1.35}.learnBox .lbB{display:flex;gap:8px;margin-top:6px}
+.mbox.apBox>.apBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-right:2px}
+.mbox.apBox>.mbtns{flex:0 0 auto;overflow:visible}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -7947,7 +7949,7 @@ const GameUI={
   },
   advPanelLive(html){
     return new Promise(res=>{ const m=$('#modal'); m.className='modal on';
-      m.innerHTML=`<div class="mbox" style="max-width:640px">${html}<div class="mbtns"><button class="ghost" id="apClose">Close</button></div></div>`;
+      m.innerHTML=`<div class="mbox apBox" style="max-width:640px"><div class="apBody">${html}</div><div class="mbtns"><button class="ghost" id="apClose">Close</button></div></div>`;
       m.querySelectorAll('[data-advpick]').forEach(el=>el.onclick=()=>{ m.className='modal'; m.innerHTML=''; res(el.dataset.advpick); });
       m.querySelector('#apClose').onclick=()=>{ m.className='modal'; m.innerHTML=''; res(null); };
       // art for locations / rooms
@@ -9031,7 +9033,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v62';
+const BUILD_ID='v63';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9139,6 +9141,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:63,items:['📜 The Nantucket panel (and the mansion and depths maps) now scroll inside the window with the Close button always visible, instead of running off the bottom of the screen.']},
   {v:62,items:['🌊 The Abyssal Conspiracy has the official Easy difficulty: the Conspiracy draws 1 card a turn (2 on Normal, 3 on Heroic).','🔱 The Vaultbinder now works as the rulebook says: it starts set aside, and you play it at the Sonitorium while the tide is high (use the Low Tide Omni to raise it). It is no longer hidden at a random location.']},
   {v:61,items:['🌊 The Abyssal Conspiracy rebuilt from your scans: all 42 adventure cards (adds the missing Whirlpool Turrets and Truths Uncovered), with real collector numbers, pips and art.','🗺 The official locations replace the invented ones: Normal uses the gold-banner set and Heroic the black-banner set, 9 each, with their real effects. That includes The Abyss, Hatchery, Sonitorium (play The Vaultbinder at high tide), Bloodreef and Titan’s Gate (6Æ to win on Normal, 9Æ on Heroic). The map shows each location’s art.','🔱 The Vaultbinder, both tide cards and the five seals use their exact card text and art.']},
   {v:60,items:['🎓 New learner decks for The Abyssal Conspiracy (Mars/Brobnar/Dis, Æmber Skies — wins almost twice as often as the old pick) and Gormangeist (Dis/Star Alliance/Saurian, Mass Mutation). Hundreds of real-card decks were test-played to find them.','🐛 Fixed freezes with the real cards Delta P and Numquid the Fair (and safety limits for Fiery Jark and Bouncing Deathquark) when the enemy has creatures that can\'t be destroyed, like the Gormangeist mansion rooms.']},

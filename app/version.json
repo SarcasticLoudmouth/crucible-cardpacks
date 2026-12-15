@@ -1,11 +1,11 @@
 {
- "version": 62,
- "build": "v62",
+ "version": 63,
+ "build": "v63",
  "date": "2026-12-15",
- "notes": "v62: Abyssal Easy difficulty; Vaultbinder via Sonitorium",
+ "notes": "v63: scrollable adventure panels",
  "file": "index.html",
- "size": 10248459,
- "sha256": "c391ba094d1c92de06e58e929054ecf94007d834cb4be60c1c4033c4e706b044",
+ "size": 10248899,
+ "sha256": "b6ad6bed8cf3d130a768482869c5c7685d63b232e0c079965aaba54f38d1ffbf",
  "minShell": 0,
  "android": {
   "shell": 5,
