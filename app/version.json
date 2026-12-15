@@ -1,11 +1,11 @@
 {
- "version": 58,
- "build": "v58",
+ "version": 59,
+ "build": "v59",
  "date": "2026-12-15",
- "notes": "v58: The Great Hunt rebuilt from real cards; Gormangeist intro/conclusions; Keyraken art",
+ "notes": "v59: learner decks; skyships hunt Nantucket",
  "file": "index.html",
- "size": 9788287,
- "sha256": "47d85d9f4392a25586314e35fef02b8743fff16771c0bcf91d267ad45fce7682",
+ "size": 9792583,
+ "sha256": "cd9470040a70ff65e870c280f0d51399904badb05ac2e8fe353b66694ffaec28",
  "minShell": 0,
  "android": {
   "shell": 5,

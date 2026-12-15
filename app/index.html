@@ -483,6 +483,7 @@ body.cb .hp.low .hpf{background-image:repeating-linear-gradient(45deg,#0005 0 3p
 #tutGoals.pulse{animation:tgP .9s ease-out}@keyframes tgP{0%{box-shadow:0 0 0 0 #7ee081aa}100%{box-shadow:0 0 0 14px #7ee08100}}
 .advConc{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:#2a1414;border:1px solid #8f3b2e88;text-align:left;font-size:13px;line-height:1.45}.advConc.win{background:#1d2414;border-color:#7ee08177}.advConc b{display:block;font-family:Cinzel,serif;margin-bottom:4px}.advConc i{display:block;color:#d9c9a8;font-size:12px;margin-bottom:6px}.advConc p{margin:0}
 .advIntro{text-align:left;font-size:14px;line-height:1.5;max-height:60vh;overflow:auto}.advIntro i{color:#d9c9a8}
+.learnBox{display:flex;flex-direction:column;gap:3px;margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:#14233a;border:1px solid #5aa8ff66}.learnBox small{color:#b9c6e6;line-height:1.35}.learnBox .lbB{display:flex;gap:8px;margin-top:6px}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -9015,7 +9016,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v58';
+const BUILD_ID='v59';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9123,6 +9124,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:59,items:['🎓 Learner decks: each adventure’s setup screen recommends a deck made of real cards to learn it with — the best of all 30 real-card decks when each was test-played against that adventure. Tap “Use learner deck”, or “Cards” to see the list.','⛵ The Great Hunt: Stormkin skyships now hunt Nantucket while it is in the Skyrealm. Normal is the official ruleset; Heroic is labelled as the app’s own extra challenge.']},
   {v:58,items:['⛵ The Great Hunt rebuilt from your scans: all 32 Stormkin cards, 16 Skybeast cards, 7 Stormkin renown cards plus Flint’s Treasure, and the 10 Nantucket upgrades, with their real stats, pips, text and art.','⛵ Nantucket uses its real card: power 30, deals only 5 when fighting, Omni: lose 3Æ to ready it and enter the Skyrealm. Port Halyard has 10 armor, excess damage hits a docked Nantucket, and you can repair at port for 3 per Æ. Treasure Island cannot be attacked.','🗺 Flint’s Map, Captain Flint and Flint’s Treasure work as printed, including the Stormkin claiming the treasure.','🏚 Gormangeist: the introduction is shown when you enter the mansion, and the win/loss conclusion is shown at the end. The Gormangeist Mansion card is on the board (its siphon icon counts), and the Amalgamator’s rule that Dark Essence can’t be drained while Grand Stairway or Sealed Odeum is in play now applies.','🐙 Real art for the Keyraken, the Amalgamator and the Gormangeist Mansion.']},
   {v:57,items:['🏚 Gormangeist is now complete: Ancestral Timekeeper (5 power, 4 armor — After Reap: time counter; at 3 you drain 1 essence) and Strange Passages (Explore: lose 3Æ, play the top mansion card, flip) use their real text and art.']},
   {v:56,items:['⛵ The Great Hunt: Nantucket now warns you before an attack or launch that would get it destroyed, and the attack target list shows how hard each target hits back.','🏆 A Skybeast that attacks Nantucket and dies to its return fire now counts as Nantucket’s kill and scores renown.']},
@@ -9978,6 +9980,25 @@ const Polish=typeof App==='undefined'?null:(()=>{
   // ---- adventure conclusions (story text on the win / loss screen) ----
   { const e0=More.Ach.end; More.Ach.end=function(P,win,g,mode){ const r=e0.apply(this,arguments); try{ const C=g&&g.adv&&g.adv.conclusion&&g.adv.conclusion[win?'win':'lose'];
       if(C){ let tries=0; const go=()=>{ const t=document.querySelector('#modal.on .endT'); if(!t){ if(tries++<40) setTimeout(go,100); return; } if(document.querySelector('#modal.on .advConc')) return; const p=t.nextElementSibling; const h=`<div class="advConc ${win?'win':'lose'}"><b>${esc(C.title)}</b>${C.quote?`<i>${esc(C.quote)}</i>`:''}<p>${esc(C.text)}</p></div>`; (p||t).insertAdjacentHTML('afterend',h); }; setTimeout(go,60); } }catch(e){ console.warn(e); } return r; }; }
+  // ---- learner decks: one real-card deck per adventure, chosen by simulating all 30 real-card decks against it ----
+  const LEARN={
+    keyraken:{id:'real-heroic-7',why:'21 creatures to absorb the tentacles and keep fighting. Forge keys early — the Keyraken loses 2 armor for every key you forge.'},
+    forgemind:{id:'real-heroic-9',why:'A wide board of 26 creatures with Dis and Shadows removal: keep the Processors down so the Core compiles slowly.'},
+    heist:{id:'real-normal-3',why:'Brobnar fighters, Mars tricks and Logos card draw — strong all-round, so you can focus on learning the heist itself.'},
+    abyssal:{id:'real-heroic-9',why:'The toughest adventure: this 26-creature Dis/Shadows/Sanctum deck survives longest against the Conspiracy.'},
+    gormangeist:{id:'real-normal-5',why:'Shadows steal and Dis disruption: take back the Æmber the siphons steal, and explore rooms while the Reaper is busy.'},
+    hunt:{id:'real-normal-2',why:'Logos draw, Saurian Æmber and Untamed creatures: fuel Nantucket\'s 3Æ launches and repairs, and keep raiders off Port Halyard.'},
+  };
+  const learner=adv=>{ const L=LEARN[adv]; if(!L) return null; const lad=ladder(); for(const t of Object.keys(lad)){ const d=(lad[t]||[]).find(x=>x.id===L.id); if(d) return Object.assign({},d,{id:'learn-'+adv,name:'🎓 '+d.name,source:'Learner deck · real cards',learner:adv}); } return null; };
+  { const ad0=App.allDecks; App.allDecks=function(){ const all=ad0.apply(this,arguments); const a=this.sel&&this.sel.adv; const d=a&&learner(a); return d?[d,...all]:all; };
+    const su0=App.setup; App.setup=function(adv){ const r=su0.apply(this,arguments); try{ const old=document.getElementById('learnBox'); if(old) old.remove(); const L=LEARN[adv], d=learner(adv); if(!L||!d) return r;
+        const box=document.createElement('div'); box.id='learnBox'; box.className='learnBox';
+        box.innerHTML=`<b>🎓 Learner deck</b><span>${esc(d.name.replace(/^🎓 /,''))} — ${d.houses.map(h=>houseMeta(h).g+' '+esc(h)).join(' · ')}</span><small>${esc(L.why)} Made of real cards; picked by playing all 30 real-card decks against this adventure.</small><div class="lbB"><button class="ghost sm" id="btnLearn">${this.sel.deck===d.id?'✓ Selected':'Use learner deck'}</button><button class="ghost sm" id="btnLearnView">Cards</button></div>`;
+        const info=document.getElementById('deckInfo'); info.insertAdjacentElement('afterend',box);
+        document.getElementById('btnLearn').onclick=()=>{ this.sel.deck=d.id; const s2=document.getElementById('deckSel'); if(s2) s2.value=d.id; this.deckInfo(); document.getElementById('btnLearn').textContent='✓ Selected'; };
+        document.getElementById('btnLearnView').onclick=()=>this.viewDeckObj(d);
+        const sel=document.getElementById('deckSel'); if(sel){ const o0=sel.onchange; sel.onchange=e=>{ o0&&o0(e); const b=document.getElementById('btnLearn'); if(b) b.textContent=this.sel.deck===d.id?'✓ Selected':'Use learner deck'; }; }
+      }catch(e){ console.warn(e); } return r; }; }
   return {TS,TG,GOALS};
 })();
 
@@ -10246,8 +10267,10 @@ return {
     'Port Halyard (armor 10) is your Æmber pool. If Nantucket is docked, damage to Port Halyard beyond its armor is dealt to Nantucket instead. During your turn, while docked, you may lose any amount of Æ to heal 3 damage from Nantucket for each Æ lost.',
     'Skybeasts: destroy one with Nantucket to score its renown (★) and the Æ on it. Destroyed any other way it is removed; if a Stormkin skyship destroys it, the Stormkin score it. Escaped Skybeasts are removed and their Æ returns to the supply. Exalt: put 1Æ from the supply on the creature. Skybeasts treat Nantucket and Stormkin skyships as enemies.',
     'Keys: forge at the start of your turn as normal, choosing the colour (3 of each). Each key unlocks an upgrade slot of that colour — attach a matching Nantucket upgrade at once. Destroyed upgrades return to the pile; reattaching one to an empty slot costs 2Æ.',
-    'Enemy turn: ① Stormkin renown: if Treasure Island has Æ ≥ the Stormkin key cost they spend it and attach the top Stormkin renown card ② play the enemy archives ③ Skyrealm cards act left to right: prey fight → Action ④ Stormkin battleline acts: prey fight → otherwise attack Port Halyard (if the card says so) → Action → reap ⑤ Stormkin artifacts ⑥ ready ⑦ archive 2 Stormkin cards (3 on Heroic) and 1 Skybeast card.',
+    'Enemy turn: ① Stormkin renown: if Treasure Island has Æ ≥ the Stormkin key cost they spend it and attach the top Stormkin renown card ② play the enemy archives ③ Skyrealm cards act left to right: prey fight → Action ④ Stormkin battleline acts: prey fight → otherwise attack Port Halyard (if the card says so) → Action → reap ⑤ Stormkin artifacts ⑥ ready ⑦ archive 2 Stormkin cards (3 on the app\'s Heroic) and 1 Skybeast card.',
     'Flint\'s Map attaches to a Stormkin Seeker if able, otherwise to one of your non-Skyship creatures. Its holder gains "Action: Lose 8Æ. If you do, purge Flint\'s Map and score Flint\'s Treasure" (8 renown and 100Æ!). Captain Flint preys on your creature holding the map.',
+    'Stormkin skyships treat Nantucket as "your creature in the skyrealm" while it is up there, so launching draws their fire away from Port Halyard.',
+    'Difficulty: Normal is the official ruleset (the Stormkin archive 2 cards a turn). Heroic is this app\'s own extra challenge: they archive 3.',
     '"You/your" on Stormkin cards means you. Stormkin Æmber lives on Treasure Island, which cannot be attacked.',
   ],
   NANT, PORT_ARMOR, UPG, STORM:S, BEASTS, REN,
@@ -10384,9 +10407,10 @@ return {
   async stormAct(g,c){ const s=g.st, boss=g.p[1], me=g.p[0]; if(!g.inPlay(c)||c.exhausted) return;
     if(c.stun){ c.stun=false; c.exhausted=true; g.log(`${c.def.name} shakes off its stun.`); return; }
     const x=c.def; let prey=x.prey||(c.enrage?'least':null);
-    if(x.sky){ // Skyrealm Stormkin: prey among your creatures in the Skyrealm (Nantucket is not a creature), otherwise Port Halyard
-      const L=me.bzone.filter(q=>g.isCreature(q)); const T=prey?matchesPrey(g,c,prey==='skyMost'?'most':'least',L):[];
-      c.exhausted=true; if(T.length){ await g.fight(c,T[0]); return; }
+    if(x.sky){ // Skyrealm Stormkin: prey among your Skyrealm cards — Nantucket counts while it is in the Skyrealm — otherwise Port Halyard
+      const L=[...(s.ship.inSky&&!s.shipLost?['ship']:[]),...me.bzone.filter(q=>g.isCreature(q))];
+      let t=null; if(prey&&L.length){ const P=L.map(u=>this.pw(g,u)); const v=prey==='skyMost'?Math.max(...P):Math.min(...P); t=L[P.indexOf(v)]; }
+      c.exhausted=true; if(t){ g.log(`🏴‍☠️ ${x.name} hunts ${this.nm(t)}!`,'boss'); if(t==='ship') await this.skyFight(g,c,'ship'); else await g.fight(c,t); return; }
       if(x.port){ g.log(`${x.name} attacks Port Halyard!`,'boss'); await g.fx({type:'shipHit',c}); await this.hitPort(g,this.fdmg(g,c),x.name); if(g.inPlay(c)) await this.stormAfterFight(g,c); }
       return; }
     const foes=me.line.filter(q=>g.isCreature(q)); let T=[];
