@@ -1,11 +1,11 @@
 {
- "version": 59,
- "build": "v59",
+ "version": 60,
+ "build": "v60",
  "date": "2026-12-15",
- "notes": "v59: learner decks; skyships hunt Nantucket",
+ "notes": "v60: better learner decks; Delta P / Numquid freeze fixes",
  "file": "index.html",
- "size": 9792583,
- "sha256": "cd9470040a70ff65e870c280f0d51399904badb05ac2e8fe353b66694ffaec28",
+ "size": 9794681,
+ "sha256": "7a74f385d66c31c852a871b6cabf3c55a5e7cd3ac017b166e002712113448c10",
  "minShell": 0,
  "android": {
   "shell": 5,
