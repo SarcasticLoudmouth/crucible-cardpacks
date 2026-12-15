@@ -1270,6 +1270,8 @@ function ladder(){ if(!LADDER){ let real=false; try{ real=typeof REAL_CARDS!=='u
 function tierForPower(pw){ const L=ladder(); const med=t=>{ const P=L[t].map(d=>d.power).sort((a,b)=>a-b); return (P[4]+P[5])/2; };
   const m=LADDER_TIERS.map(t=>med(t.id)); let best=0; for(let i=0;i<m.length;i++) if(Math.abs(pw-m[i])<Math.abs(pw-m[best])) best=i; return LADDER_TIERS[best].id; }
 
+// remove a card from a battleline only if it is actually there (indexOf -1 would remove the last card)
+function __ls(L,c){ const i=L.indexOf(c); if(i>=0) L.splice(i,1); return i>=0; }
 // ===== Rules engine =====
 let UID=1;
 function shuffle(a,rng){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
@@ -2108,7 +2110,7 @@ const KF={
 Object.assign(KF,{
   GA:(trigs,fn,text)=>({triggers:trigs,ops:[{op:'js',fn}],text:text||'',unparsed:[]}),
   flanks:q=>{ const L=q.line; return L.length?(L.length===1?[L[0]]:[L[0],L[L.length-1]]):[]; },
-  takeCtrl(g,p,t){ if(!t||t.ctrl===p.id||!g.inPlay(t)) return false; if(t.def.isBossCore) return false; const a=g.p[t.ctrl]; if(g.isCreature(t)){ a.line.splice(a.line.indexOf(t),1); t.ctrl=p.id; p.line.push(t); } else { a.artifacts.splice(a.artifacts.indexOf(t),1); t.ctrl=p.id; p.artifacts.push(t); } g.log(`${p.name} takes control of ${t.def.name}.`); g.upd(); return true; },
+  takeCtrl(g,p,t){ if(!t||t.ctrl===p.id||!g.inPlay(t)) return false; if(g.isCreature(t)&&!g.p[t.ctrl].line.includes(t)) return false; if(t.def.isBossCore) return false; const a=g.p[t.ctrl]; if(g.isCreature(t)){ __ls(a.line,t); t.ctrl=p.id; p.line.push(t); } else { a.artifacts.splice(a.artifacts.indexOf(t),1); t.ctrl=p.id; p.artifacts.push(t); } g.log(`${p.name} takes control of ${t.def.name}.`); g.upd(); return true; },
   giveCtrl(g,t,q){ if(!t||t.ctrl===q.id||!g.inPlay(t)) return; KF.takeCtrl(g,q,t); },
   async exalt(g,c,n=1){ for(let i=0;i<n;i++) await g.runOp({op:'exalt',t:{pick:'self',kind:'any'}},{p:g.p[c.ctrl],self:c}); },
   async toPool(g,c,n){ const k=Math.min(n,c.aember); if(k){ c.aember-=k; await g.gain(g.p[c.ctrl],k,c); } return k; },
@@ -2186,7 +2188,7 @@ const NAMED_CARDS = (()=>{
     'Shĭzyokŭ Swopper':{ abilities:[ab(['fight'],[J(async(g,{p,self,target})=>{
       if(!target||!g.inPlay(self)||!g.inPlay(target)) return false;
       const a=g.p[self.ctrl], b=g.p[target.ctrl]; if(a===b) return false;
-      a.line.splice(a.line.indexOf(self),1); b.line.splice(b.line.indexOf(target),1);
+      __ls(a.line,self); __ls(b.line,target);
       self.ctrl=b.id; target.ctrl=a.id; b.line.push(self); a.line.push(target);
       g.log(`Shĭzyokŭ Swopper swaps control with ${target.def.name}!`); await g.fx({type:'play',c:target,p:a}); g.upd();
     },'Swap control with the creature it fought')],'After Fight: Swap control of this creature and the creature it fights.')] },
@@ -2412,8 +2414,8 @@ const STATIC_RULES=[];
   R(/^purge (.+)$/, (m,T)=>{ const sp=T(m[1]); if(!sp||sp.pick==='self') return null; return J(async(g,ctx)=>{ const L=await tgts(g,ctx,sp,'destroy'); for(const t of L){ g.log(`${t.def.name} is purged.`,'destroy'); await g.leavePlay(t,'purged'); } return L.length>0; }); });
 
   // ---------- creature movement and control ----------
-  R(/^take control of (.+)$/, (m,T)=>{ const sp=T(m[1]); if(!sp) return null; return J(async(g,ctx)=>{ const L=await tgts(g,ctx,sp,'steal'); let ok=false; for(const t of L){ if(t.ctrl===ctx.p.id) continue; const a=g.p[t.ctrl]; if(g.isCreature(t)){ a.line.splice(a.line.indexOf(t),1); t.ctrl=ctx.p.id; ctx.p.line.push(t); } else { a.artifacts.splice(a.artifacts.indexOf(t),1); t.ctrl=ctx.p.id; ctx.p.artifacts.push(t); } g.log(`${ctx.p.name} takes control of ${t.def.name}.`); ok=true; } g.upd(); return ok; }); });
-  R(/^give control of (.+?) to your opponent$/, (m,T)=>{ const sp=T(m[1]); if(!sp) return null; return J(async(g,ctx)=>{ const L=await tgts(g,ctx,sp,'bounceOwn'); const o=g.opp(ctx.p); for(const t of L){ if(t.ctrl!==ctx.p.id) continue; const a=g.p[t.ctrl]; if(g.isCreature(t)){ a.line.splice(a.line.indexOf(t),1); t.ctrl=o.id; o.line.push(t); } else { a.artifacts.splice(a.artifacts.indexOf(t),1); t.ctrl=o.id; o.artifacts.push(t); } g.log(`${o.name} takes control of ${t.def.name}.`); } g.upd(); }); });
+  R(/^take control of (.+)$/, (m,T)=>{ const sp=T(m[1]); if(!sp) return null; return J(async(g,ctx)=>{ const L=await tgts(g,ctx,sp,'steal'); let ok=false; for(const t of L){ if(t.ctrl===ctx.p.id) continue; const a=g.p[t.ctrl]; if(g.isCreature(t)&&!a.line.includes(t)) continue; if(g.isCreature(t)){ __ls(a.line,t); t.ctrl=ctx.p.id; ctx.p.line.push(t); } else { a.artifacts.splice(a.artifacts.indexOf(t),1); t.ctrl=ctx.p.id; ctx.p.artifacts.push(t); } g.log(`${ctx.p.name} takes control of ${t.def.name}.`); ok=true; } g.upd(); return ok; }); });
+  R(/^give control of (.+?) to your opponent$/, (m,T)=>{ const sp=T(m[1]); if(!sp) return null; return J(async(g,ctx)=>{ const L=await tgts(g,ctx,sp,'bounceOwn'); const o=g.opp(ctx.p); for(const t of L){ if(t.ctrl!==ctx.p.id) continue; const a=g.p[t.ctrl]; if(g.isCreature(t)){ __ls(a.line,t); t.ctrl=o.id; o.line.push(t); } else { a.artifacts.splice(a.artifacts.indexOf(t),1); t.ctrl=o.id; o.artifacts.push(t); } g.log(`${o.name} takes control of ${t.def.name}.`); } g.upd(); }); });
   R(/^put (.+?) into (?:its|their) owner's archives?$/, (m,T)=>{ const sp=T(m[1]); if(!sp) return null; return J(async(g,ctx)=>{ const L=await tgts(g,ctx,sp,'bounce'); for(const t of L){ if(t.def.colossal) continue; g.log(`${t.def.name} is put into ${g.p[t.owner].name}'s archives.`); await g.leavePlay(t,'archives'); } return L.length>0; }); });
   R(/^put (.+?) on (top|the bottom) of (?:its|their) owner's deck$/, (m,T)=>{ const sp=T(m[1]); if(!sp) return null; return {op:'toDeck',t:sp,where:m[2]==='top'?'top':'bottom'}; });
   R(/^shuffle (.+?) into (?:its|their) owner's deck$/, (m,T)=>{ const sp=T(m[1]); if(!sp) return null; return J(async(g,ctx)=>{ const L=await tgts(g,ctx,sp,'bounce'); for(const t of L){ const own=g.p[t.owner]; await g.leavePlay(t,'deck'); shuffle(own.deck,g.rng); g.log(`${t.def.name} is shuffled into ${own.name}'s deck.`); } return L.length>0; }); });
@@ -2531,7 +2533,7 @@ clock('Chronometer',6,async(g,p,s)=>{ if(await g.destroy(s)){ const c=await K.pi
 clock('Tick-Tock',3,async(g,p,s)=>{ if(await g.destroy(s)){ const L=await K.pickN(g,p,[...p.hand,...p.discard],0,3,'Archive up to 3 cards from your hand and discard pile','return'); for(const c of L) K.move(g,c,p,'archives'); } });
 C('Purse-a-phone',{keyCostFn:(g,s,p)=>-2,destroyed:async(g,{p})=>{ const c=p.discard.find(x=>x.def.name==='Shadys'); if(c) K.move(g,c,p,'hand'); }});
 C('Soultender',{playreap:async(g)=>{ for(const c of K.creatures(g)) if(K.traits(c).includes('specter')){ c.aember=0; c.damage=0; c.ward=true; } g.log('Each Specter loses its Æ, is fully healed and warded.'); g.upd(); }});
-C('Immortal Greking',{play:async(g,{p,self})=>{ const t=await K.pick(g,p,g.creaturesOf(O(g,p)),'Take control of an enemy creature','steal'); if(!t) return false; const o=O(g,p); o.line.splice(o.line.indexOf(t),1); t.ctrl=p.id; p.line.push(t); t.grekingOf=self.uid; g.log(`${p.name} takes control of ${t.def.name}.`); g.upd(); },
+C('Immortal Greking',{play:async(g,{p,self})=>{ const t=await K.pick(g,p,O(g,p).line.filter(x=>g.isCreature(x)),'Take control of an enemy creature','steal'); if(!t) return false; const o=O(g,p); __ls(o.line,t); t.ctrl=p.id; p.line.push(t); t.grekingOf=self.uid; g.log(`${p.name} takes control of ${t.def.name}.`); g.upd(); },
   useAsHouse:(g,s,c,p)=>c.grekingOf===s.uid&&isHouse(s.def,p.house),destroyed:ownerArchiveIfHaunted});
 
 /* ---------------- BROBNAR ---------------- */
@@ -2646,24 +2648,24 @@ C('Encounter Golem',{kw:{hazardous:3},on_play:async(g,s,c,p)=>{ if(p.id===s.ctrl
 C('Art Project',{play:async(g,{p,self})=>{ const o=O(g,p); if(!(await g.unforge(o))) return false; await K.purge(g,self); await g.draw(o,10); }});
 C('Curse of Spontaneity',{kw:{treachery:true},discardHandBeforeDraw:(g,s,p)=>s.ctrl===p.id});
 C("Ekwirrĕ's Fulcrum",{on_turnEnd:async(g,s,p)=>{ if(await K.yes(g,p,"Ekwirrĕ's Fulcrum: gain 1Æ? (Your opponent draws 2 cards.)",p.hand.length<6)){ await g.gain(p,1,s); await g.draw(O(g,p),2); } }});
-C('Elenya the Charming',{kw:{treachery:true},on_forge:async(g,s,q)=>{ if(q.id!==s.ctrl) return; const L=g.creaturesOf(q); if(!L.length) return; const max=Math.max(...L.map(c=>g.power(c))); const c=L.find(x=>g.power(x)===max); const o=O(g,q); q.line.splice(q.line.indexOf(c),1); c.ctrl=o.id; o.line.push(c); g.log(`${o.name} takes control of ${c.def.name}.`); g.upd(); }});
+C('Elenya the Charming',{kw:{treachery:true},on_forge:async(g,s,q)=>{ if(q.id!==s.ctrl) return; const L=q.line.filter(x=>g.isCreature(x)); if(!L.length) return; const max=Math.max(...L.map(c=>g.power(c))); const c=L.find(x=>g.power(x)===max); const o=O(g,q); __ls(q.line,c); c.ctrl=o.id; o.line.push(c); g.log(`${o.name} takes control of ${c.def.name}.`); g.upd(); }});
 C('Envoy of Ekwirrĕ',{reap:async(g,{p,self})=>{ const n=await K.pick(g,p,g.neighbors(self),'Swap Envoy of Ekwirrĕ with a neighbor','move'); if(!n) return false; const L=g.p[self.ctrl].line; const i=L.indexOf(self), j=L.indexOf(n); L[i]=n; L[j]=self; for(const k of ['aember','damage','pc','upgrades','counters']){ const t=self[k]; self[k]=n[k]; n[k]=t; } for(const u of self.upgrades) u.attachedTo=self.uid; for(const u of n.upgrades) u.attachedTo=n.uid; g.upd(); }});
 C('Flea Market',{action:async(g,{p})=>{ const o=O(g,p); if(!o.hand.length) return false; const c=o.hand[Math.floor(g.rng()*o.hand.length)]; g.log(`${p.name} looks at ${c.def.name}.`); if(p.aember<1) return; if(await K.yes(g,p,`Give your opponent 1Æ to play ${c.def.name}?`,c.def.type!=='Upgrade')){ p.aember--; o.aember++; o.hand.splice(o.hand.indexOf(c),1); p.hand.push(c); await g.playCard(p,c,{flank:'right'}); } }});
-C('Freelancer',{on_turnStart:async(g,s,p)=>{ const c=g.findUid(s.attachedTo); if(c&&c.ctrl!==p.id){ const a=g.p[c.ctrl]; a.line.splice(a.line.indexOf(c),1); c.ctrl=p.id; p.line.push(c); g.log(`${p.name} takes control of ${c.def.name} (Freelancer).`); g.upd(); } },useAsHouse:(g,s,c,p)=>s.attachedTo===c.uid});
+C('Freelancer',{on_turnStart:async(g,s,p)=>{ const c=g.findUid(s.attachedTo); if(c&&c.ctrl!==p.id){ const a=g.p[c.ctrl]; __ls(a.line,c); c.ctrl=p.id; p.line.push(c); g.log(`${p.name} takes control of ${c.def.name} (Freelancer).`); g.upd(); } },useAsHouse:(g,s,c,p)=>s.attachedTo===c.uid});
 C('Grisly Exchange',{play:async(g,{p})=>{ const o=O(g,p); const L=o.discard.slice(-5); for(const c of L){ o.discard.splice(o.discard.indexOf(c),1); o.deck.unshift(c); } K.discTop(g,p,5); }});
 C('Midyear Festivities',{play:async(g,{p})=>{ const L=await K.pickN(g,p,K.creatures(g),9,9,'Choose 9 creatures','destroy'); for(const c of L){ if(c.aember){ const k=c.aember; c.aember=0; await g.gain(g.p[c.ctrl],k,c); } } for(const c of L) await g.destroy(c); }});
 C('Put in a Spin',{play:async(g,{p})=>{ if(p.aember<1) return false; p.aember--; g.log(`${p.name} loses 1Æ.`); const h=await K.chooseHouse(g,p,K.allHouses(g),'Name a house',H=>O(g,p).houses[0]); const [c]=K.discTop(g,O(g,p),1); if(c&&isHouse(c.def,h)) await g.gain(p,4); }});
 C('Skreel Swarm',{play:async(g,{p})=>{ for(const c of g.creaturesOf(O(g,p))) await K.dmg(g,c,1); },scrap:async(g,{p,self})=>{ if(await K.yes(g,p,'Archive Skreel Swarm from your discard pile?')){ K.move(g,self,p,'archives'); } }});
 C('Soul Exchange',{play:async(g,{p})=>{ const q=K.ai(p)?p:(await g.ui.option('Choose a player',[{label:'Me',value:0},{label:'Opponent',value:1}],{p:p}))?O(g,p):p; const c=[...q.discard].reverse().find(x=>x.def.type==='Creature'); if(c) K.move(g,c,q,'hand'); const t=await K.pick(g,p,g.creaturesOf(q),'Destroy a creature controlled by that player','destroy'); if(t) await g.destroy(t); }});
 C('Tachyon Manifold',{action:async(g,{p,self})=>{ p.extraTurn=true; await g.draw(O(g,p),10); await K.purge(g,self); }});
-C('Talent Scout',{kw:{versatile:true},play:async(g,{p,self})=>{ const o=O(g,p); const c=await K.pick(g,p,o.hand.filter(x=>x.def.type==='Creature'),"Play a creature from your opponent's hand",'play'); if(c){ o.hand.splice(o.hand.indexOf(c),1); p.hand.push(c); await g.playCard(p,c,{flank:'right'}); } if(g.inPlay(self)){ p.line.splice(p.line.indexOf(self),1); self.ctrl=o.id; o.line.push(self); g.log(`${o.name} takes control of Talent Scout.`); } g.upd(); }});
+C('Talent Scout',{kw:{versatile:true},play:async(g,{p,self})=>{ const o=O(g,p); const c=await K.pick(g,p,o.hand.filter(x=>x.def.type==='Creature'),"Play a creature from your opponent's hand",'play'); if(c){ o.hand.splice(o.hand.indexOf(c),1); p.hand.push(c); await g.playCard(p,c,{flank:'right'}); } if(g.inPlay(self)){ __ls(p.line,self); self.ctrl=o.id; o.line.push(self); g.log(`${o.name} takes control of Talent Scout.`); } g.upd(); }});
 C('The Æmber Road',{omni:async(g,{p,self})=>{ const n=K.counter(self,'trade',1); await g.gain(p,n,self); const o=O(g,p); p.artifacts.splice(p.artifacts.indexOf(self),1); self.ctrl=o.id; o.artifacts.push(self); g.log(`${o.name} takes control of The Æmber Road.`); g.upd(); }});
 C('Zavel, “Archaeologist”',{playreap:async(g,{p})=>{ const c=await K.pick(g,p,p.discard.filter(x=>x.def.type==='Artifact'),'You may play an artifact from your discard pile','play',true); if(c){ await K.playFrom(g,p,c,{noCount:true}); await g.gain(p,1); } }});
 C('Æmbitrage',{keyCostFn:(g,s,p)=>p.id===s.ctrl?1:0,refillFn:(g,s,p)=>p.id===s.ctrl?1:0});
 C('Bonded Auctioneer',{reap:async(g,{p})=>{ const a=await K.pick(g,p,K.artifacts(g),'Destroy an artifact','destroy'); if(!a) return false; const q=g.p[a.ctrl]; await g.destroyArtifact(a); if(!g.inPlay(a)) await g.gain(q,1); },scrap:async(g,{p})=>{ const a=await K.pick(g,p,K.artifacts(g),"Return an artifact to its owner's hand",'bounce'); if(a) await K.toHand(g,a); }});
 C('Forbidden Tome',{refillFn:(g,s,p)=>g.haunted(p)?1:0});
 C('Fortune Reverser',{blankText:(g,s,c)=>s.attachedTo===c.uid,play:async(g,{self})=>{ const c=g.findUid(self.attachedTo); if(c) for(const u of c.upgrades.slice()) if(u!==self) g.removeUpgrade(u); g.upd(); }});
-C('Gegrrŏkŭŭ Sapper',{playfight:async(g,{p,self})=>{ const o=O(g,p); const a=await K.pick(g,p,o.artifacts,'Take control of an enemy artifact','steal'); if(a){ o.artifacts.splice(o.artifacts.indexOf(a),1); a.ctrl=p.id; p.artifacts.push(a); } if(g.inPlay(self)){ p.line.splice(p.line.indexOf(self),1); self.ctrl=o.id; o.line.push(self); } g.upd(); },
+C('Gegrrŏkŭŭ Sapper',{playfight:async(g,{p,self})=>{ const o=O(g,p); const a=await K.pick(g,p,o.artifacts,'Take control of an enemy artifact','steal'); if(a){ o.artifacts.splice(o.artifacts.indexOf(a),1); a.ctrl=p.id; p.artifacts.push(a); } if(g.inPlay(self)){ __ls(p.line,self); self.ctrl=o.id; o.line.push(self); } g.upd(); },
   scrap:async(g,{p})=>{ const a=await K.pick(g,p,p.artifacts,'Destroy a friendly artifact','sacrifice'); if(!a) return false; await g.destroyArtifact(a); if(!g.inPlay(a)){ const b=await K.pick(g,p,O(g,p).artifacts,'Destroy an enemy artifact','destroy'); if(b) await g.destroyArtifact(b); } }});
 C('Market Fluctuation',{play:async(g)=>{ for(const q of g.p){ if(g.haunted(q)) await g.draw(q,3); else await K.discardRandom(g,q,3); } }});
 C('Outnegotiate',{play:async(g,{p})=>{ const o=O(g,p); const c=await K.pick(g,p,o.discard.slice(),"Choose a card in your opponent's discard pile",'steal'); if(!c) return false; await K.steal(g,p,(c.def.bonus&&c.def.bonus.amber)||0); await K.toBottom(g,c); }});
@@ -2837,7 +2839,7 @@ C('Æmber Storm',{play:async(g,{p})=>{ for(let i=0;i<p.aember;i++){ const t=awai
   const P=Game.prototype;
   const dmg0=P.damage; P.damage=async function(c,n,o={}){ const r=await dmg0.call(this,c,n,o); if(r>0&&this._rotfeast&&this._rotfeast.turn===this.turn) await this.gain(this.p[this._rotfeast.pid],1); return r; };
   const des0=P.destroy; P.destroy=async function(c,o={}){
-    if(this._snatch&&this._snatch.turn===this.turn&&this.isCreature(c)&&c.ctrl!==this._snatch.pid&&this.inPlay(c)&&!c.dying&&!this.kw(c,'invulnerable')&&!c.ward){ const p=this.p[this._snatch.pid], a=this.p[c.ctrl]; a.line.splice(a.line.indexOf(c),1); c.damage=0; c.ctrl=p.id; p.line.push(c); this.log(`${c.def.name} is fully healed and switches sides!`); this.upd(); return false; }
+    if(this._snatch&&this._snatch.turn===this.turn&&this.isCreature(c)&&c.ctrl!==this._snatch.pid&&this.inPlay(c)&&!c.dying&&!this.kw(c,'invulnerable')&&!c.ward){ const p=this.p[this._snatch.pid], a=this.p[c.ctrl]; __ls(a.line,c); c.damage=0; c.ctrl=p.id; p.line.push(c); this.log(`${c.def.name} is fully healed and switches sides!`); this.upd(); return false; }
     return des0.call(this,c,o); };
   const lp0=P.leavePlay; P.leavePlay=async function(c,dest){ if(dest==='discard'&&c._toHandOnLeave){ c._toHandOnLeave=false; dest='hand'; }
     const pod=c._underPod&&this.findUid(c._underPod); if(dest==='discard'&&pod){ c._underPod=null; await lp0.call(this,c,'purged'); const own=this.p[c.owner]; const i=own.purged.indexOf(c); if(i>=0) own.purged.splice(i,1); (pod.pod=pod.pod||[]).push(c); this.log(`${c.def.name} is placed facedown under Replay Pod.`); return; }
@@ -2872,7 +2874,7 @@ const isCenter=(g,c)=>center(g,g.p[c.ctrl])===c;
 const anyKey=(g,col)=>g.p.some(q=>g.keyForged(q,col));
 const moveFlank=async(g,p,c,side)=>{ if(!c||!g.inPlay(c)) return; const L=g.p[c.ctrl].line; L.splice(L.indexOf(c),1); const left=side?side==='left':K.ai(p)?false:await g.ui.option(`Move ${c.def.name} to which flank?`,[{label:'Left',value:true},{label:'Right',value:false}],{p:p}); if(left) L.unshift(c); else L.push(c); g.upd(); };
 const rearrange=async(g,p,q,except)=>{ const L=q.line.filter(c=>c!==except); if(L.length<2||K.ai(p)) return; const order=await K.pickN(g,p,L,L.length,L.length,'Tap creatures in their new order, left to right','move'); if(order.length!==L.length) return; const idx=q.line.map((c,i)=>L.includes(c)?i:-1).filter(i=>i>=0); idx.forEach((i,k)=>q.line[i]=order[k]); g.upd(); };
-const takeCtrl=(g,p,t)=>{ if(!t||t.ctrl===p.id||!g.inPlay(t)) return false; const a=g.p[t.ctrl]; if(g.isCreature(t)){ a.line.splice(a.line.indexOf(t),1); t.ctrl=p.id; p.line.push(t); } else { a.artifacts.splice(a.artifacts.indexOf(t),1); t.ctrl=p.id; p.artifacts.push(t); } g.log(`${p.name} takes control of ${t.def.name}.`); g.upd(); return true; };
+const takeCtrl=(g,p,t)=>{ if(!t||t.ctrl===p.id||!g.inPlay(t)) return false; if(g.isCreature(t)&&!g.p[t.ctrl].line.includes(t)) return false; const a=g.p[t.ctrl]; if(g.isCreature(t)){ __ls(a.line,t); t.ctrl=p.id; p.line.push(t); } else { a.artifacts.splice(a.artifacts.indexOf(t),1); t.ctrl=p.id; p.artifacts.push(t); } g.log(`${p.name} takes control of ${t.def.name}.`); g.upd(); return true; };
 const exalt=async(g,c,n=1)=>{ for(let i=0;i<n;i++) await g.runOp({op:'exalt',t:{pick:'self',kind:'any'}},{p:g.p[c.ctrl],self:c}); };
 const toPool=async(g,c,n)=>{ const k=Math.min(n,c.aember); if(k){ c.aember-=k; await g.gain(g.p[c.ctrl],k,c); } };
 const bonusAe=d=>(d.bonus&&d.bonus.amber)||0;
@@ -2946,7 +2948,7 @@ C('Armored Spikes',{armorFn:(g,s,c)=>s.attachedTo===c.uid?2:0,kwFn:(g,s,c,k)=>s.
 C('Akugyo',{redirectGain:(g,s,p)=>p.id!==s.ctrl?s:false,fight:async(g,{self})=>{ await toPool(g,self,2); }});
 C('Anvil Crawler',{refillFn:()=>1});
 C('Beehemoth',{kw:{poison:true},on_turnStart:async(g,s,p)=>{ if(p.id!==s.ctrl) return; const t=await K.pick(g,p,K.creatures(g),'Give a creature a +1 power counter','buff'); if(t){ t.pc++; g.upd(); } },
-  reap:async(g,{p,self})=>{ if(!K.ai(p)&&p.line.length>1){ const pos=await g.ui.option('Move Beehemoth to which position?',p.line.map((x,i)=>({label:`${i+1}${x===self?' (here)':' — '+x.def.name}`,value:i})),{p:p}); p.line.splice(p.line.indexOf(self),1); p.line.splice(pos,0,self); } let n=0; for(const x of g.neighbors(self)){ n+=x.pc; x.pc=0; } await g.gain(p,n,self); g.upd(); }});
+  reap:async(g,{p,self})=>{ if(!K.ai(p)&&p.line.length>1){ const pos=await g.ui.option('Move Beehemoth to which position?',p.line.map((x,i)=>({label:`${i+1}${x===self?' (here)':' — '+x.def.name}`,value:i})),{p:p}); __ls(p.line,self); p.line.splice(pos,0,self); } let n=0; for(const x of g.neighbors(self)){ n+=x.pc; x.pc=0; } await g.gain(p,n,self); g.upd(); }});
 C('Colossipede',{play:async(g)=>{ for(const c of K.creatures(g)) await exalt(g,c); },grantAb:(g,s,c,trig)=>trig==='fight'&&c.ctrl===s.ctrl&&c.aember>0?[GA(['fight'],async(g2,{self})=>{ await toPool(g2,self,self.aember); },'After Fight: Move each Æ on this creature to your pool.')]:null});
 C('Falcron',{grantAb:(g,s,c,trig)=>trig==='reap'&&g.neighbors(s).includes(c)?[GA(['reap'],async(g2,{p})=>{ await K.steal(g2,p,1); },'After Reap: Steal 1Æ.')]:null});
 C('Grinder Swarm',{powerFn:(g,s,c)=>c===s?K.creatures(g).length:0,fight:async(g,{self})=>{ await K.capture(g,self,2); }});
@@ -3001,7 +3003,7 @@ C('Cogg Miller',{fight:async(g,{p})=>{ const a=await K.pick(g,p,K.artifacts(g),'
 C('High Street Churn',{play:async(g,{p})=>{ const o=O(g,p); const h=await K.chooseHouse(g,p,o.houses,"Choose a house on your opponent's identity card"); while(o.hand.length){ const [c]=await K.discardRandom(g,o,1); if(!c||isHouse(c.def,h)) break; } const need=Math.max(0,6-o.hand.length); if(need) await g.draw(o,need); }});
 C('Niche Market',{grantAb:(g,s,c,trig)=>{ if(trig!=='action'||!g.isCreature(c)) return null; const L=K.creatures(g); const min=Math.min(...L.map(x=>g.power(x))); return g.power(c)===min?[GA(['action'],async(g2,{p})=>{ await K.steal(g2,p,1); },'Action: Steal 1Æ.')]:null; }});
 C('Reap the Wild Wind',{play:async(g)=>{ for(const q of g.p){ if(!q.hand.length) continue; const c=q.hand[Math.floor(g.rng()*q.hand.length)]; g.log(`${q.name} reveals ${c.def.name}.`); await g.gain(q,bonusAe(c.def)); } }});
-C('Aerial Pedlar',{reap:async(g,{p,self})=>{ const o=O(g,p); const L=g.creaturesOf(o); if(L.length){ const min=Math.min(...L.map(c=>g.power(c))); const t=await K.pick(g,p,L.filter(c=>g.power(c)===min),'Take control of the least powerful enemy creature','steal'); if(t&&takeCtrl(g,p,t)){ p.useAny=x=>x===t; p.useAnyOnce=true; } } if(g.inPlay(self)){ p.line.splice(p.line.indexOf(self),1); self.ctrl=o.id; o.line.push(self); g.upd(); } }});
+C('Aerial Pedlar',{reap:async(g,{p,self})=>{ const o=O(g,p); const L=o.line.filter(x=>g.isCreature(x)); if(L.length){ const min=Math.min(...L.map(c=>g.power(c))); const t=await K.pick(g,p,L.filter(c=>g.power(c)===min),'Take control of the least powerful enemy creature','steal'); if(t&&takeCtrl(g,p,t)){ p.useAny=x=>x===t; p.useAnyOnce=true; } } if(g.inPlay(self)){ __ls(p.line,self); self.ctrl=o.id; o.line.push(self); g.upd(); } }});
 C('Contract Execution',{play:async(g,{p})=>{ g._contract={pid:p.id,turn:g.turn}; }});
 C('Transparency Report',{play:async(g,{p})=>{ g.log(`${p.name} reveals their hand.`); if(!p.hand.some(c=>isHouse(c.def,p.house))) await g.gain(p,2); }});
 C('Vendor Hyertula',{reap:async(g,{p,self})=>{ if(!(await K.yes(g,p,'Destroy Vendor Hyertula to take control of an enemy artifact?',O(g,p).artifacts.length>0))) return; await g.destroy(self); if(g.inPlay(self)) return; const a=await K.pick(g,p,O(g,p).artifacts,'Take control of an enemy artifact','steal'); if(a&&takeCtrl(g,p,a)){ a.def=Object.assign({},a.def,{extraHouses:[...(a.def.extraHouses||[]),'Ekwidon']}); } }});
@@ -3028,7 +3030,7 @@ const C=GRC, K=KF, O=(g,p)=>g.opp(p);
 const GA=(trigs,fn,text)=>({triggers:trigs,ops:[{op:'js',fn}],text:text||'',unparsed:[]});
 const mars=c=>K.isH(c,'Mars');
 const flanks=q=>{ const L=q.line; return L.length?(L.length===1?[L[0]]:[L[0],L[L.length-1]]):[]; };
-const takeCtrl=(g,p,t)=>{ if(!t||t.ctrl===p.id||!g.inPlay(t)) return false; const a=g.p[t.ctrl]; if(g.isCreature(t)){ a.line.splice(a.line.indexOf(t),1); t.ctrl=p.id; p.line.push(t); } else { a.artifacts.splice(a.artifacts.indexOf(t),1); t.ctrl=p.id; p.artifacts.push(t); } g.log(`${p.name} takes control of ${t.def.name}.`); g.upd(); return true; };
+const takeCtrl=(g,p,t)=>{ if(!t||t.ctrl===p.id||!g.inPlay(t)) return false; if(g.isCreature(t)&&!g.p[t.ctrl].line.includes(t)) return false; const a=g.p[t.ctrl]; if(g.isCreature(t)){ __ls(a.line,t); t.ctrl=p.id; p.line.push(t); } else { a.artifacts.splice(a.artifacts.indexOf(t),1); t.ctrl=p.id; p.artifacts.push(t); } g.log(`${p.name} takes control of ${t.def.name}.`); g.upd(); return true; };
 const exalt=async(g,c,n=1)=>{ for(let i=0;i<n;i++) await g.runOp({op:'exalt',t:{pick:'self',kind:'any'}},{p:g.p[c.ctrl],self:c}); };
 const useArtifact=async(g,p,a)=>{ if(!a) return false; for(const ab of [...g.abilities(a,'action'),...g.abilities(a,'omni')]) await g.runAbility(ab,{p,self:a}); return true; };
 const att=(s,c)=>s.attachedTo===c.uid;
@@ -3114,7 +3116,7 @@ C('Shard of Hate',{action:async(g,{p})=>{ const n=p.artifacts.filter(a=>/^Shard 
   const st0=K.steal; K.steal=async(g,p,n)=>{ const k=await st0(g,p,n); if(k>0) (g._stealLog=g._stealLog||[]).push({pid:p.id,turn:g.turn}); return k; };
   const dmg0=P.damage; P.damage=async function(c,n,o={}){ if(this.hookAny('noDamage',c)){ this.log(`${c.def.name} cannot be dealt damage.`); return 0; } return dmg0.call(this,c,n,o); };
   const act0=P.act; P.act=async function(p,a,opts){ const r=await act0.call(this,p,a,opts); if(['fight','reap','action','omni'].includes(a.t)&&this.inPlay(a.c)&&this.hookAny('destroyAfterUse',a.c)) await KF.destroy(this,a.c); return r; };
-  const lp0=P.leavePlay; P.leavePlay=async function(c,dest){ const was=this.inPlay(c); const r=await lp0.call(this,c,dest); if(was&&!this.inPlay(c)&&nameKey(c.def.name)==='harland mindlock'){ for(const x of KF.creatures(this).filter(x=>x._mindlock===c.uid)){ const a=this.p[x.ctrl], b=this.p[x.owner]; if(a===b) continue; a.line.splice(a.line.indexOf(x),1); x.ctrl=b.id; b.line.push(x); x._mindlock=null; this.log(`${x.def.name} returns to ${b.name}.`); } this.upd(); } return r; };
+  const lp0=P.leavePlay; P.leavePlay=async function(c,dest){ const was=this.inPlay(c); const r=await lp0.call(this,c,dest); if(was&&!this.inPlay(c)&&nameKey(c.def.name)==='harland mindlock'){ for(const x of KF.creatures(this).filter(x=>x._mindlock===c.uid)){ const a=this.p[x.ctrl], b=this.p[x.owner]; if(a===b) continue; __ls(a.line,x); x.ctrl=b.id; b.line.push(x); x._mindlock=null; this.log(`${x.def.name} returns to ${b.name}.`); } this.upd(); } return r; };
   // Zizok: an enemy destroyed by its splash-attack readies it
   const f0=P.fight; P.fight=async function(att,def){ const z=nameKey(att.def.name)==='zizok'; const nb=z?this.neighbors(def):[]; const r=await f0.call(this,att,def); if(z&&this.inPlay(att)&&nb.some(n=>!this.inPlay(n))){ att.exhausted=false; this.log('Zizok readies.'); this.upd(); } return r; };
 })();
@@ -3131,7 +3133,7 @@ const shards=null;
 const exalt=async(g,c,n=1)=>{ for(let i=0;i<n;i++) await g.runOp({op:'exalt',t:{pick:'self',kind:'any'}},{p:g.p[c.ctrl],self:c}); };
 const keysNext=(g,o,n)=>{ o.pmods=(o.pmods||[]).concat([{keyCost:n,exp:{type:'endOf',pid:o.id}}]); g.log(`${o.name}'s keys cost +${n}Æ during their next turn.`); };
 const destroyedThisTurn=(g,pid)=>(g._killed||[]).some(x=>x.turn===g.turn&&(pid==null||x.owner===pid));
-const takeCtrl=(g,p,t)=>{ if(!t||t.ctrl===p.id||!g.inPlay(t)) return false; const a=g.p[t.ctrl]; if(g.isCreature(t)){ a.line.splice(a.line.indexOf(t),1); t.ctrl=p.id; p.line.push(t); } else { a.artifacts.splice(a.artifacts.indexOf(t),1); t.ctrl=p.id; p.artifacts.push(t); } g.log(`${p.name} takes control of ${t.def.name}.`); g.upd(); return true; };
+const takeCtrl=(g,p,t)=>{ if(!t||t.ctrl===p.id||!g.inPlay(t)) return false; if(g.isCreature(t)&&!g.p[t.ctrl].line.includes(t)) return false; const a=g.p[t.ctrl]; if(g.isCreature(t)){ __ls(a.line,t); t.ctrl=p.id; p.line.push(t); } else { a.artifacts.splice(a.artifacts.indexOf(t),1); t.ctrl=p.id; p.artifacts.push(t); } g.log(`${p.name} takes control of ${t.def.name}.`); g.upd(); return true; };
 const archiveSelfAction=(g,p,self)=>{ K.move(g,self,p,'archives'); g.log(`${self.def.name} is archived.`); };
 const mutant=c=>K.traits(c).includes('mutant');
 const pickPlayer=async(g,p,q)=>K.ai(p)?O(g,p):((await g.ui.option(q,[{label:'Opponent',value:1},{label:'Me',value:0}],{p:p}))?O(g,p):p);
@@ -3227,7 +3229,7 @@ C('Sacred Duty',{powerFn:(g,s,c)=>att(s,c)?2:0,grantAb:(g,s,c,trig)=>att(s,c)&&t
 C('Vindication Outpost',{action:async(g,{p})=>{ const c=await K.pick(g,p,g.creaturesOf(p),"Put a friendly creature on the bottom of its owner's deck",'bounceOwn'); if(!c) return false; await K.toBottom(g,c); const [t]=await tok(g,p); if(t) await K.readyAndFight(g,p,t); }});
 C('Bull-wark',{kwFn:(g,s,c,k)=>k==='assault'&&g.neighbors(s).includes(c)?2:false});
 C('Retribution',{play:async(g,{p})=>{ if(g.creaturesOf(O(g,p)).length>g.creaturesOf(p).length){ const t=await K.pick(g,p,g.creaturesOf(O(g,p)),'Destroy an enemy creature','destroy'); if(t) await g.destroy(t); } }});
-C('Shifting Battlefield',{play:async(g,{p})=>{ const c=await K.pick(g,p,g.creaturesOf(p),'Move a friendly creature anywhere in your battleline','move'); if(!c) return false; if(!K.ai(p)&&p.line.length>1){ const pos=await g.ui.option('Move to which position?',p.line.map((x,i)=>({label:`${i+1}${x===c?' (here)':' — '+x.def.name}`,value:i})),{p:p}); p.line.splice(p.line.indexOf(c),1); p.line.splice(pos,0,c); } await K.capture(g,c,1); }});
+C('Shifting Battlefield',{play:async(g,{p})=>{ const c=await K.pick(g,p,g.creaturesOf(p),'Move a friendly creature anywhere in your battleline','move'); if(!c) return false; if(!K.ai(p)&&p.line.length>1){ const pos=await g.ui.option('Move to which position?',p.line.map((x,i)=>({label:`${i+1}${x===c?' (here)':' — '+x.def.name}`,value:i})),{p:p}); __ls(p.line,c); p.line.splice(pos,0,c); } await K.capture(g,c,1); }});
 C('Snarette',{on_turnEnd:async(g,s,p)=>{ if(p.id===s.ctrl) await K.capture(g,s,1); },action:async(g,{self})=>{ self.aember=0; g.upd(); }});
 C('Steadfast Commitment',{play:async(g,{p,self})=>{ const c=p.discard.filter(x=>x!==self).pop(); if(c) await K.toBottom(g,c); await tok(g,p); }});
 C('Swift Induction',{play:async(g,{p,self})=>{ const [t]=await tok(g,p); if(t&&g.neighbors(t).some(mutant)) archiveSelfAction(g,p,self); }});
@@ -3264,7 +3266,7 @@ C('Sneaky Feats',{play:async(g,{p,self})=>{ await tok(g,p); if((g._stealLog||[])
 C('Yardbird',{kw:{elusive:true},beforefight:async(g,{p,self})=>{ const y=g.creaturesOf(p).find(c=>c!==self&&c.exhausted&&/yardbird/i.test(c.def.name)); if(y){ y.exhausted=false; g.upd(); } }});
 
 /* SKYBORN */
-C('Balaenora',{playIf:(g,p)=>g.opp(p).aember>=7,play:async(g,{p,self})=>{ const o=O(g,p); const k=o.aember; o.aember=0; self.aember+=k; g.log(`Balaenora captures ${k}Æ.`); g.upd(); },fight:async(g,{p,self})=>{ const o=O(g,p); if(!g.inPlay(self)) return; p.line.splice(p.line.indexOf(self),1); self.ctrl=o.id; o.line.push(self); g.upd(); }});
+C('Balaenora',{playIf:(g,p)=>g.opp(p).aember>=7,play:async(g,{p,self})=>{ const o=O(g,p); const k=o.aember; o.aember=0; self.aember+=k; g.log(`Balaenora captures ${k}Æ.`); g.upd(); },fight:async(g,{p,self})=>{ const o=O(g,p); if(!g.inPlay(self)) return; __ls(p.line,self); self.ctrl=o.id; o.line.push(self); g.upd(); }});
 C('Hunter of Legend',{kwFn:(g,s,c,k)=>att(s,c)&&k==='skirmish',grantAb:(g,s,c,trig)=>att(s,c)&&trig==='fight'?[GA(['fight'],async(g2,{p})=>{ await tok(g2,p); },'After Fight: Make a token creature.')]:null});
 C('Watched Closely',{grantAb:(g,s,c,trig)=>att(s,c)&&trig==='reap'?[GA(['reap'],async(g2,{p})=>{ await tok(g2,O(g2,p)); },'After Reap: Your opponent makes a token creature.')]:null});
 C('Fierce Competition',{play:async(g,{p,self})=>{ await tok(g,p); if(p.keys===O(g,p).keys) archiveSelfAction(g,p,self); }});
@@ -4383,7 +4385,7 @@ const nauti=(g,p)=>g.creaturesOf(p).filter(c=>nk(c)==='nautilixian');
 const center=(g,c)=>{ const L=g.p[c.ctrl].line; return L.length%2===1&&L[(L.length-1)/2]===c; };
 const sharesNb=(g,c)=>g.neighbors(c).some(n=>K.sharesHouse(c,n));
 const useC=async(g,p,c)=>{ if(!c) return; p.useAny=x=>x===c; p.useAnyOnce=true; await K.useCreature(g,p,c); };
-const moveAnywhere=async(g,p,c)=>{ if(!c||K.ai(p)) return; const L=g.p[c.ctrl].line; const pos=await g.ui.option(`Move ${c.def.name} to which position?`,L.map((x,i)=>({label:`${i+1}${x===c?' (here)':' — '+x.def.name}`,value:i})),{p:p}); L.splice(L.indexOf(c),1); L.splice(pos,0,c); g.upd(); };
+const moveAnywhere=async(g,p,c)=>{ if(!c||K.ai(p)) return; const L=g.p[c.ctrl].line; if(!L.includes(c)) return; const pos=await g.ui.option(`Move ${c.def.name} to which position?`,L.map((x,i)=>({label:`${i+1}${x===c?' (here)':' — '+x.def.name}`,value:i})),{p:p}); L.splice(L.indexOf(c),1); L.splice(pos,0,c); g.upd(); };
 const playFromDiscardAnywhere=async(g,p,c)=>{ if(c) await K.playFrom(g,p,c,{noCount:true}); };
 const tflag=(g,key,v)=>K.turnFlag(g,key,v); const tf=(g,key)=>K.tf(g,key);
 
@@ -4733,7 +4735,7 @@ C('Niffle Kong',{play:async(g,{p})=>{ for(const c of [...p.deck,...p.discard].fi
     if(ev==='play'){ const [c,p]=a; const f=K.tf(this,'commandeer'+p.id); if(f&&f.skip!==c.uid){ const t=await K.pick(this,p,this.creaturesOf(p),'Commandeer: a friendly creature captures 1Æ','capture'); if(t) await K.capture(this,t,1); } }
     if(ev==='turnEnd'){ for(const q of this.p) for(const c of q.line.slice()) if(c._animTurn&&c._animTurn!==this.turn+0&&c._animOrig){} } };
   // Animator: artifact stops being a creature at end of turn
-  const et0=P.endTurn; P.endTurn=async function(...a){ for(const q of this.p) for(const c of q.line.slice()) if(c._animOrig){ q.line.splice(q.line.indexOf(c),1); c.def=c._animOrig; c._animOrig=null; q.artifacts.push(c); } return et0.apply(this,a); };
+  const et0=P.endTurn; P.endTurn=async function(...a){ for(const q of this.p) for(const c of q.line.slice()) if(c._animOrig){ __ls(q.line,c); c.def=c._animOrig; c._animOrig=null; q.artifacts.push(c); } return et0.apply(this,a); };
   // Discombobulator: host's controller cannot have Æ stolen
   const st0=K.steal; K.steal=async(g,p,n)=>{ const v=g.opp(p); if(g.creaturesOf(v).some(c=>c.upgrades.some(u=>nameKey(u.def.name)==='discombobulator'))){ g.log(`${v.name}'s Æ cannot be stolen.`); return 0; } return st0(g,p,n); };
   // Mutagenic Serum: friendly Mutants usable this turn
@@ -4769,10 +4771,10 @@ const toks=(g,p)=>g.creaturesOf(p).filter(isTok);
 const usedFight=(g,p)=>(p.usedThisTurn||[]).some(c=>c._foughtTurn===g.turn);
 const leftOf=(g,c)=>{ const L=g.p[c.ctrl].line; return L.slice(0,L.indexOf(c)); };
 const archSelf=(g,p,self)=>{ K.move(g,self,p,'archives'); g.log(`${self.def.name} is archived.`); };
-const moveAnywhere=async(g,p,c)=>{ if(!c||K.ai(p)) return; const L=g.p[c.ctrl].line; const pos=await g.ui.option(`Move ${c.def.name} to which position?`,L.map((x,i)=>({label:`${i+1}${x===c?' (here)':' — '+x.def.name}`,value:i})),{p:p}); L.splice(L.indexOf(c),1); L.splice(pos,0,c); g.upd(); };
+const moveAnywhere=async(g,p,c)=>{ if(!c||K.ai(p)) return; const L=g.p[c.ctrl].line; if(!L.includes(c)) return; const pos=await g.ui.option(`Move ${c.def.name} to which position?`,L.map((x,i)=>({label:`${i+1}${x===c?' (here)':' — '+x.def.name}`,value:i})),{p:p}); L.splice(L.indexOf(c),1); L.splice(pos,0,c); g.upd(); };
 const flipDown=(g,c)=>{ const q=g.p[c.ctrl]; const i=q.line.indexOf(c); if(i<0||!q.tokenDef) return null; const t=mkCard(q.tokenDef,q.id); t.ctrl=q.id; t.isTokenInst=true; t.exhausted=c.exhausted; t.under=c; q.line[i]=t; g.log(`${c.def.name} is flipped facedown and becomes a ${q.tokenDef.name}.`); g.upd(); return t; };
 const reveal5=async(g,p)=>{ const q=await K.pickPlayer(g,p,"Reveal the top 5 cards of whose deck?",true); const L=q.deck.slice(-5); if(!L.length) return; g.log(`Revealed: ${L.map(c=>c.def.name).join(', ')}.`); const c=await K.pick(g,p,L.slice().reverse(),'Purge a revealed card','purge'); if(c) await K.purge(g,c); for(const x of L.filter(x=>x!==c)){ const i=q.deck.indexOf(x); if(i>=0) q.deck.splice(i,1); } q.deck.push(...L.filter(x=>x!==c)); shuffle(q.deck,g.rng); g.upd(); };
-const selfFix=(name,pc)=>C(name,{replaceDestroy:async(g,s,c)=>{ if(c!==s) return false; const q=g.p[s.ctrl]; if(!q.line.some(x=>x!==s)) return false; s.damage=0; s.exhausted=true; s.dying=false; q.line.splice(q.line.indexOf(s),1); if(K.ai(q)||!(await g.ui.option(`Move ${s.def.name} to which flank?`,[{label:'Left',value:true},{label:'Right',value:false}],{p:q}))) q.line.push(s); else q.line.unshift(s); if(pc) s.pc=(s.pc||0)+pc; g.log(`${s.def.name} reassembles.`); g.upd(); return true; }});
+const selfFix=(name,pc)=>C(name,{replaceDestroy:async(g,s,c)=>{ if(c!==s) return false; const q=g.p[s.ctrl]; if(!q.line.some(x=>x!==s)) return false; s.damage=0; s.exhausted=true; s.dying=false; __ls(q.line,s); if(K.ai(q)||!(await g.ui.option(`Move ${s.def.name} to which flank?`,[{label:'Left',value:true},{label:'Right',value:false}],{p:q}))) q.line.push(s); else q.line.unshift(s); if(pc) s.pc=(s.pc||0)+pc; g.log(`${s.def.name} reassembles.`); g.upd(); return true; }});
 
 /* WORLDS COLLIDE */
 for(const n of ['Alaka','Mega Alaka']) C(n,{entersReady:(g,s,c,p)=>c===s&&usedFight(g,p)});
@@ -4791,7 +4793,7 @@ C('Borr Nit’s Touch',{play:async(g,{p})=>{ await reveal5(g,p); }});
 C('E’e on the Fringes',{kw:{elusive:true},on_discard:async(g,s,c,q)=>{ if(q.id!==s.ctrl||g.cur!==q.id||!K.isH(c,'Dis')) return; const x=await K.pick(g,q,g.p.flatMap(z=>z.discard).filter(y=>K.isH(y,'Dis')),'You may purge a Dis card from a discard pile to steal 1Æ','purge',true); if(x){ await K.purge(g,x); await K.steal(g,q,1); } }});
 C('Hapsis',{on_destroyed:async(g,s,c)=>{ if(c.ctrl!==s.ctrl&&c._fightWith===s.uid&&g.inPlay(s)){ s.ward=true; await g.draw(g.p[s.ctrl],1); } }});
 C('Quant',{reap:async(g,{p})=>{ let used=false; p.mayPlay=c=>!used&&c.def.type==='Action'&&!K.isH(c,'Logos'); p.mayPlayUse=()=>{ used=true; }; }});
-C('Thorium Plasmate',{play:async(g,{p})=>{ const t=await K.pick(g,p,g.creaturesOf(O(g,p)),'Move an enemy creature anywhere in its battleline','move'); if(!t) return; if(K.ai(p)) g.p[t.ctrl].line.splice(g.p[t.ctrl].line.indexOf(t),1)&&g.p[t.ctrl].line.splice(Math.floor(g.p[t.ctrl].line.length/2),0,t); else await moveAnywhere(g,p,t); const n=g.neighbors(t).filter(x=>K.sharesHouse(x,t)).length; if(n){ await K.dmg(g,t,2*n); await g.checkDeaths(); } }});
+C('Thorium Plasmate',{play:async(g,{p})=>{ const t=await K.pick(g,p,O(g,p).line.filter(x=>g.isCreature(x)),'Move an enemy creature anywhere in its battleline','move'); if(!t) return; if(K.ai(p)) __ls(g.p[t.ctrl].line,t)&&g.p[t.ctrl].line.splice(Math.floor(g.p[t.ctrl].line.length/2),0,t); else await moveAnywhere(g,p,t); const n=g.neighbors(t).filter(x=>K.sharesHouse(x,t)).length; if(n){ await K.dmg(g,t,2*n); await g.checkDeaths(); } }});
 C('Dr. Milli',{play:async(g,{p,self})=>{ const n=g.creaturesOf(O(g,p)).length-g.creaturesOf(p).filter(c=>c!==self).length; for(let i=0;i<n&&p.deck.length;i++) p.archives.push(p.deck.pop()); g.upd(); }});
 C('Mini Groupthink Tank',{playfightreap:async(g,{p})=>{ await dmgPick(g,p,K.creatures(g).filter(c=>g.neighbors(c).filter(n=>K.sharesHouse(n,c)).length>=2),8,'Deal 8D to a creature that shares a house with 2 neighbors'); }});
 selfFix('Reassembling Automaton',0); selfFix('Self-Bolstering Automata',2);
@@ -4961,7 +4963,7 @@ C('The Quiet Anvil',{keyCostFn:()=>-2,on_forge:async(g,s)=>{ await g.destroyArti
 C('Hugger-Mugger',{kw:{elusive:true},play:async(g,{p,self})=>{ await K.capture(g,self,1); if(O(g,p).keys>p.keys) await K.steal(g,p,1); }});
 
 /* ÆMBER SKIES / AGE OF ASCENSION / DARK TIDINGS / DRACONIAN MEASURES */
-C('De-Animator',{kw:{elusive:true},playreap:async(g,{p})=>{ const t=await K.pick(g,p,K.creatures(g),'Put a mineralize counter on a creature (it becomes an artifact)','target'); if(!t) return; const q=g.p[t.ctrl]; q.line.splice(q.line.indexOf(t),1); t._origDef=t.def; t.mineral=1; t.def=Object.assign({},t.def,{type:'Artifact',abilities:[GA(['action'],async(g2,{self})=>{ await g2.destroyArtifact(self); },'Action: Destroy this artifact.')],st:{},kw:{}}); q.artifacts.push(t); g.log(`${t.def.name} is mineralized and becomes an artifact.`); g.upd(); }});
+C('De-Animator',{kw:{elusive:true},playreap:async(g,{p})=>{ const t=await K.pick(g,p,K.creatures(g),'Put a mineralize counter on a creature (it becomes an artifact)','target'); if(!t) return; const q=g.p[t.ctrl]; __ls(q.line,t); t._origDef=t.def; t.mineral=1; t.def=Object.assign({},t.def,{type:'Artifact',abilities:[GA(['action'],async(g2,{self})=>{ await g2.destroyArtifact(self); },'Action: Destroy this artifact.')],st:{},kw:{}}); q.artifacts.push(t); g.log(`${t.def.name} is mineralized and becomes an artifact.`); g.upd(); }});
 C('Quantum Mouse',{bonusSwap:(g,s,p,k)=>p.id===s.ctrl&&k==='draw'?['discard']:null});
 C('Refined Adhesive',{});
 C('Po’s Pixies',{kw:{elusive:true}});
@@ -7020,7 +7022,7 @@ gormangeist:{
     if(id==='mansion'){ if(!p.isAI) await g.ui.advPanel(this.panel(g)); return; }
     if(id==='omni'){ const a=p.artifacts.find(x=>x.uid===+arg); if(!a||a.exhausted) return; a.exhausted=true;
       if(a.def.omni==='tome'){ for(let r=0;r<(this.haunted(g)?2:1);r++){ const L=[...boss.line,...p.line].filter(c=>g.isCreature(c)&&g.inPlay(c)); if(!L.length) break; const t=p.isAI?(boss.line.find(c=>!c.def.reaper)||boss.line[0]||L[0]):await g.chooseOne(p,L,'Forbidden Tome: shuffle a creature into its owner\'s deck','returnHand',{p}); if(!t) break;
-          if(t.ctrl===1&&t.def.isBoss){ const sp=t.spec; t.dying=true; boss.line.splice(boss.line.indexOf(t),1); if(t.def.reaper) s.arch.push(sp); else { s.deck.push(sp); shuffle(s.deck,g.rng); } g.log(`📕 ${t.def.name} is shuffled into the adventure deck.`,'house'); }
+          if(t.ctrl===1&&t.def.isBoss){ const sp=t.spec; t.dying=true; __ls(boss.line,t); if(t.def.reaper) s.arch.push(sp); else { s.deck.push(sp); shuffle(s.deck,g.rng); } g.log(`📕 ${t.def.name} is shuffled into the adventure deck.`,'house'); }
           else await g.leavePlay(t,'deckShuffle'); } }
       else { const rows=boss.bzone.filter(c=>c.def.mansion).map(c=>`<div class="room here"><b>${esc(c.def.mname)}</b><small>back: ${esc(this.backName(c.def.inst&&c.def.inst.b)||'nothing')}</small></div>`).join(''); const nxt=s.mdeck[0];
         if(!p.isAI) await g.ui.advPanel(`<h3>🔭 Near-Future Lens</h3><div class="rooms">${rows}<div class="room ahead"><b>Top of the mansion deck: ${esc(nxt?nxt.f:'(empty)')}</b><small>${nxt?'back: '+esc(this.backName(nxt.b)):''}</small></div></div>`); }
@@ -9033,7 +9035,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v63';
+const BUILD_ID='v64';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9141,6 +9143,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:64,items:['🐛 Thorium Plasmate could pick a Skybeast, which duplicated the beast and removed another card. It now only moves creatures in the enemy battleline.','🐛 The same fix for ~20 other cards that move or take control of enemy creatures (Immortal Greking, Elenya the Charming, Aerial Pedlar and every “take control” card): they can no longer pick Skyrealm beasts, Stormkin skyships or Gormangeist mansion cards, and no longer remove the wrong card.']},
   {v:63,items:['📜 The Nantucket panel (and the mansion and depths maps) now scroll inside the window with the Close button always visible, instead of running off the bottom of the screen.']},
   {v:62,items:['🌊 The Abyssal Conspiracy has the official Easy difficulty: the Conspiracy draws 1 card a turn (2 on Normal, 3 on Heroic).','🔱 The Vaultbinder now works as the rulebook says: it starts set aside, and you play it at the Sonitorium while the tide is high (use the Low Tide Omni to raise it). It is no longer hidden at a random location.']},
   {v:61,items:['🌊 The Abyssal Conspiracy rebuilt from your scans: all 42 adventure cards (adds the missing Whirlpool Turrets and Truths Uncovered), with real collector numbers, pips and art.','🗺 The official locations replace the invented ones: Normal uses the gold-banner set and Heroic the black-banner set, 9 each, with their real effects. That includes The Abyss, Hatchery, Sonitorium (play The Vaultbinder at high tide), Bloodreef and Titan’s Gate (6Æ to win on Normal, 9Æ on Heroic). The map shows each location’s art.','🔱 The Vaultbinder, both tide cards and the five seals use their exact card text and art.']},

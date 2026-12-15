@@ -1,11 +1,11 @@
 {
- "version": 63,
- "build": "v63",
+ "version": 64,
+ "build": "v64",
  "date": "2026-12-15",
- "notes": "v63: scrollable adventure panels",
+ "notes": "v64: Thorium Plasmate / take-control fixes in adventures",
  "file": "index.html",
- "size": 10248899,
- "sha256": "b6ad6bed8cf3d130a768482869c5c7685d63b232e0c079965aaba54f38d1ffbf",
+ "size": 10249496,
+ "sha256": "632779c4f85fe1ec381e7aa4f0dbf30d0e1266388da0503fa145b396a8a1079a",
  "minShell": 0,
  "android": {
   "shell": 5,
