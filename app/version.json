@@ -1,11 +1,11 @@
 {
- "version": 60,
- "build": "v60",
+ "version": 61,
+ "build": "v61",
  "date": "2026-12-15",
- "notes": "v60: better learner decks; Delta P / Numquid freeze fixes",
+ "notes": "v61: Abyssal Conspiracy from real cards",
  "file": "index.html",
- "size": 9794681,
- "sha256": "7a74f385d66c31c852a871b6cabf3c55a5e7cd3ac017b166e002712113448c10",
+ "size": 10247482,
+ "sha256": "2060ceccab742d0e4e6d327b137911c92704828add39c3a0cce9a83f1a07b2d1",
  "minShell": 0,
  "android": {
   "shell": 5,
