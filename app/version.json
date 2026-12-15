@@ -1,11 +1,11 @@
 {
- "version": 56,
- "build": "v56",
- "date": "2026-12-14",
- "notes": "v56: Great Hunt safety warnings and return-fire renown",
+ "version": 57,
+ "build": "v57",
+ "date": "2026-12-15",
+ "notes": "v57: Gormangeist complete (Ancestral Timekeeper, Strange Passages)",
  "file": "index.html",
- "size": 6990640,
- "sha256": "044a2aa849231e9a87742d1cd03bc6af79e6b571c38c48d4a66eed3ee2c91144",
+ "size": 7091758,
+ "sha256": "ed916528e8a8e4b44fe8ff5b86e1c87e61c50fc891f81bf4f851f6e4a66509b7",
  "minShell": 0,
  "android": {
   "shell": 5,
