@@ -9137,7 +9137,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v84';
+const BUILD_ID='v85';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9245,6 +9245,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v85',d:'2026-12-16',notes:['Controller: in a card’s panel, left/right now move between Play on left and right flank instead of jumping to the keywords box or hidden manual tools','Waking from sleep: sound, the board and the controller restart cleanly (Steam Deck). The new desktop app (shell 5) also recovers automatically if the window freezes after sleep']},
   {v:'v84',d:'2026-12-16',notes:['Rules fix: Treachery artifacts (the Curse cards, Cursed Loot) now enter play under your opponent’s control, as printed. Before, they wrongly landed on your own side','Drag and drop: the label shows where a card will really go (forced flanks such as Phantasmaquid, Treachery), and either half of a gigantic creature can be dragged']},
   {v:'v83',d:'2026-12-16',notes:['Drag and drop: drag a card from your hand onto the battlefield to play it (mouse and touch). Drop creatures on the left or right flank; Deploy creatures can go between others. Actions, artifacts and upgrades play when dropped anywhere on your side','A green marker and label show where the card will land; cards that can’t be played spring back','Turn it off in Settings → Drag cards to play']},
   {v:'v82',d:'2026-12-16',notes:['Controller: opening a card puts the highlight on its quickest action: Play for cards in hand, Fight for creatures (then Reap, Action, Omni)']},
@@ -12456,7 +12457,7 @@ const Pad=(()=>{
     const lp=document.querySelector('#logPanel.on'); if(lp) return lp;
     return document.querySelector('.screen.on')||document.body;
   }
-  const items=()=>{ const L=layer(); return [...L.querySelectorAll(SEL)].filter(el=>vis(el)&&!el.disabled&&el.getAttribute('aria-disabled')!=='true'&&!el.closest('.dkBody[style*="none"]')&&!(el.parentElement&&el.parentElement.closest(SEL)&&L.contains(el.parentElement.closest(SEL)))); };
+  const items=()=>{ const L=layer(); return [...L.querySelectorAll(SEL)].filter(el=>vis(el)&&!el.disabled&&!(el.tagName!=='SUMMARY'&&el.closest('details:not([open])'))&&!(el.closest('details.tools')&&el.tagName!=='SUMMARY'&&!el.closest('details.tools').open)&&!(el.tagName==='SUMMARY'&&el.closest('.kwg'))&&el.getAttribute('aria-disabled')!=='true'&&!el.closest('.dkBody[style*="none"]')&&!(el.parentElement&&el.parentElement.closest(SEL)&&L.contains(el.parentElement.closest(SEL)))); };
   function setFocus(el,scroll=true){
     if(cur&&cur!==el) cur.classList.remove('gpFocus'); cur=el; if(!el) return;
     el.classList.add('gpFocus'); if(scroll) try{ el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'}); }catch(e){}
@@ -12519,7 +12520,7 @@ const Pad=(()=>{
   function hintBar(){ let h=document.getElementById('gpHints'); if(!active){ if(h) h.remove(); return; } if(h) return; h=document.createElement('div'); h.id='gpHints';
     h.innerHTML='<span><b class="gA">A</b> Select</span><span><b class="gB">B</b> Back</span><span><b class="gX">X</b> Keywords</span><span><b class="gY">Y</b> End turn</span><span><b>LB/RB</b> Zones</span><span><b>☰</b> Menu</span>'; document.body.appendChild(h); }
   function off(){ if(!active) return; active=false; document.body.classList.remove('gpOn'); if(cur) cur.classList.remove('gpFocus'); cur=null; hintBar(); }
-  addEventListener('gamepadconnected',()=>{ if(!raf) poll(); });
+  addEventListener('gamepadconnected',()=>{ if(raf) cancelAnimationFrame(raf); raf=null; prev={}; rep={}; poll(); });
   addEventListener('mousemove',e=>{ if(active&&(Math.abs(e.movementX)+Math.abs(e.movementY))>6) off(); });
   addEventListener('touchstart',off,{passive:true});
   if(navigator.getGamepads&&[...navigator.getGamepads()].some(Boolean)) poll();
@@ -12711,6 +12712,20 @@ const DragPlay=(()=>{
   document.addEventListener('dragstart',e=>{ if(e.target.closest&&e.target.closest('#hand')) e.preventDefault(); },true);
   addEventListener('keydown',e=>{ if(e.key==='Escape'&&D&&D.started) cancel({pointerId:D.pid}); });
   return {get active(){ return !!(D&&D.started); }};
+})();
+
+// ---------- Waking from sleep: restart audio, redraw, reset controller state ----------
+(function(){
+  let hiddenAt=0;
+  function wake(){
+    try{ if(Sound.ctx&&Sound.ctx.state!=='running'){ Sound.ctx.resume().catch(()=>{ try{ Sound.ctx.close(); }catch(e){} Sound.ctx=null; Sound.init&&Sound.init(); Sound.apply&&Sound.apply(); }); } }catch(e){}
+    try{ document.querySelectorAll('.flairCv').forEach(c=>c.remove()); }catch(e){}
+    try{ if(App.g&&document.querySelector('#game.on')) GameUI.render(); }catch(e){}
+    try{ window.dispatchEvent(new Event('gamepadconnected')); }catch(e){}
+  }
+  window.__appResumed=wake;
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) hiddenAt=Date.now(); else if(hiddenAt&&Date.now()-hiddenAt>20000) setTimeout(wake,300); });
+  window.addEventListener('focus',()=>{ if(hiddenAt&&Date.now()-hiddenAt>20000){ hiddenAt=0; setTimeout(wake,300); } });
 })();
 
 </script>

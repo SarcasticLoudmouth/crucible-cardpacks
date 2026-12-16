@@ -1,11 +1,11 @@
 {
- "version": 84,
- "build": "v84",
+ "version": 85,
+ "build": "v85",
  "date": "2026-12-16",
- "notes": "v84: Treachery artifacts fix, drag labels",
+ "notes": "v85: controller card panel nav, wake from sleep",
  "file": "index.html",
- "size": 10432778,
- "sha256": "4fa5020ec8c1deab86e69e390d3059cd71774b73fab46a8c783275fd58a11ec9",
+ "size": 10434314,
+ "sha256": "e398f5f0708aa8eb48b04ddd8a4492a1ee2faccc549e64b054eeb67e347ec07d",
  "minShell": 0,
  "android": {
   "shell": 5,

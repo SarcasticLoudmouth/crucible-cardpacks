@@ -2,10 +2,10 @@
 // Runs the game (one index.html) in a window. Live updates work like the Android app: the newest game is downloaded
 // from the update channel on GitHub into the user's app data, checked (size + SHA-256), and offered with a
 // "Restart now" button. If a downloaded version fails to start, the built-in copy is used instead.
-const { app, BrowserWindow, ipcMain, shell, dialog, session } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, session, powerMonitor } = require('electron');
 const path = require('path'), fs = require('fs'), https = require('https'), crypto = require('crypto');
 
-const SHELL_VERSION = 4;
+const SHELL_VERSION = 5;
 const PLATFORM = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
 const API = 'https://api.github.com/repos/SarcasticLoudmouth/crucible-cardpacks/contents/app/'; // no CDN delay
 const CHANNEL = 'https://raw.githubusercontent.com/SarcasticLoudmouth/crucible-cardpacks/main/app/';
@@ -100,6 +100,17 @@ app.whenReady().then(() => {
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (/^https?:/.test(url)) { e.preventDefault(); shell.openExternal(url); } });
   loadGame();
+  // ---- recover after sleep (Steam Deck / laptops) and from hangs or crashes ----
+  // The game saves after every move, so reloading puts the player straight back into their match.
+  let reloading = false;
+  const reloadGame = why => { if (!win || win.isDestroyed() || reloading) return; reloading = true; console.log('Reloading game:', why); try { win.webContents.reload(); } catch (e) { loadGame(); } setTimeout(() => { reloading = false; }, 8000); };
+  const ping = (ms = 4000) => new Promise(res => { if (!win || win.isDestroyed()) return res(false); const t = setTimeout(() => res(false), ms); win.webContents.executeJavaScript('1').then(() => { clearTimeout(t); res(true); }, () => { clearTimeout(t); res(false); }); });
+  const afterWake = () => { if (!win || win.isDestroyed()) return; setTimeout(async () => { try { win.webContents.invalidate(); win.webContents.executeJavaScript('window.__appResumed&&window.__appResumed()').catch(() => {}); } catch (e) {} if (!(await ping())) reloadGame('no response after wake'); }, 1500); };
+  powerMonitor.on('resume', afterWake); powerMonitor.on('unlock-screen', afterWake);
+  win.webContents.on('unresponsive', () => setTimeout(async () => { if (!(await ping(3000))) reloadGame('unresponsive'); }, 4000));
+  win.webContents.on('render-process-gone', (e, d) => { if (d && d.reason !== 'clean-exit') setTimeout(() => reloadGame('renderer ' + d.reason), 500); });
+  app.on('child-process-gone', (e, d) => { if (d && d.type === 'GPU' && d.reason !== 'clean-exit') setTimeout(() => { try { win.webContents.invalidate(); } catch (x) {} ping().then(ok => { if (!ok) reloadGame('gpu ' + d.reason); }); }, 1500); });
+  win.on('show', () => { try { win.webContents.invalidate(); } catch (e) {} });
   setTimeout(() => checkForUpdate(false), 4000);
   setInterval(() => checkForUpdate(false), 30 * 60 * 1000);
   win.on('focus', () => { if (Date.now() - (global.lastCheck || 0) > 10 * 60 * 1000) { global.lastCheck = Date.now(); checkForUpdate(false); } });
