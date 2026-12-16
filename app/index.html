@@ -2986,7 +2986,7 @@ C('Guilty Hearts',{play:async(g)=>{ for(const c of K.creatures(g).filter(c=>c.ae
 C('Infernal Terran',{playreap:async(g,{p,self})=>{ const c=await K.pick(g,p,p.hand.slice(),'Discard a card','discard'); if(c) await K.discardFromHand(g,p,c); await K.steal(g,p,1); },scrap:async(g,{p,self})=>{ const L=p.hand.filter(c=>c!==self); let n=0; for(const c of L){ n+=bonusAe(c.def); await K.discardFromHand(g,p,c); } await K.steal(g,p,n); }});
 C('Lord Invidius',{kw:{elusive:true},reap:async(g,{p,self})=>{ if(!isCenter(g,self)) return; const t=await K.pick(g,p,flanks(g,O(g,p)),'Take control of an enemy flank creature','steal'); if(t&&takeCtrl(g,p,t)){ t.exhausted=true; t.def=Object.assign({},t.def,{extraHouses:[...(t.def.extraHouses||[]),'Dis']}); g.upd(); } }});
 C('Maleficorn',{on_damage:async(g,s,c,n)=>{ if(g._bonusDmg&&c.ctrl!==s.ctrl&&!g._maleficorn){ g._maleficorn=true; try{ await K.dmg(g,c,1); } finally { g._maleficorn=false; } } }});
-C('Phantasmaquid',{forceFlank:(g,s,c,p)=>p.id!==s.ctrl&&g.isCreature(c)?'left':false,on_turnEnd:async(g,s,p)=>{ if(p.id===s.ctrl&&!g.creaturesOf(O(g,p)).length) await g.destroy(s); }});
+C('Phantasmaquid',{forceFlank:(g,s,c,p)=>p.id!==s.ctrl&&g.isCreature(c)?'left':false,on_turnEnd:async(g,s,p)=>{ if(p.id===s.ctrl&&!g.creaturesOf(O(g,p)).length){ g.log(`${s.def.name}: no enemy creatures in play at the end of your turn, so it destroys itself.`); await g.destroy(s); } }});
 C('Ritual of Tognath',{play:async(g,{p})=>{ const L=await K.pickN(g,p,g.creaturesOf(p),2,2,'Destroy 2 friendly creatures','sacrifice'); for(const c of L) await g.destroy(c); }});
 C('Shadow of Dis',{play:async(g,{p})=>{ g._shadowOfDis={pid:p.id,until:g.turn+1}; g.log("Enemy creatures' text boxes are blank until the start of your next turn."); }});
 C('Soul Snatcher',{on_destroyed:async(g,s,c)=>{ if(g.isCreature(c)) await g.gain(g.p[c.owner],1,s); }});
@@ -9052,7 +9052,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v68';
+const BUILD_ID='v69';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9160,6 +9160,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v69',d:'2026-12-16',notes:['Phantasmaquid now says in the log why it destroyed itself (no enemy creatures at the end of your turn)']},
   {v:'v68',d:'2026-12-16',notes:['Phone: press and hold a card to see just its keywords in a quick popup beside it (tap still opens the full card)']},
   {v:'v67',d:'2026-12-16',notes:['Keyword explanations: hover a card (desktop) or tap it (phone) to see what each keyword, trigger and bonus icon means','📖 Keyword guide in the game bar lists every keyword in your deck and which cards use it','Deck viewer has a Keyword guide too, great for sealed and random decks']},
   {v:'v66',d:'2026-12-15',notes:['Great Hunt: Icarus 2.0 now shows its card art']},

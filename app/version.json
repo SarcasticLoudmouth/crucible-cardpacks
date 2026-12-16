@@ -1,11 +1,11 @@
 {
- "version": 68,
- "build": "v68",
+ "version": 69,
+ "build": "v69",
  "date": "2026-12-16",
- "notes": "v68: press and hold for quick keyword popup",
+ "notes": "v69: Phantasmaquid log message",
  "file": "index.html",
- "size": 10267132,
- "sha256": "17da9b3dd3fb64b828957be6707a0835953a22c52f059b6532eb095ccb686fe7",
+ "size": 10267376,
+ "sha256": "99be541d50b743d38b35eda09c7d63a9f661afdcc72a0cf11ff98abe50a85d67",
  "minShell": 0,
  "android": {
   "shell": 5,
