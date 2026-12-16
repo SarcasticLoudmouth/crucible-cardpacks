@@ -1,11 +1,11 @@
 {
- "version": 97,
- "build": "v97",
+ "version": 98,
+ "build": "v98",
  "date": "2026-12-16",
- "notes": "Fixed Legendary AI planning moves leaking into the real game log",
+ "notes": "New: sync decks, trophies and records between devices (Settings \u2192 Sync devices)",
  "file": "index.html",
- "size": 10481879,
- "sha256": "d2f7bd01289882d7360bcb4f0e1938a88c3207ab5bb1d5d1e2949acecea67723",
+ "size": 10497274,
+ "sha256": "24b55d98fb49c075c07de30f9b66f561eac7d82c8332414c173a60aef30c5aa0",
  "minShell": 0,
  "android": {
   "shell": 5,
