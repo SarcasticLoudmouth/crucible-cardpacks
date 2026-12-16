@@ -5,7 +5,7 @@
 const { app, BrowserWindow, ipcMain, shell, dialog, session, powerMonitor } = require('electron');
 const path = require('path'), fs = require('fs'), https = require('https'), crypto = require('crypto');
 
-const SHELL_VERSION = 5;
+const SHELL_VERSION = 6;
 const PLATFORM = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
 const API = 'https://api.github.com/repos/SarcasticLoudmouth/crucible-cardpacks/contents/app/'; // no CDN delay
 const CHANNEL = 'https://raw.githubusercontent.com/SarcasticLoudmouth/crucible-cardpacks/main/app/';
@@ -97,7 +97,7 @@ app.whenReady().then(() => {
     h['Access-Control-Allow-Origin'] = ['*']; cb({ responseHeaders: h }); });
   win = new BrowserWindow({ width: 1280, height: 860, backgroundColor: '#0B0D1A', autoHideMenuBar: true, title: 'Crucible Adventures',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: false, nodeIntegration: false, sandbox: false } });
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url) || /^steam:\/\/open\/keyboard/.test(url)) shell.openExternal(url).catch(() => {}); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (/^https?:/.test(url)) { e.preventDefault(); shell.openExternal(url); } });
   loadGame();
   // ---- recover after sleep (Steam Deck / laptops) and from hangs or crashes ----
