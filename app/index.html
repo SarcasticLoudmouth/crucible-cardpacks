@@ -646,6 +646,11 @@ body:not(.ingame) #histStrip{display:none}
 #histStrip{left:8px}.hTile{margin-right:10px}
 .hsLines{margin-top:10px;display:flex;flex-direction:column;gap:4px;max-width:520px}
 .hsL{font-size:12.5px;line-height:1.4;color:#e8e6f2;padding:5px 8px;border-radius:8px;background:#ffffff0a}.hsL i{font-style:normal;font-weight:800;color:#ffd77a;margin-right:6px}.hsL b{color:#fff}
+@media (min-width:1000px){
+  #advList>.adv{order:10}
+  #advList>.adv[data-quick]{order:1} #advList>.adv[data-adv="duel"]{order:2}
+  #advList>.adv[data-online]{order:3} #advList>.adv[data-rogue]{order:4}
+}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -9226,7 +9231,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v93';
+const BUILD_ID='v94';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9334,6 +9339,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v94',d:'2026-12-16',notes:['PC home screen: Duel an AI Archon now sits top right, Vault Run beside Online Battle, adventures below']},
   {v:'v93',d:'2026-12-16',notes:['History shows the full story of each action, step by step: bonus icons (what each pip did and to which card), the fight (who attacked whom, their power, damage both ways, elusive), the card’s own ability, and abilities that triggered on other cards','History tiles show the target too, and the acting card shows what happened to it (e.g. damage it took)']},
   {v:'v92',d:'2026-12-16',notes:['Visual game log: each action is a row of card pictures and icons (⚔ 💀 −3 🔗 ✋ 🗑 …) you can hover or tap to see it on the board. Switch to the text log any time','Phone: the history strip is hidden; open the log instead. Tapping an entry shows it on the board without jumping around, then brings you back to the log']},
   {v:'v91',d:'2026-12-16',notes:['📜 Interactive history: a Hearthstone-style strip of recent actions beside the board. Hover (or tap) a tile or a log line to see what happened: arrows on the board from attacker to target, highlights on the cards involved, and a summary of damage, kills 💀, attachments 🔗, captures, returns, discards and more']},
