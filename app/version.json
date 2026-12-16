@@ -1,11 +1,11 @@
 {
- "version": 79,
- "build": "v79",
+ "version": 80,
+ "build": "v80",
  "date": "2026-12-16",
- "notes": "v79: sinister Keyraken symbol",
+ "notes": "v80: controller navigation fixes",
  "file": "index.html",
- "size": 10417087,
- "sha256": "1aef957f044988be48e26964c88e6d2ca226ee3776b1e87e75ed39f13836570d",
+ "size": 10419374,
+ "sha256": "a31919a507cc87e804416d402ae168bd7f4d2db80d9fc695af73f61c641cf855",
  "minShell": 0,
  "android": {
   "shell": 5,

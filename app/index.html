@@ -9017,7 +9017,7 @@ const Shell={
     // close the topmost overlay first
     if($('#coach')&&$('#coach').classList.contains('on')){ $('#coach').classList.remove('on'); return; }
     if($('#sheet')&&$('#sheet').classList.contains('on')){ GameUI.closeSheet(); return; }
-    const m=$('#modal'); if(m&&m.classList.contains('on')){ const ghost=[...m.querySelectorAll('.mbtns button')].pop(); if(ghost) ghost.click(); return; }
+    const m=$('#modal'); if(m&&m.classList.contains('on')){ const B=[...m.querySelectorAll('.mbtns button')]; const safe=/^\W*(resume|cancel|close|back|later|no\b|keep playing|not now|stay|done|ok\b|got it)/i; const pick=B.find(b=>safe.test(b.textContent.trim()))||(B.length===1?B[0]:B.filter(b=>b.classList.contains('ghost')&&!/abandon|quit|leave|delete|remove|forfeit|concede/i.test(b.textContent)).pop()); if(pick) pick.click(); return; }
     if($('#logPanel').classList.contains('on')){ $('#logPanel').classList.remove('on'); return; }
     const cur=(document.querySelector('.screen.on')||{}).id;
     if(cur==='game'){ this.pauseMenu(); return; }
@@ -9126,7 +9126,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v79';
+const BUILD_ID='v80';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9234,6 +9234,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v80',d:'2026-12-16',notes:['Controller: menus now move exactly where you point; nothing jumps diagonally or backwards on any screen','Controller: when choosing a target, the highlight jumps straight to the first valid target','Back (controller B or Android back) on a dialog now always picks the safe option (Resume / Cancel), never Abandon','Locked puzzles are skipped by the controller highlight']},
   {v:'v79',d:'2026-12-16',notes:['Keyraken house symbol redrawn: a black, sinister octopus with glowing red eyes']},
   {v:'v78',d:'2026-12-16',notes:['Keyraken house symbol is now an octopus']},
   {v:'v77',d:'2026-12-16',notes:['Keyraken and Ouboros are now proper houses with their own colours and symbols (Menagerie and Draconian Measures decks)','Redemption gets a symbol too']},
@@ -12427,7 +12428,7 @@ const Pad=(()=>{
     const lp=document.querySelector('#logPanel.on'); if(lp) return lp;
     return document.querySelector('.screen.on')||document.body;
   }
-  const items=()=>{ const L=layer(); return [...L.querySelectorAll(SEL)].filter(el=>vis(el)&&!el.closest('.dkBody[style*="none"]')&&!(el.matches('[data-uid]')&&el.parentElement&&el.parentElement.closest('[data-uid]'))); };
+  const items=()=>{ const L=layer(); return [...L.querySelectorAll(SEL)].filter(el=>vis(el)&&!el.disabled&&el.getAttribute('aria-disabled')!=='true'&&!el.closest('.dkBody[style*="none"]')&&!(el.parentElement&&el.parentElement.closest(SEL)&&L.contains(el.parentElement.closest(SEL)))); };
   function setFocus(el,scroll=true){
     if(cur&&cur!==el) cur.classList.remove('gpFocus'); cur=el; if(!el) return;
     el.classList.add('gpFocus'); if(scroll) try{ el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'}); }catch(e){}
@@ -12435,17 +12436,28 @@ const Pad=(()=>{
   }
   function defaultFocus(){ const L=items(); if(!L.length) return null; const lay=layer();
     if(lay.id==='game'){ const hp=lay.querySelector('.hpick'); if(hp&&vis(hp)) return hp;
+      const cs=typeof GameUI!=='undefined'&&GameUI.chooseState; if(cs&&cs.cands){ for(const c of cs.cands){ const e=lay.querySelector(`[data-uid="${c.uid}"]`); if(e&&vis(e)) return e; } }
       if(lastUid){ const e=lay.querySelector(`[data-uid="${lastUid}"]`); if(e&&vis(e)) return e; }
       const hand=[...lay.querySelectorAll('#hand [data-uid]')].filter(vis); const can=hand.find(e=>e.classList.contains('can')||e.classList.contains('playable')); return can||hand[0]||L[0]; }
     const closeish=e=>/^(✕|×|x|close)$/i.test((e.textContent||'').trim())||e.classList.contains('back');
-    const prim=L.find(e=>e.tagName==='BUTTON'&&!e.classList.contains('ghost')&&!closeish(e))||L.find(e=>e.tagName==='BUTTON'&&!closeish(e)); return prim||L[0]; }
+    const prim=L.find(e=>e.tagName!=='INPUT'&&e.tagName!=='TEXTAREA'&&e.tagName!=='SELECT'&&!e.classList.contains('ghost')&&!closeish(e)&&!(e.tagName==='BUTTON'&&lay.classList.contains('screen')&&e.closest('.gtop')))||L.find(e=>e.tagName==='BUTTON'&&!closeish(e)); return prim||L[0]; }
   function ensure(){ if(!cur||!vis(cur)||!layer().contains(cur)) setFocus(defaultFocus()); }
   function move(dx,dy){
-    ensure(); if(!cur) return; const L=items().filter(e=>e!==cur); const a=cur.getBoundingClientRect(); const ax=a.left+a.width/2, ay=a.top+a.height/2;
-    let best=null, bs=1e9;
-    for(const e of L){ const r=e.getBoundingClientRect(); const x=r.left+r.width/2, y=r.top+r.height/2; const px=(x-ax)*dx+(y-ay)*dy; if(px<=4) continue;
-      const ox=Math.abs(dx?(y-ay):(x-ax)); const s=px+ox*2.2; if(s<bs){ bs=s; best=e; } }
-    if(best) setFocus(best); else if(layer().id!=='game'){ const sc=scroller(); if(sc) sc.scrollBy({top:dy*160,left:dx*160,behavior:'smooth'}); }
+    ensure(); if(!cur) return; const L=items().filter(e=>e!==cur&&!e.contains(cur)&&!cur.contains(e)); const a=cur.getBoundingClientRect();
+    const H=dx!==0; const acx=a.left+a.width/2, acy=a.top+a.height/2;
+    let band=null, bandS=1e9, cone=null, coneS=1e9;
+    for(const e of L){ const b=e.getBoundingClientRect(); const bcx=b.left+b.width/2, bcy=b.top+b.height/2;
+      // must be genuinely in that direction
+      const ahead=H?(dx>0?(b.left>=a.right-6||bcx>a.right):(b.right<=a.left+6||bcx<a.left)):(dy>0?(b.top>=a.bottom-6||bcy>a.bottom):(b.bottom<=a.top+6||bcy<a.top));
+      if(!ahead) continue;
+      const gap=Math.max(0,H?(dx>0?b.left-a.right:a.left-b.right):(dy>0?b.top-a.bottom:a.top-b.bottom));
+      const ov=H?Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top):Math.min(a.right,b.right)-Math.max(a.left,b.left);
+      const orth=H?Math.abs(bcy-acy):Math.abs(bcx-acx);
+      if(ov>Math.min(8,(H?Math.min(a.height,b.height):Math.min(a.width,b.width))*0.25)){ const sc=gap*1000+orth; if(sc<bandS){ bandS=sc; band=e; } }
+      else { const prim=H?Math.abs(bcx-acx):Math.abs(bcy-acy); if(orth<=prim){ const sc=prim+orth*2; if(sc<coneS){ coneS=sc; cone=e; } } }
+    }
+    const t=band||cone; if(t){ setFocus(t); return; }
+    if(!H){ const sc=scroller(); if(sc&&layer().id!=='game') sc.scrollBy({top:dy*200,behavior:'smooth'}); }
   }
   function scroller(){ const lay=layer(); const box=lay.querySelector('.mbox')||lay; for(let e=cur||box;e&&e!==document.body;e=e.parentElement){ const cs=getComputedStyle(e); if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight) return e; } return document.scrollingElement; }
   function zone(step){ const lay=layer(); if(lay.id!=='game') return; const Z=['#hand','#myLine,#myArts','#midBar','#oppLine,#oppArts,#oppBZ','.gtop,#oppBar,#myBar'].map(s=>[...lay.querySelectorAll(s)].flatMap(z=>[...z.querySelectorAll(SEL)]).filter(vis)).filter(z=>z.length);
@@ -12482,8 +12494,8 @@ const Pad=(()=>{
   addEventListener('touchstart',off,{passive:true});
   if(navigator.getGamepads&&[...navigator.getGamepads()].some(Boolean)) poll();
   // keep focus sensible after re-renders
-  { const r0=GameUI.render; GameUI.render=function(){ const r=r0.apply(this,arguments); if(active&&GameUI.houseState&&!(cur&&cur.classList.contains('hpick')&&cur.isConnected)&&!document.querySelector('#modal.on,#sheet.on')){ const hp=document.querySelector('#game .hpick'); if(hp) setFocus(hp,false); } else if(active){ const id=cur&&cur.dataset&&cur.dataset.uid; if(cur&&!cur.isConnected){ const e=id&&document.querySelector(`#game [data-uid="${id}"]`); setFocus(e&&vis(e)?e:defaultFocus(),false); } else if(cur) cur.classList.add('gpFocus'); } return r; }; }
-  return {press,get active(){return active;},focus:setFocus};
+  { const r0=GameUI.render; GameUI.render=function(){ const r=r0.apply(this,arguments); if(active&&GameUI.houseState&&!(cur&&cur.classList.contains('hpick')&&cur.isConnected)&&!document.querySelector('#modal.on,#sheet.on')){ const hp=document.querySelector('#game .hpick'); if(hp) setFocus(hp,false); } else if(active&&GameUI.chooseState&&GameUI.chooseState.cands&&!document.querySelector('#modal.on,#sheet.on')&&!(cur&&cur.isConnected&&cur.dataset&&GameUI.chooseState.cands.some(c=>String(c.uid)===cur.dataset.uid))&&!(cur&&cur.isConnected&&cur.closest('#midBar'))){ setFocus(defaultFocus(),false); } else if(active){ const id=cur&&cur.dataset&&cur.dataset.uid; if(cur&&!cur.isConnected){ const e=id&&document.querySelector(`#game [data-uid="${id}"]`); setFocus(e&&vis(e)?e:defaultFocus(),false); } else if(cur) cur.classList.add('gpFocus'); } return r; }; }
+  return {press,get active(){return active;},focus:setFocus,_items:items,_move:d=>({UP:()=>move(0,-1),DOWN:()=>move(0,1),LEFT:()=>move(-1,0),RIGHT:()=>move(1,0)})[d](),_cur:()=>cur,_default:defaultFocus};
 })();
 
 // ---- smooth play animation: your card lifts out of the hand and lands on the battlefield ----
