@@ -1,11 +1,11 @@
 {
- "version": 81,
- "build": "v81",
+ "version": 82,
+ "build": "v82",
  "date": "2026-12-16",
- "notes": "v81: card art retries, priority, connection test",
+ "notes": "v82: controller quick actions",
  "file": "index.html",
- "size": 10422112,
- "sha256": "7908c98e226e91aa653ac437955fdf175581a04b7218ab7a075afb854942fd86",
+ "size": 10422570,
+ "sha256": "b722e3572a2f6fa2718802686f3ec5b9ad1c64da7773207d89637f6bdab23880",
  "minShell": 0,
  "android": {
   "shell": 5,

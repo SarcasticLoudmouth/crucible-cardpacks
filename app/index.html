@@ -9126,7 +9126,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v81';
+const BUILD_ID='v82';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9234,6 +9234,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v82',d:'2026-12-16',notes:['Controller: opening a card puts the highlight on its quickest action: Play for cards in hand, Fight for creatures (then Reap, Action, Omni)']},
   {v:'v81',d:'2026-12-16',notes:['Card art: pictures that fail to load are retried (e.g. if the app starts before Wi-Fi connects)','Card art for your game now loads ahead of background downloads, and the board refreshes as pictures arrive','My decks → 🖼 Art → 🩺 Test connection shows whether card pictures can be reached and saved']},
   {v:'v80',d:'2026-12-16',notes:['Controller: menus now move exactly where you point; nothing jumps diagonally or backwards on any screen','Controller: when choosing a target, the highlight jumps straight to the first valid target','Back (controller B or Android back) on a dialog now always picks the safe option (Resume / Cancel), never Abandon','Locked puzzles are skipped by the controller highlight']},
   {v:'v79',d:'2026-12-16',notes:['Keyraken house symbol redrawn: a black, sinister octopus with glowing red eyes']},
@@ -12449,6 +12450,8 @@ const Pad=(()=>{
     if(el.dataset&&el.dataset.uid&&typeof GameUI!=='undefined'&&App.g){ lastUid=el.dataset.uid; try{ GameUI.preview(+el.dataset.uid); }catch(e){} }
   }
   function defaultFocus(){ const L=items(); if(!L.length) return null; const lay=layer();
+    if(lay.id==='sheet'){ const B=L.filter(e=>e.tagName==='BUTTON'); const RANK=[/^Fight/i,/^Play$|Play on right flank/i,/Play/i,/^Reap/i,/Use Action/i,/Use Omni/i,/Remove stun/i];
+      for(const re of RANK){ const b=B.find(e=>re.test(e.textContent.trim())); if(b) return b; } }
     if(lay.id==='game'){ const hp=lay.querySelector('.hpick'); if(hp&&vis(hp)) return hp;
       const cs=typeof GameUI!=='undefined'&&GameUI.chooseState; if(cs&&cs.cands){ for(const c of cs.cands){ const e=lay.querySelector(`[data-uid="${c.uid}"]`); if(e&&vis(e)) return e; } }
       if(lastUid){ const e=lay.querySelector(`[data-uid="${lastUid}"]`); if(e&&vis(e)) return e; }
