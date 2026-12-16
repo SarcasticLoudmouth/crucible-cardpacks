@@ -1533,7 +1533,7 @@ class Game{
       let pos = opts.flank==='left'?0:p.line.length;
       if(typeof opts.pos==='number' && this.kw(c,'deploy')) pos=opts.pos;
       p.line.splice(pos,0,c);
-    } else if(t==='Artifact'){ p.artifacts.push(c); }
+    } else if(t==='Artifact'){ if(this.kw(c,'treachery')){ const o=this.opp(p); c.ctrl=o.id; o.artifacts.push(c); this.log(`Treachery: ${c.def.name} enters play under ${o.name}'s control.`); } else p.artifacts.push(c); }
     else if(t==='Upgrade'&&c.def.st.noAttach){ /* attaches through its own Play ability */ }
     else if(t==='Upgrade'){
       const all=[...p.line,...this.opp(p).line];
@@ -9137,7 +9137,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v83';
+const BUILD_ID='v84';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9245,6 +9245,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v84',d:'2026-12-16',notes:['Rules fix: Treachery artifacts (the Curse cards, Cursed Loot) now enter play under your opponent’s control, as printed. Before, they wrongly landed on your own side','Drag and drop: the label shows where a card will really go (forced flanks such as Phantasmaquid, Treachery), and either half of a gigantic creature can be dragged']},
   {v:'v83',d:'2026-12-16',notes:['Drag and drop: drag a card from your hand onto the battlefield to play it (mouse and touch). Drop creatures on the left or right flank; Deploy creatures can go between others. Actions, artifacts and upgrades play when dropped anywhere on your side','A green marker and label show where the card will land; cards that can’t be played spring back','Turn it off in Settings → Drag cards to play']},
   {v:'v82',d:'2026-12-16',notes:['Controller: opening a card puts the highlight on its quickest action: Play for cards in hand, Fight for creatures (then Reap, Action, Omni)']},
   {v:'v81',d:'2026-12-16',notes:['Card art: pictures that fail to load are retried (e.g. if the app starts before Wi-Fi connects)','Card art for your game now loads ahead of background downloads, and the board refreshes as pictures arrive','My decks → 🖼 Art → 🩺 Test connection shows whether card pictures can be reached and saved']},
@@ -12641,7 +12642,9 @@ const DragPlay=(()=>{
   let D=null, swallowUntil=0;
   const on=()=>App.settings.dragPlay!==false;
   const myTurn=()=>App.g&&!App.g.over&&GameUI.mainRes&&!GameUI.busy&&!GameUI.chooseState&&!document.querySelector('#modal.on');
-  function playAct(uid){ const g=App.g; if(!g) return null; const me=g.p[GameUI.me]; return g.legal(me).find(a=>a.t==='play'&&a.c.uid===uid)||null; }
+  function playAct(uid){ const g=App.g; if(!g) return null; const me=g.p[GameUI.me]; const L=g.legal(me); let a=L.find(a=>a.t==='play'&&a.c.uid===uid); if(a) return a;
+    // gigantic: dragging either half plays the creature (the game plays it from the bottom half)
+    const c=me.hand.find(x=>x.uid===uid); if(c&&c.def.gigantic){ a=L.find(x=>x.t==='play'&&x.c!==c&&x.c.def.name===c.def.name&&x.c.def.gigantic); if(a) return a; } return null; }
   function zoneRect(){ const ids=['myLine','myArts','midBar']; let r=null; for(const id of ids){ const e=document.getElementById(id); if(!e) continue; const b=e.getBoundingClientRect(); if(b.width<2) continue; r=r?{left:Math.min(r.left,b.left),top:Math.min(r.top,b.top),right:Math.max(r.right,b.right),bottom:Math.max(r.bottom,b.bottom)}:{left:b.left,top:b.top,right:b.right,bottom:b.bottom}; } return r; }
   function overBoard(x,y){ const r=zoneRect(); if(!r) return false; const pad=26; const opp=document.getElementById('oppLine'); const top=opp?Math.min(r.top,opp.getBoundingClientRect().top):r.top; return x>=r.left-pad&&x<=r.right+pad&&y>=top-pad&&y<=r.bottom+pad; }
   // where in my battleline a creature would land: index 0..n
@@ -12652,8 +12655,12 @@ const DragPlay=(()=>{
   function label(t){ let l=document.getElementById('dpLabel'); if(!t){ if(l) l.remove(); return; } if(!l){ l=document.createElement('div'); l.id='dpLabel'; document.body.appendChild(l); } l.textContent=t; }
   function target(x,y){ // decide what a drop here would do
     if(!overBoard(x,y)) return null; const c=D.card; const isCr=c.def.type==='Creature';
+    try{ if(App.g.kw(c,'treachery')||/^Treachery\b/.test(c.def.text||'')) return {opts:{},txt:'Treachery: enters your opponent’s side'}; }catch(e){}
     if(!isCr) return {opts:{},txt:c.def.type==='Upgrade'?'Play (then pick a creature)':'Play'};
-    const g=App.g, me=g.p[GameUI.me]; const s=slot(x); if(!s.n) return {opts:{},txt:'Play',mx:null};
+    const g=App.g, me=g.p[GameUI.me];
+    let ff=null; try{ ff=g.hookVal?g.hookVal('forceFlank',c,me):null; }catch(e){}
+    const s=slot(x); if(!s.n) return {opts:{},txt:c.def.gigantic?'Play (gigantic)':'Play',mx:null};
+    if(ff){ const pos=ff==='left'?0:s.n; const ref=s.els[pos<s.n?pos:s.n-1].getBoundingClientRect(); return {opts:{flank:ff},txt:(ff==='left'?'◀ Left flank':'Right flank ▶')+' (forced)',mx:pos<s.n?ref.left-5:ref.right+5,my:ref.top+ref.height/2}; }
     const deploy=g.kw(c,'deploy'); let pos=s.pos;
     if(!deploy&&pos>0&&pos<s.n){ const L=s.els[0].getBoundingClientRect(), R=s.els[s.n-1].getBoundingClientRect(); pos=(x-L.left)<(R.right-x)?0:s.n; }
     const opts=pos===0?{flank:'left'}:pos===s.n?{flank:'right'}:{pos};

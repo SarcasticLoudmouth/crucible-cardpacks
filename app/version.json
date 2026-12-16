@@ -1,11 +1,11 @@
 {
- "version": 83,
- "build": "v83",
+ "version": 84,
+ "build": "v84",
  "date": "2026-12-16",
- "notes": "v83: drag and drop to play",
+ "notes": "v84: Treachery artifacts fix, drag labels",
  "file": "index.html",
- "size": 10431424,
- "sha256": "ad5bb6c95b5cc0a87af22518521d05f6125c11cbd41c3cd1cdf619a545b46de9",
+ "size": 10432778,
+ "sha256": "4fa5020ec8c1deab86e69e390d3059cd71774b73fab46a8c783275fd58a11ec9",
  "minShell": 0,
  "android": {
   "shell": 5,
