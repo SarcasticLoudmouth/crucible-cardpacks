@@ -600,6 +600,36 @@ body.gpOn:not(.ingame) #game.on{padding-bottom:0}
   #side{display:none!important}
   #logPanel{top:0!important;height:100vh!important;box-sizing:border-box}
 }
+#histStrip{position:fixed;left:6px;top:120px;z-index:25;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+body:not(.ingame) #histStrip{display:none}
+.hTile{position:relative;width:48px;height:48px;border-radius:12px;background:#1b1f3d center 28%/cover no-repeat;border:2px solid var(--hc);box-shadow:0 4px 10px #0008;cursor:pointer;transition:transform .12s}
+.hTile.mine{box-shadow:0 0 0 2px #5aa8ff88,0 4px 10px #0008}.hTile.theirs{box-shadow:0 0 0 2px #ff5a5a88,0 4px 10px #0008}
+.hTile:hover{transform:scale(1.12) translateX(3px)}
+.hTile i{position:absolute;right:-6px;bottom:-6px;font-style:normal;font-size:13px;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;background:#0d0b1e;border:1px solid #ffffff44}
+.hTile b{position:absolute;left:-6px;top:-6px;font-size:14px}
+.hTile .hG{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;color:#fff}
+.hTile:nth-child(n+10){display:none}
+@media (min-width:1000px) and (min-height:560px){ #game.on{padding-left:66px!important} }
+@media (max-width:999px){ #histStrip{top:34%;bottom:auto;left:auto;right:3px;gap:5px} .hTile{width:34px;height:34px;border-radius:9px} .hTile:nth-child(n+6){display:none} .hTile i{width:16px;height:16px;font-size:10px;right:-5px;bottom:-5px} }
+#logList .lg.hasH{cursor:pointer;border-radius:6px}#logList .lg.hasH:hover{background:#ffffff12}
+#histPop{position:fixed;z-index:72;min-width:220px;max-width:min(560px,92vw);padding:10px 12px 12px;border-radius:16px;background:#12102aee;border:1px solid #ffffff2a;box-shadow:0 20px 50px #000c;pointer-events:none;animation:gzIn .14s ease-out}
+.hsHead{font-size:13px;margin-bottom:8px;color:#ddd}.hsHead.mine{border-left:3px solid #5aa8ff;padding-left:7px}.hsHead.theirs{border-left:3px solid #ff5a5a;padding-left:7px}.hsHead b{color:#fff}
+.hsBody{display:flex;align-items:center;gap:10px}
+.hsCard{position:relative;width:74px;height:104px;border-radius:9px;background:linear-gradient(160deg,color-mix(in srgb,var(--hc) 45%,#1b1f3d),#11142a) center/cover no-repeat;border:2px solid var(--hc);overflow:hidden;flex:0 0 auto}
+.hsCard.big{width:150px;height:210px;border-radius:12px}
+.hsCard .hsN{padding:6px;font-weight:800;font-size:12px;color:#fff}.hsCard.big .hsN{font-size:15px}
+.hsCard .hsName{position:absolute;left:0;right:0;bottom:0;padding:3px 5px;font-size:10px;font-weight:700;color:#fff;background:linear-gradient(0deg,#000c,#0000)}
+.hsArrow{font-size:26px;color:#ffd77a}
+.hsTgts{display:flex;flex-wrap:wrap;gap:8px;max-width:340px}
+.hsT{display:flex;flex-direction:column;align-items:center;gap:3px}
+.hsTags{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;max-width:90px}.hsTags span{font-size:11px;font-weight:800;padding:1px 6px;border-radius:8px;background:#0008;color:#fff}.hsTags span.kill{background:#6b2bb5}
+.hsExtra{margin-top:8px;font-size:12px;color:#ffd77a}
+@media (max-width:999px){ .hsCard.big{width:64px;height:90px} .hsCard{width:50px;height:70px} .hsCard .hsN{font-size:10px;padding:4px} .hsTags{max-width:70px} #histPop{left:50%!important;top:64px!important;transform:translateX(-50%);max-width:94vw;padding:8px 10px} .hsHead{margin-bottom:5px} }
+#histSvg{position:fixed;inset:0;z-index:71;pointer-events:none}
+.hArrow{filter:drop-shadow(0 0 6px #000) drop-shadow(0 0 3px currentColor);stroke-dasharray:1000;stroke-dashoffset:1000;animation:hDraw .35s ease-out forwards}
+@keyframes hDraw{to{stroke-dashoffset:0}}
+.card.histHl{outline:3px solid #ff7a3d!important;outline-offset:2px;box-shadow:0 0 24px #ff7a3daa!important;z-index:6}
+.card.histHl.src{outline-color:#ffd77a!important;box-shadow:0 0 24px #ffd77aaa!important}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -9180,7 +9210,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v90';
+const BUILD_ID='v91';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9288,6 +9318,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v91',d:'2026-12-16',notes:['📜 Interactive history: a Hearthstone-style strip of recent actions beside the board. Hover (or tap) a tile or a log line to see what happened: arrows on the board from attacker to target, highlights on the cards involved, and a summary of damage, kills 💀, attachments 🔗, captures, returns, discards and more']},
   {v:'v90',d:'2026-12-16',notes:['PC: hovering a card with the mouse shows the big card pop-up','PC: the card preview panel is gone and the game log is hidden until you press the 📜 Log button, so the board uses the whole window']},
   {v:'v89',d:'2026-12-16',notes:['Drag and drop: a released creature now flies straight from where you let go to its place on the battlefield (no more trip back to your hand)']},
   {v:'v88',d:'2026-12-16',notes:['Controller button guide now only shows during games']},
@@ -12863,6 +12894,88 @@ const DragPlay=(()=>{
   document.addEventListener('focusin',e=>{ const t=e.target; if(!t||!/^(INPUT|TEXTAREA)$/.test(t.tagName)||/^(checkbox|radio|range|file)$/i.test(t.type||'')) return; if(typeof Pad==='undefined'||!Pad.active) return;
     if(/Linux/.test(navigator.userAgent)&&/Electron/.test(navigator.userAgent)){ try{ window.open('steam://open/keyboard','_blank'); }catch(x){} }
     if(Date.now()-hinted>8000){ hinted=Date.now(); App.toast('⌨ On Steam Deck: press STEAM + X to type'); } },true);
+})();
+
+// ---------- Interactive history: Hearthstone-style action tiles + hoverable log, with arrows on the board ----------
+const Hist=(()=>{
+  let G=[], cur=null, gid=0, game=null;
+  const ICON={play:'▶',fight:'⚔',reap:'✋',action:'⚡',omni:'⚡',discard:'🗑',unstun:'💫',turn:'⟳',forge:'🔑'};
+  const VERB={play:'played',fight:'attacked',reap:'reaped with',action:'used',omni:'used',discard:'discarded',unstun:'removed stun from',turn:'start of turn',forge:'forged a key'};
+  function snap(c){ if(!c||!c.def) return null; const d=c.def; let art=null; try{ art=(ArtStore.full&&ArtStore.full(d))||ArtStore.get(d); }catch(e){}
+    return {uid:c.uid,name:d.name,house:d.house,type:d.type,ctrl:c.ctrl,art,power:d.type==='Creature'&&game&&game.inPlay(c)?game.power(c):d.power}; }
+  function start(kind,actor,p){ cur={id:++gid,kind,actor:snap(actor),pid:p?p.id:null,turn:game?game.turn:0,fx:[],logs:[]}; G.push(cur); if(G.length>80) G.shift(); }
+  function add(e){ if(!cur) start('turn',null,game&&game.p[game.cur]); cur.fx.push(e); }
+  function end(g){ if(!cur) return; const a=cur.actor; if(a&&a.type==='Upgrade'&&g){ for(const c of [...g.p[0].line,...g.p[1].line,...g.p[0].bzone,...g.p[1].bzone]) if((c.upgrades||[]).some(u=>u.uid===a.uid)) cur.fx.push({k:'attach',c:snap(c)}); } refresh(); }
+  function record(ev){ if(!ev||!game) return; const g=game;
+    switch(ev.type){
+      case 'turn': end(g); start('turn',null,ev.p); break;
+      case 'fight': add({k:'attack',from:snap(ev.a),c:snap(ev.d)}); break;
+      case 'damage': if(ev.n>0) add({k:'damage',c:snap(ev.c),n:ev.n}); break;
+      case 'destroy': add({k:'destroy',c:snap(ev.c)}); break;
+      case 'heal': add({k:'heal',c:snap(ev.c),n:ev.n}); break;
+      case 'status': if(['stun','ward','exhaust','enrage','ready','power','weak','token'].includes(ev.s)) add({k:'status',c:snap(ev.c),s:ev.s}); break;
+      case 'ward': add({k:'status',c:snap(ev.c),s:'ward'}); break;
+      case 'leave': if(ev.dest&&ev.dest!=='discard') add({k:'leave',c:snap(ev.c),dest:ev.dest}); break;
+      case 'discard': if(!(cur&&cur.kind==='discard'&&cur.actor&&ev.c&&cur.actor.uid===ev.c.uid)) add({k:'discard',c:snap(ev.c)}); break;
+      case 'aember': { const toP=ev.to&&ev.to.hand!==undefined, fromP=ev.from&&ev.from.hand!==undefined;
+        if(!toP&&ev.to&&ev.to.def) add({k:'capture',c:snap(ev.to),n:ev.n}); else if(toP&&fromP) add({k:'steal',p:ev.to.id,n:ev.n}); else if(toP) add({k:'gain',p:ev.to.id,n:ev.n}); break; }
+      case 'aemberLoss': add({k:'lose',p:ev.p&&ev.p.id,n:ev.n}); break;
+      case 'forge': add({k:'forge',p:ev.p&&ev.p.id,color:ev.color}); break;
+      case 'ability': if(ev.c&&(!cur||!cur.actor||cur.actor.uid!==ev.c.uid)) add({k:'trigger',c:snap(ev.c)}); break;
+    } }
+  function attach(g){ game=g; G=[]; cur=null; gid=0; const a0=g.act.bind(g);
+    g.act=async function(p,a,o){ end(g); start(a.t,a.c,p); try{ return await a0(p,a,o); } finally{ end(g); cur=null; } }; refresh(); }
+  // ---- rendering ----
+  const tileArt=s=>s&&s.art?`background-image:url('${String(s.art).replace(/'/g,'%27')}')`:'';
+  const hc=s=>s?houseMeta(s.house).c:'#555';
+  function interesting(h){ return h.kind!=='turn'||h.fx.length; }
+  function refresh(){ const strip=document.getElementById('histStrip'); if(!strip) return; const L=G.filter(interesting).slice(-12).reverse(); const me=GameUI.me;
+    strip.innerHTML=L.map(h=>{ const a=h.actor||(h.fx[0]&&(h.fx[0].c||h.fx[0].from)); const icon=h.kind==='turn'?(h.fx.some(f=>f.k==='forge')?'🔑':'⟳'):(ICON[h.kind]||'•'); const kill=h.fx.some(f=>f.k==='destroy');
+      return `<div class="hTile ${h.pid===me?'mine':'theirs'}" data-h="${h.id}" style="--hc:${hc(a)};${tileArt(a)}">${a&&!a.art?`<span class="hG">${houseMeta(a.house).g}</span>`:''}<i>${icon}</i>${kill?'<b>💀</b>':''}</div>`; }).join(''); }
+  // tag log lines with their action
+  { const l0=GameUI.log; GameUI.log=function(m,cls){ const r=l0.apply(this,arguments); try{ const li=document.getElementById('logList').firstElementChild; if(li&&cur){ li.dataset.h=cur.id; li.classList.add('hasH'); cur.logs.push(m); } }catch(e){} return r; }; }
+  // record every game event (including during replays, so undo/resume keep the history)
+  { const f0=GameUI.fx; GameUI.fx=function(ev){ try{ record(ev); }catch(e){} return f0.apply(this,arguments); }; }
+  { const a0=GameUI.attach; GameUI.attach=function(g){ const r=a0.apply(this,arguments); try{ attach(g); ensureStrip(); }catch(e){ console.warn(e); } return r; }; }
+  function ensureStrip(){ if(document.getElementById('histStrip')) return; const s=document.createElement('div'); s.id='histStrip'; document.getElementById('game').appendChild(s); }
+
+  // ---- hover visualisation ----
+  const LBL={damage:f=>`−${f.n}`,destroy:()=>'💀',heal:f=>`+${f.n} ♥`,capture:f=>`✋ ${f.n}Æ`,attach:()=>'🔗',discard:()=>'🗑',trigger:()=>'✨',attack:()=>'⚔',
+    status:f=>({stun:'💫 stun',ward:'🛡 ward',exhaust:'💤',enrage:'😡',ready:'↺ ready',power:'▲',weak:'▼',token:'＋'})[f.s]||f.s, leave:f=>({hand:'↩ hand',deck:'⤓ deck',deckTop:'⤓ deck',deckBottom:'⤓ deck',deckShuffle:'⤓ deck',archives:'📦 archived',purge:'🔥 purged',purged:'🔥 purged'})[f.dest]||('→ '+f.dest)};
+  const COL={attack:'#ff5a4e',damage:'#ff7a3d',destroy:'#c77dff',heal:'#7ee081',capture:'#f2c14e',attach:'#ffd77a',status:'#7fc8ff',leave:'#7fc8ff',discard:'#aaa',trigger:'#ffd77a'};
+  function summary(h){ const me=GameUI.me; const who=h.pid===me?'You':(game&&game.p[h.pid]?game.p[h.pid].name:'Opponent');
+    const merged=new Map(); const extra=[];
+    for(const f of h.fx){ if(f.c&&f.k!=='trigger'){ const k=f.c.uid; const m=merged.get(k)||{c:f.c,tags:[],kinds:new Set()}; m.tags.push(LBL[f.k]?LBL[f.k](f):f.k); m.kinds.add(f.k); merged.set(k,m); }
+      else if(f.k==='steal') extra.push(`${f.p===me?'You':'They'} stole ${f.n}Æ`); else if(f.k==='gain') extra.push(`${f.p===me?'You':'They'} gained ${f.n}Æ`); else if(f.k==='lose') extra.push(`${f.p===me?'You':'They'} lost ${f.n}Æ`); else if(f.k==='forge') extra.push(`🔑 ${f.p===me?'You':'They'} forged a ${f.color||''} key`); else if(f.k==='trigger') extra.push(`✨ ${esc(f.c.name)} triggered`); }
+    if(h.actor) merged.delete(h.actor.uid);
+    const card=(s,big)=>`<div class="hsCard ${big?'big':''}" style="--hc:${hc(s)};${tileArt(s)}">${s.art?'':`<div class="hsN">${houseMeta(s.house).g} ${esc(s.name)}</div>`}<div class="hsName">${esc(s.name)}</div></div>`;
+    const tgt=[...merged.values()].slice(0,6).map(m=>`<div class="hsT">${card(m.c)}<div class="hsTags">${[...new Set(m.tags)].map(t=>`<span class="${m.kinds.has('destroy')&&t==='💀'?'kill':''}">${t}</span>`).join('')}</div></div>`).join('');
+    const an=h.actor?`<b>${esc(h.actor.name)}</b>`:''; const att=h.fx.find(f=>f.k==='attack');
+    const head=h.kind==='turn'?(h.pid===me?'Start of your turn':'Start of their turn'):h.kind==='fight'?`${an} attacked ${att?`<b>${esc(att.c.name)}</b>`:''}`:h.kind==='reap'?`${an} reaped`:h.kind==='play'?`${who} played ${an}`:h.kind==='discard'?`${who} discarded ${an}`:`${who} used ${an}`;
+    return `<div class="hsHead ${h.pid===me?'mine':'theirs'}">${head}</div><div class="hsBody">${h.actor?card(h.actor,true):''}${tgt?`<div class="hsArrow">➜</div><div class="hsTgts">${tgt}</div>`:''}</div>${extra.length?`<div class="hsExtra">${extra.map(esc).join('<br>')}</div>`:''}`; }
+  function el(uid){ return uid==null?null:document.querySelector(`#game [data-uid="${uid}"]`); }
+  function center(e){ const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; }
+  function show(id,anchor){ const h=G.find(x=>x.id===+id); if(!h) return; hide();
+    const p=document.createElement('div'); p.id='histPop'; p.innerHTML=summary(h); document.body.appendChild(p);
+    const W=innerWidth; if(anchor){ const r=anchor.getBoundingClientRect(); const left=r.right+12+p.offsetWidth<W?r.right+12:Math.max(8,r.left-12-p.offsetWidth); p.style.left=left+'px'; p.style.top=Math.max(8,Math.min(innerHeight-p.offsetHeight-8,r.top-20))+'px'; }
+    // arrows on the board
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.id='histSvg'; svg.setAttribute('width',W); svg.setAttribute('height',innerHeight);
+    let src=h.actor&&el(h.actor.uid); if(!src) src=p.querySelector('.hsCard.big'); const out=[];
+    const seen=new Set(); if(src&&src.dataset&&src.dataset.uid) src.classList.add('histHl','src');
+    for(const f of h.fx){ if(!f.c||f.k==='trigger') continue; const key=f.c.uid+':'+(f.k==='attack'?'a':'x'); if(seen.has(key)) continue; seen.add(key);
+      const from=f.k==='attack'&&f.from?el(f.from.uid)||src:src; const to=el(f.c.uid); if(!to||!from||to===from) continue; to.classList.add('histHl'); out.push([from,to,COL[f.k]||'#fff',f.k]); }
+    const ns='http://www.w3.org/2000/svg'; const defs=document.createElementNS(ns,'defs'); svg.appendChild(defs);
+    out.forEach(([a,b,col,k],i)=>{ const [x1,y1]=center(a), [x2,y2]=center(b); const mx=(x1+x2)/2, my=(y1+y2)/2-Math.min(120,Math.hypot(x2-x1,y2-y1)*0.25);
+      const m=document.createElementNS(ns,'marker'); m.setAttribute('id','ha'+i); m.setAttribute('viewBox','0 0 10 10'); m.setAttribute('refX','6'); m.setAttribute('refY','5'); m.setAttribute('markerWidth','5'); m.setAttribute('markerHeight','5'); m.setAttribute('orient','auto'); m.innerHTML=`<path d="M0,0 L10,5 L0,10 z" fill="${col}"/>`; defs.appendChild(m);
+      const path=document.createElementNS(ns,'path'); path.setAttribute('d',`M${x1},${y1} Q${mx},${my} ${x2},${y2}`); path.setAttribute('stroke',col); path.setAttribute('stroke-width','5'); path.setAttribute('fill','none'); path.setAttribute('stroke-linecap','round'); path.setAttribute('marker-end',`url(#ha${i})`); path.setAttribute('class','hArrow'); svg.appendChild(path);
+      if(k==='destroy'||k==='attack'){ const t=document.createElementNS(ns,'text'); t.setAttribute('x',x2); t.setAttribute('y',y2+8); t.setAttribute('text-anchor','middle'); t.setAttribute('font-size','30'); t.textContent=k==='destroy'?'💀':'⚔'; svg.appendChild(t); } });
+    document.body.appendChild(svg); }
+  function hide(){ const p=document.getElementById('histPop'); if(p) p.remove(); const s=document.getElementById('histSvg'); if(s) s.remove(); document.querySelectorAll('.histHl').forEach(e=>e.classList.remove('histHl','src')); }
+  document.addEventListener('mouseover',e=>{ const t=e.target.closest&&e.target.closest('[data-h]'); if(t&&(t.closest('#histStrip')||t.closest('#logList'))) show(t.dataset.h,t.closest('#histStrip')?t:t); },true);
+  document.addEventListener('mouseout',e=>{ const t=e.target.closest&&e.target.closest('[data-h]'); if(!t) return; const to=e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('[data-h]'); if(to===t) return; hide(); },true);
+  // touch: tap a tile or log line to see it for a few seconds
+  document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-h]'); if(!t||!(t.closest('#histStrip')||t.closest('#logList'))) return; if(matchMedia('(hover:hover) and (pointer:fine)').matches) return; e.stopPropagation(); const lp=document.getElementById('logPanel'); if(lp&&lp.classList.contains('on')) lp.classList.remove('on'); show(t.dataset.h,t.closest('#histStrip')?t:null); clearTimeout(show._t); show._t=setTimeout(hide,3500); },true);
+  return {show,hide,get list(){ return G; }};
 })();
 
 </script>

@@ -1,11 +1,11 @@
 {
- "version": 90,
- "build": "v90",
+ "version": 91,
+ "build": "v91",
  "date": "2026-12-16",
- "notes": "v90: hover pop-up, full-width desktop board",
+ "notes": "v91: interactive history with arrows",
  "file": "index.html",
- "size": 10452052,
- "sha256": "f9605ba42ff3944066f62011918e841a8ef3425d8ebfee43e7261472f41e18d6",
+ "size": 10467404,
+ "sha256": "34faa0a2ff6ebfec78d3f628933fb9d6b60837a9ca5ecc5228a1cdda6fbc08c8",
  "minShell": 0,
  "android": {
   "shell": 5,
