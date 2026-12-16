@@ -1,11 +1,11 @@
 {
- "version": 67,
- "build": "v67",
+ "version": 68,
+ "build": "v68",
  "date": "2026-12-16",
- "notes": "v67: keyword explanations and deck keyword guide",
+ "notes": "v68: press and hold for quick keyword popup",
  "file": "index.html",
- "size": 10263953,
- "sha256": "f2b4b6263146ca21890e47f68cf849d4a2e74e7c648b8efb68b603a0cd054638",
+ "size": 10267132,
+ "sha256": "17da9b3dd3fb64b828957be6707a0835953a22c52f059b6532eb095ccb686fe7",
  "minShell": 0,
  "android": {
   "shell": 5,

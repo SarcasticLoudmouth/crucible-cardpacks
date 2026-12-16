@@ -496,6 +496,11 @@ body.cb .hp.low .hpf{background-image:repeating-linear-gradient(45deg,#0005 0 3p
 .kwgd{padding:8px 10px;margin-bottom:6px;border-radius:10px;background:#ffffff0c;border:1px solid #ffffff18}
 .kwgh{display:flex;justify-content:space-between;align-items:center}.kwgh b{color:#ffd77a}.kwgh span{font-size:11px;background:#ffffff1c;border-radius:9px;padding:1px 7px}
 .kwgx{font-size:13px;margin:3px 0;color:#eee}.kwgc{font-size:11.5px;color:#ffffff99}
+#game [data-uid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.kwPop{position:fixed;z-index:9999;max-height:70vh;overflow:auto;background:#141228f2;border:1px solid #ffd77a66;border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.35;box-shadow:0 10px 30px #000c;animation:kwIn .12s ease-out}
+.kwPh{font-weight:800;color:#ffd77a;font-size:12px;margin-bottom:2px}
+.card.kwHeld{outline:2px solid #ffd77a;outline-offset:1px}
+@keyframes kwIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -9047,7 +9052,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v67';
+const BUILD_ID='v68';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9155,6 +9160,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v68',d:'2026-12-16',notes:['Phone: press and hold a card to see just its keywords in a quick popup beside it (tap still opens the full card)']},
   {v:'v67',d:'2026-12-16',notes:['Keyword explanations: hover a card (desktop) or tap it (phone) to see what each keyword, trigger and bonus icon means','📖 Keyword guide in the game bar lists every keyword in your deck and which cards use it','Deck viewer has a Keyword guide too, great for sealed and random decks']},
   {v:'v66',d:'2026-12-15',notes:['Great Hunt: Icarus 2.0 now shows its card art']},
   {v:'v65',d:'2026-12-15',notes:['Card names that wrap to two lines are no longer cut off on the battlefield or in hand']},
@@ -10709,6 +10715,36 @@ const KWG=(()=>{
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
   // deck viewer button
   const vd=App.viewDeckObj; App.viewDeckObj=function(d){ const r=vd.apply(this,arguments); setTimeout(()=>{ const box=document.querySelector('#modal.on .mbox'); if(!box||box.querySelector('#kwgDeck')) return; const h=box.querySelector('h3'); if(!h) return; const b=document.createElement('button'); b.className='sm ghost'; b.id='kwgDeck'; b.textContent='📖 Keyword guide'; b.style.margin='0 0 8px'; b.onclick=()=>KWG.openDeck(d); h.after(b); },20); return r; };
+})();
+
+// press-and-hold (touch only): quick keyword popup beside the card; tap still opens the full sheet
+(function(){
+  const HOLD=420; let tm=null, sx=0, sy=0, el=null, held=false, until=0, eat=false;
+  const pop=()=>document.getElementById('kwPop');
+  const hide=()=>{ const p=pop(); if(p) p.remove(); document.querySelectorAll('.card.kwHeld').forEach(x=>x.classList.remove('kwHeld')); };
+  const cancel=()=>{ if(tm){ clearTimeout(tm); tm=null; } };
+  function show(cardEl){
+    const uid=+cardEl.dataset.uid; const c=GameUI.findCard&&GameUI.findCard(uid); if(!c) return; const g=App.g;
+    const L=KWG.terms(c.def,c,g); hide(); cardEl.classList.add('kwHeld');
+    const p=document.createElement('div'); p.id='kwPop'; p.className='kwPop';
+    p.innerHTML=`<div class="kwPh">${esc(c.def.name)}</div>`+(L.length?L.map(t=>`<div class="kwgi"><b>${esc(t.l)}</b> ${esc(t.d)}</div>`).join(''):'<div class="kwgi muted">No keywords on this card.</div>');
+    document.body.appendChild(p);
+    const r=cardEl.getBoundingClientRect(), W=innerWidth, H=innerHeight, pw=Math.min(260,W-16); p.style.width=pw+'px';
+    const ph=p.offsetHeight; let x=r.right+8; if(x+pw>W-8) x=r.left-8-pw; if(x<8) x=Math.max(8,Math.min(W-pw-8,r.left+r.width/2-pw/2));
+    let y=r.top+r.height/2-ph/2; if(x===Math.max(8,Math.min(W-pw-8,r.left+r.width/2-pw/2))&&(x+pw>r.left&&x<r.right)) y=r.top-ph-8<8?r.bottom+8:r.top-ph-8;
+    y=Math.max(8,Math.min(H-ph-8,y)); p.style.left=x+'px'; p.style.top=y+'px';
+    if(navigator.vibrate) try{ navigator.vibrate(12); }catch(e){}
+  }
+  document.addEventListener('pointerdown',e=>{
+    eat=false; if(pop()){ hide(); eat=true; return; }
+    if(e.pointerType!=='touch') return; const c=e.target.closest('#game [data-uid]'); if(!c) return;
+    el=c; sx=e.clientX; sy=e.clientY; cancel(); tm=setTimeout(()=>{ tm=null; held=true; show(el); },HOLD);
+  },true);
+  document.addEventListener('pointermove',e=>{ if(tm&&Math.hypot(e.clientX-sx,e.clientY-sy)>10) cancel(); },true);
+  document.addEventListener('pointerup',()=>{ cancel(); if(held){ held=false; until=Date.now()+450; } },true); document.addEventListener('pointercancel',cancel,true);
+  document.addEventListener('click',e=>{ if(held||eat||Date.now()<until){ until=0; eat=false; e.stopPropagation(); e.preventDefault(); } },true);
+  document.addEventListener('contextmenu',e=>{ if(e.target.closest&&e.target.closest('#game [data-uid]')) e.preventDefault(); },true);
+  addEventListener('scroll',()=>{ if(pop()) hide(); },true);
 })();
 
 </script>
