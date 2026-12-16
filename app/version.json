@@ -1,11 +1,11 @@
 {
- "version": 87,
- "build": "v87",
+ "version": 88,
+ "build": "v88",
  "date": "2026-12-16",
- "notes": "v87: real-card starter decks, upgrade drop, card zoom, drag sounds, tips",
+ "notes": "v88: controller hints only in game",
  "file": "index.html",
- "size": 10448438,
- "sha256": "b54a12afe2cd5483b8f6af2c880c9766fb8bb1dd82e62255a7026a620489142e",
+ "size": 10448619,
+ "sha256": "f95bdc82486098d2417a21e901662707ef4d11c3a5af8ead6dcf3dec61b0ad7b",
  "minShell": 0,
  "android": {
   "shell": 5,

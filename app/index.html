@@ -594,6 +594,8 @@ body.dragging #hand .card:hover{transform:none}
 .tipRow{font-size:13.5px;margin:5px 0;line-height:1.4}.tipRow b{color:#ffd77a}
 .tipRow .gA,.tipRow .gB,.tipRow .gX,.tipRow .gY{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;color:#fff;font-size:11px}
 .tipRow .gA{background:#3c9a4a}.tipRow .gB{background:#b8403a}.tipRow .gX{background:#3a6fc0}.tipRow .gY{background:#c9a227}
+body:not(.ingame) #gpHints{display:none}
+body.gpOn:not(.ingame) #game.on{padding-bottom:0}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -9174,7 +9176,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v87';
+const BUILD_ID='v88';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9282,6 +9284,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v88',d:'2026-12-16',notes:['Controller button guide now only shows during games']},
   {v:'v87',d:'2026-12-16',notes:['Starter decks rebuilt from real Call of the Archons cards, so they show card art (same names and houses)','Drag and drop: drop an upgrade on a creature to attach it straight away; the dragged card gets out of the way when the game asks for a target','Controller: card zoom shows the highlighted card big beside it (LT toggles)','Drag and drop has sounds and a little vibration','A short How to play screen before your first game (Settings → Show controls)','Steam Deck: selecting a text box with the controller opens the Steam keyboard (new desktop app) or shows how']},
   {v:'v86',d:'2026-12-16',notes:['Card panel: the keywords box now sits right above the Play / Fight buttons (controller: press up to reach it)']},
   {v:'v85',d:'2026-12-16',notes:['Controller: in a card’s panel, left/right now move between Play on left and right flank instead of jumping to the keywords box or hidden manual tools','Waking from sleep: sound, the board and the controller restart cleanly (Steam Deck). The new desktop app (shell 5) also recovers automatically if the window freezes after sleep']},
