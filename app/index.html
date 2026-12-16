@@ -518,6 +518,8 @@ body.cb .hp.low .hpf{background-image:repeating-linear-gradient(45deg,#0005 0 3p
 #pzBar{position:relative;z-index:5;margin:4px auto 6px;width:min(560px,calc(100% - 16px));box-sizing:border-box;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 8px 6px 12px;border-radius:12px;background:#0f1a2ee6;border:1px solid #7ee08155;box-shadow:0 6px 20px #0008;font-size:13px}
 .pzBG{line-height:1.3}.pzBB{display:block;font-size:11.5px;color:#ffd77a}
 .pzBA{display:flex;gap:6px;align-items:center;flex-shrink:0}
+#artPill{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;background:#141228ee;border:1px solid #ffffff22;font-size:12px;box-shadow:0 6px 18px #0008;pointer-events:none}
+.apBar{display:inline-block;width:60px;height:5px;border-radius:3px;background:#ffffff22;overflow:hidden;vertical-align:middle}.apBar.wide{width:120px}.apBar i{display:block;height:100%;background:linear-gradient(90deg,#f2c14e,#ffd77a)}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -7810,6 +7812,7 @@ const App={
     { const r0=g.rng; g._rc=0; g.rng=function(){ g._rc++; return r0.apply(this,arguments); }; }
     if(P.rogue&&typeof Rogue!=='undefined') Rogue.applyBattle(g,P); if(P.pzMode&&typeof PzCore!=='undefined') PzCore.apply(g,P);
     ArtStore.preload(P.deck); ArtStore.preload(P.opp);
+    if(typeof ArtDL!=='undefined'&&!(resume&&resume.events&&resume.events.length)){ try{ await ArtDL.ready([P.deck,P.opp],1500); }catch(e){} }
     this.g=g; GameUI.attach(g);
     if(resume&&resume.events&&resume.events.length){ GameUI.replay=resume.events.slice(); GameUI.rIdx=0; $('#restoring').classList.add('on'); }
     else { GameUI.rec=[]; }
@@ -9070,7 +9073,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v70';
+const BUILD_ID='v71';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9178,6 +9181,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v71',d:'2026-12-16',notes:['Card art is now saved on your device once downloaded, so it loads instantly and works offline','Adventure deck art downloads automatically in the background on first launch','Importing a deck downloads its art straight away','Games wait a moment for card art before showing the board, so cards no longer pop in','My decks → Download card art: grab art for your decks, or for every card']},
   {v:'v70',d:'2026-12-16',notes:['🧩 Puzzles: 18 hand-made puzzles in 4 chapters (Basics, Tactics, Combos, Master), single-turn and two-turn, all with real cards and verified solvable','Earn up to 3 stars per puzzle: solve it, solve without hints, hit the bonus goal. 3 hints per puzzle, undo and restart allowed','📅 Daily Puzzle with streaks','10 new puzzle trophies, plus puzzle cosmetics: 2 playmats, Puzzle Piece key, Falling Pieces flair, 5 titles, a 🧩 avatar and the Puzzle Box banner']},
   {v:'v69',d:'2026-12-16',notes:['Phantasmaquid now says in the log why it destroyed itself (no enemy creatures at the end of your turn)']},
   {v:'v68',d:'2026-12-16',notes:['Phone: press and hold a card to see just its keywords in a quick popup beside it (tap still opens the full card)']},
@@ -12224,6 +12228,81 @@ const Puzzles=(()=>{
   { const r0=GameUI.render; GameUI.render=function(){ const r=r0.apply(this,arguments); try{ bar(); }catch(e){} return r; }; }
   { const u0=App.undo; App.undo=function(){ if(App.cur&&App.cur.pzMode) App.cur.undos=(App.cur.undos||0)+1; return u0.apply(this,arguments); }; }
   return {open,play,afterGame,daily,brief};
+})();
+
+// ---------- Card art downloads: keep Master Vault art on the device, warm art before a game, bulk download ----------
+const ArtDL=(()=>{
+  let cors=null; // true: images can be saved permanently; false: server blocks saving, browser cache only
+  const keyOf=u=>ArtStore.slug(u.split('?')[0].split('/').pop());
+  const has=u=>!!ArtStore.urls[keyOf(u)];
+  const okUrl=u=>u&&/^https:\/\//.test(u);
+  const allowed=()=>App.settings.remoteArt!==false;
+  function warm(u,ms=15000){ return new Promise(res=>{ if(ArtStore.remote[u]==='ok') return res('cached'); let done=false; const fin=v=>{ if(done) return; done=true; ArtStore.remote[u]=v==='cached'?'ok':'fail'; res(v); };
+    try{ const im=new Image(); im.onload=()=>fin('cached'); im.onerror=()=>fin('fail'); im.src=u; }catch(e){ fin('fail'); } setTimeout(()=>fin('fail'),ms); }); }
+  async function save(u){
+    if(!okUrl(u)) return 'skip'; if(has(u)) return 'have';
+    if(cors!==false){
+      try{ const r=await fetch(u,{mode:'cors',cache:'force-cache'}); if(!r.ok) throw new Error('http '+r.status); const b=await r.blob(); if(!/^image\//.test(b.type||'image/')) throw new Error('type');
+        await ArtStore.put(keyOf(u),b); ArtStore.remote[u]='ok'; cors=true; store.set('kf_art_cors',true); return 'saved'; }
+      catch(e){ const w=await warm(u); if(w==='cached'&&cors===null){ cors=false; store.set('kf_art_cors',false); } return w; }
+    }
+    return warm(u);
+  }
+  const urlsOfDeck=d=>{ try{ return [...new Set((d.cards||[]).map(c=>makeDef(c).img).filter(okUrl))]; }catch(e){ return []; } };
+  function deckById(id){ const L=[...(App.allDecks?App.allDecks():[]),...App.decks]; try{ const lad=ladder(); for(const k in lad) L.push(...lad[k]); }catch(e){} return L.find(d=>d.id===id); }
+  const ADV_DECKS=['real-heroic-7','real-heroic-9','real-normal-3','learn-abyssal-x','learn-gorm-x','real-normal-2'];
+  function advUrls(){ const out=new Set(); for(const id of ADV_DECKS){ const d=deckById(id); if(d) urlsOfDeck(d).forEach(u=>out.add(u)); } try{ for(const d of STARTERS) urlsOfDeck(d).forEach(u=>out.add(u)); }catch(e){} return [...out]; }
+  function myUrls(){ const out=new Set(advUrls()); for(const d of App.decks) urlsOfDeck(d).forEach(u=>out.add(u)); return [...out]; }
+  function allUrls(){ const out=new Set(myUrls()); for(const r of REAL_CARDS){ if(r[8]) out.add(r[8][0]==='~'?REAL_IMG+r[8].slice(1):r[8]); } return [...out]; }
+
+  // ---- queue (one at a time; jobs run in order) ----
+  const Q=[]; let running=null;
+  function enqueue(label,urls,opts={}){ const job={label,urls:urls.filter(u=>!has(u)),done:0,saved:0,fail:0,cancel:false,onDone:opts.onDone,quiet:opts.quiet}; job.total=job.urls.length; if(!job.total){ opts.onDone&&opts.onDone(job); return job; } Q.push(job); pump(); return job; }
+  async function pump(){ if(running||!Q.length) return; if(!allowed()||navigator.onLine===false){ return; } running=Q.shift(); const job=running; pill(); panelUpd();
+    let i=0; const worker=async()=>{ while(!job.cancel&&i<job.urls.length){ const u=job.urls[i++]; const r=await save(u); job.done++; if(r==='saved') job.saved++; else if(r==='fail') job.fail++; if(job.done%4===0||job.done===job.total){ pill(); panelUpd(); } } };
+    await Promise.all([worker(),worker(),worker(),worker(),worker()]);
+    running=null; job.onDone&&job.onDone(job); pill(); panelUpd();
+    if(!job.quiet&&!job.cancel) App.toast(`🖼 ${job.label}: ${job.total-job.fail} of ${job.total} images ready${cors===false?' (kept in your device’s web cache)':''}.`);
+    pump(); }
+  function cancelAll(){ Q.length=0; if(running) running.cancel=true; }
+
+  // ---- small progress pill ----
+  function pill(){ let p=document.getElementById('artPill'); const j=running; if(!j||(App.g&&!App.g.over)){ if(p) p.remove(); return; }
+    if(!p){ p=document.createElement('div'); p.id='artPill'; document.body.appendChild(p); }
+    p.innerHTML=`🖼 ${esc(j.label)} <b>${j.done}/${j.total}</b><span class="apBar"><i style="width:${Math.round(j.done/j.total*100)}%"></i></span>`; }
+
+  // ---- settings panel (on the deck screen, under Card art) ----
+  function panelUpd(){ const el=document.getElementById('artDL'); if(!el) return; const j=running;
+    el.querySelector('#artDLc').textContent=ArtStore.count();
+    el.querySelector('#artDLs').innerHTML=j?`Downloading ${esc(j.label)}: <b>${j.done}/${j.total}</b> <span class="apBar wide"><i style="width:${Math.round(j.done/j.total*100)}%"></i></span>`:(cors===false?'The image server doesn’t allow saving art permanently, so it is kept in your device’s web cache instead.':'');
+    el.querySelector('#artDLx').style.display=j?'':'none'; }
+  function panel(){ const host=document.getElementById('artDrop'); if(!host||document.getElementById('artDL')) return;
+    const d=document.createElement('div'); d.className='panel'; d.id='artDL';
+    d.innerHTML=`<h3>Download card art</h3><p class="small">Card pictures come from the Master Vault. Download them now so games start with art straight away, even offline. Adventure deck art downloads automatically, and new decks you import get their art too.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sm" id="artDLmine">My decks + adventures</button><button class="sm ghost" id="artDLall">Every card (~2,500 images)</button><button class="sm ghost" id="artDLx" style="display:none">Stop</button></div>
+      <p class="small" id="artDLs" style="margin:8px 0 0"></p><p class="muted small" style="margin:6px 0 0"><b id="artDLc">0</b> images saved on this device. Turn off “Load online card art” in Settings to stop all downloads.</p>`;
+    host.insertAdjacentElement('afterend',d);
+    $('#artDLmine').onclick=()=>{ if(!allowed()) return App.toast('Online card art is turned off in Settings.',true); enqueue('Your decks',myUrls()); panelUpd(); if(!running&&!Q.length) App.toast('All art for your decks is already here.'); };
+    $('#artDLall').onclick=async()=>{ if(!allowed()) return App.toast('Online card art is turned off in Settings.',true); const n=allUrls().filter(u=>!has(u)).length; if(!n) return App.toast('Every card’s art is already here.');
+      const ok=await App.modal(`<h3>Download every card?</h3><p>${n} images, roughly ${Math.round(n*0.17)} MB. Best on Wi-Fi. You can keep playing while it downloads, and stop it any time.</p>`,[{label:'Download',value:1},{label:'Cancel',value:0,cls:'ghost'}]); if(ok){ enqueue('Every card',allUrls()); panelUpd(); } };
+    $('#artDLx').onclick=()=>{ cancelAll(); panelUpd(); };
+    panelUpd(); }
+
+  // ---- warm a game's art before the board appears ----
+  async function ready(decks,ms=1500){ if(!allowed()) return; const U=[]; for(const d of decks) if(d) for(const u of urlsOfDeck(d)) if(!has(u)&&ArtStore.remote[u]!=='ok') U.push(u); if(!U.length) return;
+    const all=Promise.all(U.map(u=>warm(u,ms+500))); await Promise.race([all,new Promise(r=>setTimeout(r,ms))]); enqueue('This game’s decks',U,{quiet:true}); }
+
+  // ---- new decks get their art; adventure decks first for everyone ----
+  function newDecks(){ const seen=new Set(store.get('kf_artdl_decks',[])); const fresh=App.decks.filter(d=>!seen.has(d.id)); if(!fresh.length) return; store.set('kf_artdl_decks',App.decks.map(d=>d.id));
+    const U=[...new Set(fresh.flatMap(urlsOfDeck))]; if(U.length) enqueue(fresh.length===1?`Art for ${fresh[0].name}`:'Art for your decks',U,{quiet:fresh.length>1}); }
+  { const sd=App.saveDecks; App.saveDecks=function(){ const r=sd.apply(this,arguments); try{ setTimeout(newDecks,50); }catch(e){} return r; }; }
+  function boot(){ panel(); cors=store.get('kf_art_cors',null); if(cors===false) cors=null; // re-test once per launch
+    setTimeout(()=>{ if(!allowed()) return; if(!store.get('kf_artdl_adv',false)) enqueue('Adventure deck art',advUrls(),{onDone:j=>{ if(!j.cancel&&j.fail<j.total) store.set('kf_artdl_adv',true); },quiet:false}); newDecks(); },2500); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+  addEventListener('online',()=>pump());
+  { const r0=GameUI.render; GameUI.render=function(){ const r=r0.apply(this,arguments); try{ if(document.getElementById('artPill')&&App.g&&!App.g.over) pill(); }catch(e){} return r; }; }
+  { const h0=App.home; App.home=function(){ const r=h0.apply(this,arguments); try{ pill(); }catch(e){} return r; }; }
+  return {save,ready,enqueue,cancelAll,advUrls,myUrls,allUrls,has,get cors(){return cors;}};
 })();
 
 </script>
