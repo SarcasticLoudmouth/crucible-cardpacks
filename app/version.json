@@ -1,11 +1,11 @@
 {
- "version": 94,
- "build": "v94",
+ "version": 95,
+ "build": "v95",
  "date": "2026-12-16",
- "notes": "v94: PC home layout",
+ "notes": "v95: phone home order",
  "file": "index.html",
- "size": 10476971,
- "sha256": "bd2b7754571b98ebded49079db0652d06f0fc6d5bda7f163d392e129dd1f2ad7",
+ "size": 10477163,
+ "sha256": "d1c2f23ba6bb6e781d70139e79c18429a064287c6b45de75ef75f91186356629",
  "minShell": 0,
  "android": {
   "shell": 5,
