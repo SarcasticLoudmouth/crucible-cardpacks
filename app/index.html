@@ -520,6 +520,15 @@ body.cb .hp.low .hpf{background-image:repeating-linear-gradient(45deg,#0005 0 3p
 .pzBA{display:flex;gap:6px;align-items:center;flex-shrink:0}
 #artPill{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;background:#141228ee;border:1px solid #ffffff22;font-size:12px;box-shadow:0 6px 18px #0008;pointer-events:none}
 .apBar{display:inline-block;width:60px;height:5px;border-radius:3px;background:#ffffff22;overflow:hidden;vertical-align:middle}.apBar.wide{width:120px}.apBar i{display:block;height:100%;background:linear-gradient(90deg,#f2c14e,#ffd77a)}
+.dkTabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;padding:8px 0;margin:0 0 6px;background:linear-gradient(180deg,var(--bg,#0d0b1e) 75%,transparent)}
+.dkTabs button{flex:1;padding:10px 6px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff1f;color:#fff;font-weight:700;font-size:14px}
+.dkTabs button.on{background:linear-gradient(180deg,#f2c14e,#d99a2b);color:#1a1205;border-color:transparent}
+.dkTools input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #ffffff2a;background:#0006;color:#fff;font-size:14px;margin:6px 0 10px}
+.dkSec{margin-bottom:10px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff14;padding:4px 10px}
+.dkSec>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:8px 2px}.dkSec>summary::-webkit-details-marker{display:none}
+.dkSec>summary::before{content:'▸';color:#ffd77a;transition:transform .15s}.dkSec[open]>summary::before{transform:rotate(90deg)}
+.dkN{font-size:11px;background:#ffffff1c;border-radius:9px;padding:1px 8px}
+.dkRows{padding-bottom:6px}.dkRows .drb{flex-wrap:wrap}.dkTabs button{padding:10px 2px;font-size:13px}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -9073,7 +9082,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v72';
+const BUILD_ID='v73';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9181,6 +9190,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v73',d:'2026-12-16',notes:['My decks has tabs: 📚 Decks, 🔍 Cards, ➕ Import and 🖼 Art, so your decks are right at the top','Decks are grouped into Your decks, Learner decks and Starter decks — tap a group to open or close it','Search your decks by name or house']},
   {v:'v72',d:'2026-12-16',notes:['Puzzles: after finishing a puzzle you always return to the Puzzles list, even if you back out of the next puzzle','Menu on a finished board now takes you to the main menu instead of doing nothing']},
   {v:'v71',d:'2026-12-16',notes:['Card art is now saved on your device once downloaded, so it loads instantly and works offline','Adventure deck art downloads automatically in the background on first launch','Importing a deck downloads its art straight away','Games wait a moment for card art before showing the board, so cards no longer pop in','My decks → Download card art: grab art for your decks, or for every card']},
   {v:'v70',d:'2026-12-16',notes:['🧩 Puzzles: 18 hand-made puzzles in 4 chapters (Basics, Tactics, Combos, Master), single-turn and two-turn, all with real cards and verified solvable','Earn up to 3 stars per puzzle: solve it, solve without hints, hit the bonus goal. 3 hints per puzzle, undo and restart allowed','📅 Daily Puzzle with streaks','10 new puzzle trophies, plus puzzle cosmetics: 2 playmats, Puzzle Piece key, Falling Pieces flair, 5 titles, a 🧩 avatar and the Puzzle Box banner']},
@@ -12304,6 +12314,53 @@ const ArtDL=(()=>{
   { const r0=GameUI.render; GameUI.render=function(){ const r=r0.apply(this,arguments); try{ if(document.getElementById('artPill')&&App.g&&!App.g.over) pill(); }catch(e){} return r; }; }
   { const h0=App.home; App.home=function(){ const r=h0.apply(this,arguments); try{ pill(); }catch(e){} return r; }; }
   return {save,ready,enqueue,cancelAll,advUrls,myUrls,allUrls,has,get cors(){return cors;}};
+})();
+
+// ---------- My decks: tabs (Decks / Import / Card art), grouped sections, search ----------
+const DeckOrg=(()=>{
+  let tab='decks'; const open=store.get('kf_deck_secs',{mine:true,learner:false,starter:false});
+  function setup(){
+    const scr=document.getElementById('decks'); if(!scr||scr.querySelector('#dkTabs')) return;
+    const h2=scr.querySelector('h2'); const list=document.getElementById('deckList');
+    const tabs=document.createElement('div'); tabs.id='dkTabs'; tabs.className='dkTabs';
+    tabs.innerHTML=`<button data-dt="decks">📚 Decks</button><button data-dt="cards">🔍 Cards</button><button data-dt="import">➕ Import</button><button data-dt="art">🖼 Art</button>`;
+    h2.insertAdjacentElement('afterend',tabs);
+    // wrap panels into tab bodies
+    const mk=id=>{ const d=document.createElement('div'); d.className='dkBody'; d.dataset.body=id; return d; };
+    const bDecks=mk('decks'), bCards=mk('cards'), bImport=mk('import'), bArt=mk('art');
+    tabs.insertAdjacentElement('afterend',bDecks); bDecks.insertAdjacentElement('afterend',bCards); bCards.insertAdjacentElement('afterend',bImport); bImport.insertAdjacentElement('afterend',bArt);
+    const imp=[...scr.querySelectorAll(':scope > .panel')].find(p=>/Import from Master Vault/.test(p.textContent)); if(imp) bImport.appendChild(imp);
+    for(const id of ['artDrop','artDL','advArtPanel']){ const p=document.getElementById(id); if(p) bArt.appendChild(p); }
+    const tools=document.createElement('div'); tools.className='dkTools'; tools.innerHTML=`<input id="dkFind" placeholder="Search your decks by name or house…">`; bDecks.appendChild(tools);
+    bDecks.appendChild(list);
+    tabs.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{ tab=b.dataset.dt; show(); });
+    $('#dkFind').oninput=filter;
+  }
+  function adopt(){ const ds=document.getElementById('dsBox'); const bc=document.querySelector('#decks .dkBody[data-body="cards"]'); if(ds&&bc&&ds.parentElement!==bc) bc.appendChild(ds); const tabs=document.getElementById('dkTabs'); if(tabs){ const h2=document.querySelector('#decks h2'); if(h2&&h2.nextElementSibling!==tabs) h2.insertAdjacentElement('afterend',tabs); } }
+  function show(){ adopt(); document.querySelectorAll('#dkTabs [data-dt]').forEach(b=>b.classList.toggle('on',b.dataset.dt===tab)); document.querySelectorAll('#decks .dkBody').forEach(b=>b.style.display=b.dataset.body===tab?'':'none'); if(tab==='art'){ try{ $('#artCount').textContent=ArtStore.count(); }catch(e){} } }
+  function group(){
+    const list=document.getElementById('deckList'); if(!list) return; const L=App.allDecks(); const rows=[...list.querySelectorAll(':scope > .deckRow, :scope .dkSec .deckRow')];
+    const mine=new Set(App.decks.map(d=>d.id)); const G={mine:[],learner:[],starter:[]};
+    rows.forEach((row,i)=>{ const d=L[i]; if(!d) return; row.dataset.name=(d.name+' '+(d.houses||[]).join(' ')).toLowerCase(); const k=mine.has(d.id)?'mine':String(d.source||'').startsWith('Starter')?'starter':'learner'; G[k].push(row); });
+    // move loose elements inserted before the list (random deck button etc.) into the Decks tab, above the search
+    const bDecks=document.querySelector('#decks .dkBody[data-body="decks"]');
+    for(const sib of [...document.getElementById('decks').children]){ if(sib.id==='rndDeckB'||sib.classList&&sib.classList.contains('rndBox')) bDecks.insertBefore(sib,bDecks.querySelector('.dkTools')); }
+    const before=list.previousElementSibling; if(before&&before.id==='rndDeckB'&&before.parentElement!==bDecks) bDecks.insertBefore(before,bDecks.querySelector('.dkTools'));
+    const T={mine:['🗂 Your decks','Decks you imported or saved.'],learner:['🎓 Learner decks','Suggested decks for the adventure you picked.'],starter:['🌱 Starter decks','Built-in decks to get going.']};
+    list.innerHTML='';
+    for(const k of ['mine','learner','starter']){ if(!G[k].length&&k!=='mine') continue;
+      const sec=document.createElement('details'); sec.className='dkSec'; sec.dataset.sec=k; if(open[k]) sec.open=true;
+      sec.innerHTML=`<summary><b>${T[k][0]}</b><span class="dkN">${G[k].length}</span><span class="muted small">${T[k][1]}</span></summary>`;
+      const body=document.createElement('div'); body.className='dkRows'; G[k].forEach(r=>body.appendChild(r));
+      if(k==='mine'&&!G[k].length) body.innerHTML='<p class="muted small" style="margin:6px 2px">No decks yet. Import one in the ➕ Import tab, or open a random deck above.</p>';
+      sec.appendChild(body); list.appendChild(sec);
+      sec.addEventListener('toggle',()=>{ open[k]=sec.open; store.set('kf_deck_secs',open); }); }
+    filter();
+  }
+  function filter(){ const q=(($('#dkFind')||{}).value||'').toLowerCase().trim();
+    document.querySelectorAll('#deckList .dkSec').forEach(sec=>{ let n=0; sec.querySelectorAll('.deckRow').forEach(r=>{ const ok=!q||r.dataset.name.includes(q); r.style.display=ok?'':'none'; if(ok) n++; }); if(q){ sec.open=n>0; } sec.querySelector('.dkN').textContent=q?`${n}`:sec.querySelectorAll('.deckRow').length; }); }
+  { const ds=App.deckScreen; App.deckScreen=function(){ const r=ds.apply(this,arguments); try{ setup(); group(); show(); [0,60,250].forEach(t=>setTimeout(()=>{ try{ adopt(); show(); }catch(e){} },t)); }catch(e){ console.warn('deckorg',e); } return r; }; }
+  return {setTab(t){ tab=t; show(); }};
 })();
 
 </script>
