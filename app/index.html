@@ -562,6 +562,7 @@ body.gpOn #game.on{padding-bottom:44px}
 .hpick.hx:hover::after,.hpick.hx.gpFocus::after{transform:translateX(100%)}
 .hpick.hx:active{transform:translateY(0) scale(.98)}
 .hxMed{flex:0 0 auto;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:#fff;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--hc) 60%,#fff),var(--hc) 55%,color-mix(in srgb,var(--hc) 60%,#000));box-shadow:0 0 0 2px #ffffff33,0 4px 14px #0008,0 0 18px color-mix(in srgb,var(--hc) 60%,transparent)}
+.hxMed:not(.img){box-shadow:inset 0 0 0 2.5px #00000066,0 0 0 1.5px #ffffff2e,0 4px 14px #0008,0 0 18px color-mix(in srgb,var(--hc) 60%,transparent)}
 .hxMed.img{background:none;box-shadow:0 4px 14px #0008,0 0 18px color-mix(in srgb,var(--hc) 60%,transparent)}
 .hxMed svg{filter:drop-shadow(0 1px 2px #0008)}.hxImg{width:48px;height:48px;border-radius:50%;display:block}
 .hxTxt{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -1102,7 +1103,7 @@ const HOUSES = {
   Brobnar:{c:'#d4502a',g:'⚒'}, Dis:{c:'#b0306a',g:'♆'}, Logos:{c:'#2f7fd6',g:'⚙'}, Mars:{c:'#3fae5a',g:'◉'},
   Sanctum:{c:'#d9a42b',g:'✠'}, Shadows:{c:'#6b6f80',g:'☾'}, Untamed:{c:'#5c9b2e',g:'❦'}, Saurian:{c:'#2aa39a',g:'◭'},
   'Star Alliance':{c:'#3a5bd9',g:'✦'}, Unfathomable:{c:'#1f8fb3',g:'≋'}, Ekwidon:{c:'#c9783a',g:'⚖'}, Geistoid:{c:'#8a6bd1',g:'☄'}, Gormangeist:{c:'#8f3b2e',g:'📯'},
-  Skyborn:{c:'#6cb6e6',g:'➶'}, Redemption:{c:'#c94b4b',g:'✚'}, Abyss:{c:'#0e5a6e',g:'🐙'}, Forgemind:{c:'#4a6a8a',g:'⌬'}, Vault:{c:'#8b6a2b',g:'⛨'}
+  Skyborn:{c:'#6cb6e6',g:'➶'}, Redemption:{c:'#c94b4b',g:'✚'}, Ouboros:{c:'#d8642c',g:'♨'}, Keyraken:{c:'#1f7a8c',g:'🦑'}, Abyss:{c:'#0e5a6e',g:'🐙'}, Forgemind:{c:'#4a6a8a',g:'⌬'}, Vault:{c:'#8b6a2b',g:'⛨'}
 };
 function houseMeta(h){ return HOUSES[h]||{c:'#777',g:'◆'}; }
 
@@ -9125,7 +9126,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v76';
+const BUILD_ID='v77';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9233,6 +9234,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v77',d:'2026-12-16',notes:['Keyraken and Ouboros are now proper houses with their own colours and symbols (Menagerie and Draconian Measures decks)','Redemption gets a symbol too']},
   {v:'v76',d:'2026-12-16',notes:['House symbols re-cut to fit each emblem exactly: no more white edges']},
   {v:'v75',d:'2026-12-16',notes:['House picker redesigned: each house shows its symbol in a glowing medallion, with cleaner stat chips and a hover shine']},
   {v:'v74',d:'2026-12-16',notes:['🎮 Controller support (Steam Deck, Xbox, PlayStation): D-pad/stick to move, A select, B back, X keywords, Y end turn, LB/RB jump between hand and board, ☰ menu, right stick scrolls','Cards in your hand lift up when you hover or highlight them','Your cards now glide from your hand onto the battlefield when played; actions rise to centre stage','🏆 Trophy celebrations: fanfare, confetti and a list of everything you unlocked, with a button to Customize']},
@@ -12566,10 +12568,12 @@ const HouseIcon=(()=>{
     Unfathomable:'<path d="M3 8.5c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0M3 13c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0M3 17.5c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0"/>',
     Ekwidon:'<path d="M12 3.5v16.5M7 20h10M5 7h14"/><path d="M5 7l-2.5 6h5zM19 7l-2.5 6h5z" fill="currentColor" fill-opacity=".22"/><circle cx="12" cy="4" r="1" fill="currentColor"/>',
     Geistoid:'<path d="M5.5 20.5V10.5a6.5 6.5 0 0 1 13 0v10l-2.2-1.6-2.1 1.6-2.2-1.6-2.2 1.6-2.1-1.6z" fill="currentColor" fill-opacity=".22"/><circle cx="9.6" cy="10.5" r="1.1" fill="currentColor"/><circle cx="14.4" cy="10.5" r="1.1" fill="currentColor"/>',
+    Keyraken:'<path d="M8.5 21c-2.6-1.6-3.6-4.6-2.4-7.4 1.3-3 4.6-3.6 6.6-5.8 1.6-1.8 1.7-4.2.3-5.8 3.3.6 5.4 3.4 5 6.6-.4 3.3-3.3 5-5.9 6.3-2 1-3.2 2.6-2.6 4.6" fill="currentColor" fill-opacity=".22"/><circle cx="9" cy="16.2" r=".9" fill="currentColor"/><circle cx="11.6" cy="12.6" r=".9" fill="currentColor"/><circle cx="15" cy="9.8" r=".9" fill="currentColor"/>',
+    Redemption:'<path d="M18.4 8.2A7.4 7.4 0 1 0 19.4 13"/><path d="M18.9 3.8l-.4 4.6-4.5-.6"/><path d="M12 8.6v6.8M8.6 12h6.8"/>',
     Skyborn:'<path d="M3 15c5 .5 9-1.5 12-6 1.3-2 3.5-3.5 6-4-1 4.5-3.5 8.5-8 10.5-3 1.4-6.5 1.4-10-.5z" fill="currentColor" fill-opacity=".22"/><path d="M8 15.5l-2 4M12 14.8l-1 4.2"/>',
   };
   function svg(h,size=26){ const p=P[h]; if(!p) return null; return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`; }
-  function html(h,size=26){ try{ const u=ArtStore.urls['house-'+ArtStore.slug(h)]; if(u) return `<img src="${u}" alt="" style="width:${size+6}px;height:${size+6}px;object-fit:contain">`; }catch(e){} if(typeof HOUSE_ICONS!=='undefined'&&HOUSE_ICONS[h]) return `<img class="hxImg" src="${HOUSE_ICONS[h]}" alt="${esc(h)}">`; return svg(h,size)||`<span style="font-size:${Math.round(size*.9)}px;line-height:1">${houseMeta(h).g}</span>`; }
+  function html(h,size=26){ try{ const u=ArtStore.urls['house-'+ArtStore.slug(h)]; if(u) return `<img src="${u}" alt="" style="width:${size+6}px;height:${size+6}px;object-fit:contain">`; }catch(e){} if(typeof HOUSE_ICONS!=='undefined'&&HOUSE_ICONS[h]) return `<img class="hxImg" src="${HOUSE_ICONS[h]}" alt="${esc(h)}">`; return svg(h,Math.round(size*1.3))||`<span style="font-size:${Math.round(size*.9)}px;line-height:1">${houseMeta(h).g}</span>`; }
   return {svg,html};
 })();
 

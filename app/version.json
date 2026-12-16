@@ -1,11 +1,11 @@
 {
- "version": 76,
- "build": "v76",
+ "version": 77,
+ "build": "v77",
  "date": "2026-12-16",
- "notes": "v76: house symbols re-cut",
+ "notes": "v77: Keyraken and Ouboros houses",
  "file": "index.html",
- "size": 10413208,
- "sha256": "777e206bb59f4ccb18a3a684f0505574836be2ba9a524b7b1a5e04623a00e1ab",
+ "size": 10414125,
+ "sha256": "f0ed63340ccc4e5646696ce6016da9986dbe8d050861e2a8ad839678e17ebe57",
  "minShell": 0,
  "android": {
   "shell": 5,
