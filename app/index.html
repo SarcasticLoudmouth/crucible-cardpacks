@@ -487,6 +487,15 @@ body.cb .hp.low .hpf{background-image:repeating-linear-gradient(45deg,#0005 0 3p
 .mbox.apBox>.apBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-right:2px}
 .mbox.apBox>.mbtns{flex:0 0 auto;overflow:visible}
 .card .cn{max-height:none;overflow:visible}.card .cn>.cnt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;line-height:1.15}
+.kwg{margin:8px 0;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:10px;padding:6px 9px;font-size:12.5px;line-height:1.35}
+.kwg summary{cursor:pointer;font-weight:700;font-size:12px;color:#ffd77a;list-style:none}.kwg summary::-webkit-details-marker{display:none}
+.kwgi{margin-top:5px;color:#e8e6f2}.kwgi b{color:#fff;margin-right:4px}
+#preview .kwg{font-size:11.5px}
+.kwgFind{width:100%;margin:4px 0 8px;padding:8px 10px;border-radius:9px;border:1px solid #ffffff2a;background:#0006;color:#fff;font-size:14px;box-sizing:border-box}
+.kwgList{max-height:58vh;overflow:auto;text-align:left;padding-right:2px}
+.kwgd{padding:8px 10px;margin-bottom:6px;border-radius:10px;background:#ffffff0c;border:1px solid #ffffff18}
+.kwgh{display:flex;justify-content:space-between;align-items:center}.kwgh b{color:#ffd77a}.kwgh span{font-size:11px;background:#ffffff1c;border-radius:9px;padding:1px 7px}
+.kwgx{font-size:13px;margin:3px 0;color:#eee}.kwgc{font-size:11.5px;color:#ffffff99}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -8022,9 +8031,10 @@ const GameUI={
     sheet.innerHTML=`<div class="sbox" style="--hc:${hm.c}">
       <div class="shead"><div class="sart">${d.art||hm.g}</div><div><div class="sname">${esc(d.name)}</div><div class="ssub">${esc(d.house)} · ${d.type}${d.traits?' · '+esc(d.traits):''}${pipsText(d)?` · <b class="ae">${pipsText(d)}</b>`:''}${pw!=null?` · <b>${pw}</b> power${ar?` · <b>${ar}</b> armor`:''}`:''}</div></div><button class="x" id="sx">✕</button></div>
       ${pw!=null&&inPlay?`<div class="sstats"><div class="sst atk"><b>⚔ ${d.fightDmg!=null?d.fightDmg:pw}</b><small>damage it deals in a fight</small></div><div class="sst life"><b>❤ ${Math.max(0,pw-c.damage)} / ${pw}</b><small>life left${c.damage?` · ${c.damage} damage taken`:''}</small><div class="hpbar"><i style="width:${Math.max(0,Math.min(100,(pw-c.damage)/Math.max(1,pw)*100))}%"></i></div></div>${ar?`<div class="sst arm"><b>🛡 ${ar}</b><small>armor (absorbs damage each turn)</small></div>`:''}</div>`:''}
-      ${kws.length?`<div class="skw">${kws.map(k=>`<span title="${esc(KW_HELP[k.split(' ')[0]]||'')}">${esc(k)}</span>`).join('')}</div><div class="kwhelp">${kws.map(k=>KW_HELP[k.split(' ')[0]]?`<div><b>${esc(k)}</b> — ${esc(KW_HELP[k.split(' ')[0]])}</div>`:'').join('')}</div>`:''}
+      ${kws.length?`<div class="skw">${kws.map(k=>`<span title="${esc(KW_HELP[k.split(' ')[0]]||'')}">${esc(k)}</span>`).join('')}</div>`:''}
       ${ArtStore.full(d)?`<div class="pipwrap sfullw"><img class="sfull" src="${ArtStore.full(d)}" alt="${esc(d.name)} card">${pipOverlay(d,true)}</div>`:ArtStore.get(d)?`<div class="simg pipwrap" style="background-image:${cssUrl(ArtStore.get(d))}">${pipOverlay(d,false)}</div>`:pipOverlay(d,false)?`<div class="pipwrap pipbare">${pipOverlay(d,false)}</div>`:''}
       <div class="stext">${esc(d.text||'(no text)').replace(/\n/g,'<br>')}</div>
+      ${typeof KWG!=='undefined'?KWG.html(d,c,g):''}
       ${d.unparsed.length?`<div class="sman">⚠ Not automated: “${esc(d.unparsed.join(' / '))}”. Use Manual tools to apply it.</div>`:''}
       ${st.length?`<div class="sstate">${esc(st.join(' · '))}</div>`:''}
       ${why?`<div class="swhy">${esc(why)}</div>`:''}
@@ -8080,6 +8090,7 @@ const GameUI={
       <div class="pvs">${pw!=null?`<span>⚔ ${pw} power</span>`:''}${ar?`<span>🛡 ${ar} armor</span>`:''}${pipsText(d)?`<span class="ae">${pipsText(d)}</span>`:''}</div>
       ${kws.length?`<div class="skw">${kws.map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}
       <div class="pvt">${esc(d.text||'(no text)')}</div>
+      ${typeof KWG!=='undefined'?KWG.html(d,c,g):''}
       ${st.length?`<div class="pvst">${esc(st.join(' · '))}</div>`:''}${d.unparsed&&d.unparsed.length?`<div class="pvu">⚠ Not automated: ${esc(d.unparsed.join(' / '))}</div>`:''}</div>`;
   },
   key(e){
@@ -9036,7 +9047,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v66';
+const BUILD_ID='v67';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9144,6 +9155,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v67',d:'2026-12-16',notes:['Keyword explanations: hover a card (desktop) or tap it (phone) to see what each keyword, trigger and bonus icon means','📖 Keyword guide in the game bar lists every keyword in your deck and which cards use it','Deck viewer has a Keyword guide too, great for sealed and random decks']},
   {v:'v66',d:'2026-12-15',notes:['Great Hunt: Icarus 2.0 now shows its card art']},
   {v:'v65',d:'2026-12-15',notes:['Card names that wrap to two lines are no longer cut off on the battlefield or in hand']},
   {v:64,items:['🐛 Thorium Plasmate could pick a Skybeast, which duplicated the beast and removed another card. It now only moves creatures in the enemy battleline.','🐛 The same fix for ~20 other cards that move or take control of enemy creatures (Immortal Greking, Elenya the Charming, Aerial Pedlar and every “take control” card): they can no longer pick Skyrealm beasts, Stormkin skyships or Gormangeist mansion cards, and no longer remove the wrong card.']},
@@ -10587,6 +10599,117 @@ return {
   track(g){ const s=g.st; return [{label:'Renown',value:s.renown,plain:true},{label:'Stormkin',value:s.storm,plain:true},{label:s.ship.inSky?'⛵ In the sky':'⛵ Docked',value:Math.max(0,this.shipLeft(g)),max:NANT.power,hp:true},{label:'⚓ Port',value:s.port,max:PORT_ARMOR},{label:'Skybeasts left',value:s.bdeck.length,plain:true}]; },
 };
 })()});
+
+// ---------- Keyword & term explanations (card preview, tap sheet, deck guide) ----------
+const KWG=(()=>{
+  // order = display order. k: id, l: label, d: explanation, kw: engine keyword key (value shown, e.g. Assault 3), re: text pattern
+  const T=[
+    // creature keywords
+    {k:'elusive',l:'Elusive',kw:'elusive',d:'The first time this creature is attacked each turn, neither creature deals damage.'},
+    {k:'taunt',l:'Taunt',kw:'taunt',d:'This creature\'s neighbors can\'t be attacked unless they also have taunt.'},
+    {k:'skirmish',l:'Skirmish',kw:'skirmish',d:'When this creature attacks, it takes no damage from the creature it fights.'},
+    {k:'poison',l:'Poison',kw:'poison',d:'Any damage this creature deals to a creature in a fight destroys that creature.'},
+    {k:'assault',l:'Assault',kw:'assault',d:'Before this creature attacks, it deals this much damage to the creature it is attacking.'},
+    {k:'hazardous',l:'Hazardous',kw:'hazardous',d:'Before this creature is attacked, it deals this much damage to the attacker.'},
+    {k:'splash',l:'Splash-attack',kw:'splash-attack',re:/\bsplash[- ]attack/i,d:'When this creature fights, it also deals this much damage to each neighbor of the creature it fights.'},
+    {k:'deploy',l:'Deploy',kw:'deploy',d:'You may put this creature anywhere in your battleline when you play it, not only on a flank.'},
+    {k:'alpha',l:'Alpha',kw:'alpha',d:'You can only play this card if it is the first thing you play, use or discard this turn.'},
+    {k:'omega',l:'Omega',kw:'omega',d:'After you play this card, you can\'t play, use or discard any more cards this turn.'},
+    {k:'invulnerable',l:'Invulnerable',kw:'invulnerable',d:'Can\'t be dealt damage or destroyed.'},
+    {k:'versatile',l:'Versatile',kw:'versatile',d:'You can use this card even when its house is not your active house.'},
+    {k:'treachery',l:'Treachery',kw:'treachery',d:'When you play this card, it enters play under your opponent\'s control.'},
+    {k:'entrench',l:'Entrench',kw:'entrench',d:'During your ready step you may leave it exhausted; many entrench cards have an effect while exhausted.'},
+    {k:'gigantic',l:'Gigantic',re:/\bgigantic\b/i,d:'A creature printed on two cards. You need both halves in hand and play them together as one creature.'},
+    // triggers
+    {k:'t-play',l:'Play:',trig:'Play',d:'Resolves right after you play this card.'},
+    {k:'t-reap',l:'Reap: / After Reap:',trig:'Reap',d:'Resolves after you use this creature to reap (exhaust it to gain 1Æ).'},
+    {k:'t-fight',l:'Fight: / After Fight:',trig:'Fight',d:'Resolves after this creature fights, if it survives the fight.'},
+    {k:'t-bfight',l:'Before Fight:',trig:'Before Fight',d:'Resolves when you use this creature to fight, before any damage is dealt.'},
+    {k:'t-action',l:'Action:',trig:'Action',d:'Use the card (exhausting it) to resolve this ability. It must be from your active house.'},
+    {k:'t-omni',l:'Omni:',trig:'Omni',d:'An ability you can use even when the card\'s house is not your active house.'},
+    {k:'t-destroyed',l:'Destroyed:',trig:'Destroyed',d:'Resolves when this card is destroyed, just before it goes to the discard pile.'},
+    {k:'t-leaves',l:'Leaves Play:',trig:'Leaves Play',d:'Resolves whenever this card leaves play, for any reason.'},
+    {k:'t-scrap',l:'Scrap:',trig:'Scrap',d:'Resolves when you discard this card from your hand.'},
+    {k:'t-fate',l:'Fate:',trig:'Fate',d:'Resolves when this card is face down under an opponent\'s prophecy and that prophecy is fulfilled.'},
+    // effects & states
+    {k:'capture',l:'Capture',re:/\bcaptur(e|es|ed|ing)\b/i,d:'Take Æmber from your opponent\'s pool and put it on a creature. If that creature leaves play, the Æmber goes back to your opponent.'},
+    {k:'steal',l:'Steal',re:/\b(steal(s|ing)?|stolen)\b/i,d:'Take Æmber from your opponent\'s pool and add it to yours.'},
+    {k:'exalt',l:'Exalt',re:/\bexalt/i,d:'Put 1Æ from the supply on the creature. When it leaves play, that Æmber goes to your opponent.'},
+    {k:'ward',l:'Ward',re:/\bward(s|ed)?\b/i,d:'The next time a warded creature would be dealt damage or destroyed, remove the ward instead.'},
+    {k:'enrage',l:'Enrage',re:/\benrage/i,d:'An enraged creature must fight if it can when you use it. The enrage is removed after it fights.'},
+    {k:'stun',l:'Stun',re:/\bstun(s|ned)?\b/i,d:'The next time you use a stunned creature, it just exhausts and the stun is removed. It doesn\'t reap, fight or use its action.'},
+    {k:'exhaust',l:'Exhaust / Ready',re:/\b(exhaust|ready|readies)\b/i,d:'A card is exhausted after it is used and can\'t be used again until it readies. Your cards ready at the end of your turn.'},
+    {k:'archive',l:'Archive',re:/\barchiv/i,d:'Put a card face down in your archives. When you choose a house, you may take all archived cards into your hand.'},
+    {k:'purge',l:'Purge',re:/\bpurg/i,d:'Remove the card from the game. It does not go to the discard pile.'},
+    {k:'heal',l:'Heal',re:/\bheal(s|ed|ing)?\b|fully heal/i,d:'Remove damage from a creature. "Fully heal" removes all of it.'},
+    {k:'neighbor',l:'Neighbors',re:/\bneighbou?r/i,d:'The creatures directly to the left and right of a creature in its battleline.'},
+    {k:'flank',l:'Flank',re:/\bflank/i,d:'The creatures at either end of a battleline. New creatures are normally played on a flank.'},
+    {k:'token',l:'Token creature',re:/\btoken/i,d:'Your deck\'s token creature, made by putting the top card of your deck face down into play. It goes to the discard pile as a normal card when it leaves play.'},
+    {k:'forge',l:'Forge',re:/\bforge/i,d:'At the start of your turn, if you have enough Æmber (usually 6), you spend it to forge a key. Three keys wins.'},
+    {k:'chains',l:'Chains',re:/\bchain/i,d:'Each chain makes you draw fewer cards when you refill your hand. You shed 1 chain each time you would refill.'},
+    {k:'haunted',l:'Haunted',re:/\bhaunted\b/i,d:'You are haunted while you have 10 or more cards in your discard pile.'},
+    {k:'overwhelmed',l:'Overwhelmed',re:/\boverwhelmed\b/i,d:'You are overwhelmed while your opponent controls more creatures than you.'},
+    {k:'tide',l:'Tide',re:/\btide\b/i,d:'The tide is high for one player and low for the other. Some cards are stronger at high tide. You can raise the tide on your turn by gaining 3 chains.'},
+    {k:'prophecy',l:'Prophecy',re:/\bprophec/i,d:'Prophecy cards sit beside your deck. You activate one by putting a card from hand face down on it as its fate card.'},
+    {k:'mutant',l:'Mutant',re:/\bmutant\b/i,d:'A creature trait. Some cards affect or count Mutant creatures.'},
+    // adventure terms
+    {k:'prey',l:'Prey (Great Hunt)',re:/\bprey\b/i,d:'Who this card attacks on the enemy turn. If several fit, the most/least powerful one listed is chosen.'},
+    {k:'escape',l:'Escape (Great Hunt)',re:/\bescapes?\b/i,d:'The Skybeast leaves the game and its Æmber returns to the supply. Nobody scores its renown.'},
+  ];
+  const BONUS=[
+    ['amber','Æmber bonus icon','When you play this card, gain 1Æ for each Æ icon.'],
+    ['capture','Capture bonus icon','When you play this card, a friendly creature captures 1Æ for each icon.'],
+    ['damage','Damage bonus icon','When you play this card, deal 1 damage to a creature for each icon.'],
+    ['draw','Draw bonus icon','When you play this card, draw 1 card for each icon.'],
+    ['discard','Discard bonus icon','When you play this card, you may discard 1 card from your hand for each icon.'],
+  ];
+  const triggers=txt=>{ const S=new Set(); for(const m of String(txt||'').matchAll(/(?:^|[.\s"“(])((?:(?:Before |After )?(?:Play|Reap|Fight|Action|Omni|Destroyed|Leaves Play|Scrap|Fate))(?:\s*\/\s*(?:(?:Before |After )?(?:Play|Reap|Fight|Action|Omni|Destroyed|Leaves Play|Scrap|Fate)))*):/g))
+      for(const part of m[1].split('/')){ const p=part.trim(); S.add(p==='Before Fight'?'Before Fight':p.replace(/^After /,'')); } return S; };
+  function terms(d,c,g){
+    if(!d) return []; const out=[]; const txt=String(d.text||''); const trig=triggers(txt);
+    const inPlay=c&&g&&g.inPlay&&g.inPlay(c);
+    for(const t of T){
+      let val=null, hit=false;
+      if(t.kw){ const v=inPlay&&g.kw?g.kw(c,t.kw):(d.kw||{})[t.kw]; if(v){ hit=true; if(typeof v==='number'&&v>0&&v!==1||['assault','hazardous','splash-attack'].includes(t.kw)&&typeof v==='number') val=v; } }
+      if(!hit&&t.trig) hit=trig.has(t.trig);
+      if(!hit&&t.kw&&new RegExp('\\b'+t.kw.replace('-','[- ]')+'\\b','i').test(txt)) hit=true;
+      if(!hit&&t.re) hit=t.re.test(txt);
+      if(t.k==='gigantic'&&d.gigantic) hit=true;
+      if(hit) out.push({k:t.k,l:t.l+(val!=null?' '+val:''),d:t.d});
+    }
+    const b=d.bonus||{}; for(const [k,l,x] of BONUS) if(b[k]) out.push({k:'b-'+k,l,d:x});
+    if(inPlay){ const st=[]; if(c.stun&&!out.find(x=>x.k==='stun')) out.push({k:'stun',l:'Stun',d:T.find(x=>x.k==='stun').d}); if(c.ward&&!out.find(x=>x.k==='ward')) out.push({k:'ward',l:'Ward',d:T.find(x=>x.k==='ward').d}); if(c.enrage&&!out.find(x=>x.k==='enrage')) out.push({k:'enrage',l:'Enrage',d:T.find(x=>x.k==='enrage').d}); }
+    return out;
+  }
+  const html=(d,c,g)=>{ const L=terms(d,c,g); if(!L.length) return ''; return `<details class="kwg" ${App.settings&&App.settings.kwOpen===false?'':'open'}><summary>📖 Keywords on this card</summary>${L.map(t=>`<div class="kwgi"><b>${esc(t.l)}</b> ${esc(t.d)}</div>`).join('')}</details>`; };
+  // ---- deck reference ----
+  function guideFor(defs,title){
+    const M=new Map();
+    for(const d of defs){ if(!d) continue; for(const t of terms(d)){ const key=t.k; const e=M.get(key)||{t:{...t,l:t.l.replace(/ \d+$/,'')},cards:new Map()}; e.cards.set(d.name,(e.cards.get(d.name)||0)+1); M.set(key,e); } }
+    const order=[...T.map(x=>x.k),...BONUS.map(x=>'b-'+x[0])];
+    const E=[...M.entries()].sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
+    const body=E.length?E.map(([k,e])=>`<div class="kwgd"><div class="kwgh"><b>${esc(e.t.l)}</b><span>${[...e.cards.values()].reduce((a,b)=>a+b,0)}</span></div><div class="kwgx">${esc(e.t.d)}</div><div class="kwgc">${[...e.cards.entries()].sort().map(([n,x])=>esc(n)+(x>1?` ×${x}`:'')).join(' · ')}</div></div>`).join(''):'<p class="muted">No keywords found.</p>';
+    return `<h3>📖 ${esc(title)}</h3><p class="small muted">Every keyword, trigger and bonus icon in your deck, with the cards that use it. Tap or hover any card in a game for its own list.</p><input id="kwgFind" class="kwgFind" placeholder="Search keywords or cards…"><div class="kwgList">${body}</div>`;
+  }
+  function wireFind(){ const i=document.querySelector('#kwgFind'); if(!i) return; i.oninput=()=>{ const q=i.value.toLowerCase().trim(); document.querySelectorAll('.kwgd').forEach(el=>el.style.display=!q||el.textContent.toLowerCase().includes(q)?'':'none'); }; }
+  function myDefs(){
+    const g=App.g; if(!g) return []; const me=(typeof GameUI!=='undefined'&&GameUI.me!=null)?GameUI.me:0; const out=[]; const seen=new Set();
+    const add=c=>{ if(!c||seen.has(c.uid)) return; seen.add(c.uid); if(c.owner===me&&!c.isToken) out.push(c.origDef||c.def); for(const u of (c.upgrades||[])) add(u); for(const x of (c.stack||[])) add(x); };
+    for(const p of g.p) for(const z of ['deck','hand','line','bzone','artifacts','archives','discard','purged']) for(const c of (p[z]||[])) add(c);
+    return out;
+  }
+  async function openGame(){ setTimeout(wireFind,30); await App.modal(guideFor(myDefs(),'Your deck\'s keywords'),[{label:'Close',value:1,cls:'ghost'}]); }
+  async function openDeck(deck){ const defs=deck.cards.map(makeDef); setTimeout(wireFind,30); await App.modal(guideFor(defs,deck.name+' — keywords'),[{label:'Back to deck',value:1,cls:'ghost'}]); App.viewDeckObj(deck); }
+  return {terms,html,openGame,openDeck,guideFor};
+})();
+
+// game bar button
+(function(){
+  const add=()=>{ const top=document.querySelector('#game .gtop > div:last-child'); if(!top||document.getElementById('btnKwg')) return; const b=document.createElement('button'); b.className='ghost sm'; b.id='btnKwg'; b.title='Keyword guide for your deck'; b.textContent='📖'; b.onclick=()=>KWG.openGame(); top.insertBefore(b,top.firstChild); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
+  // deck viewer button
+  const vd=App.viewDeckObj; App.viewDeckObj=function(d){ const r=vd.apply(this,arguments); setTimeout(()=>{ const box=document.querySelector('#modal.on .mbox'); if(!box||box.querySelector('#kwgDeck')) return; const h=box.querySelector('h3'); if(!h) return; const b=document.createElement('button'); b.className='sm ghost'; b.id='kwgDeck'; b.textContent='📖 Keyword guide'; b.style.margin='0 0 8px'; b.onclick=()=>KWG.openDeck(d); h.after(b); },20); return r; };
+})();
 
 </script>
 </body></html>

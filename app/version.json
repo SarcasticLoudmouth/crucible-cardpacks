@@ -1,11 +1,11 @@
 {
- "version": 66,
- "build": "v66",
- "date": "2026-12-15",
- "notes": "v66: Icarus 2.0 art",
+ "version": 67,
+ "build": "v67",
+ "date": "2026-12-16",
+ "notes": "v67: keyword explanations and deck keyword guide",
  "file": "index.html",
- "size": 10249923,
- "sha256": "703b38a362edcb4e6c1b37e15ed7c7ab380c4f3415d4c1e330406dccffdab744",
+ "size": 10263953,
+ "sha256": "f2b4b6263146ca21890e47f68cf849d4a2e74e7c648b8efb68b603a0cd054638",
  "minShell": 0,
  "android": {
   "shell": 5,
