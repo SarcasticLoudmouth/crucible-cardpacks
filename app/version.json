@@ -1,11 +1,11 @@
 {
- "version": 78,
- "build": "v78",
+ "version": 79,
+ "build": "v79",
  "date": "2026-12-16",
- "notes": "v78: octopus Keyraken symbol",
+ "notes": "v79: sinister Keyraken symbol",
  "file": "index.html",
- "size": 10414376,
- "sha256": "32f65e69b8750352d4d1733d2ec4e944b352bec87d8a66e1fbed247490a596c7",
+ "size": 10417087,
+ "sha256": "1aef957f044988be48e26964c88e6d2ca226ee3776b1e87e75ed39f13836570d",
  "minShell": 0,
  "android": {
   "shell": 5,
