@@ -5646,6 +5646,8 @@ const AIPlan=(()=>{
     const ng=Object.assign(Object.create(Object.getPrototypeOf(g)),g);
     ng.p=g.p.map(q=>{ const nq=Object.assign({},q); for(const z of ['line','bzone','artifacts','hand','deck','discard','archives','purged']) nq[z]=(q[z]||[]).map(cc);
       nq.keyColors=(q.keyColors||[]).slice(); if(q.usedThisTurn) nq.usedThisTurn=q.usedThisTurn.map(cc); nq.six=Object.assign({},q.six||{}); nq.isAI=true; nq.aiLevel=nq.aiLevel||'heroic'; return nq; });
+    // never carry over per-game wrappers (history recorder etc.) that are tied to the real game
+    for(const k of ['act','resolveBonus']) if(Object.prototype.hasOwnProperty.call(ng,k)) delete ng[k];
     ng.ui=STUB_UI; ng.logs=[]; ng._hsC=null; ng._hsF=false; ng._sim=true;
     ng.rng=mulberry(((g.turn+1)*7919)^0x5bd1e995);
     // the AI doesn't get to peek at deck order: shuffle both decks in the copy
@@ -9239,7 +9241,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v96';
+const BUILD_ID='v97';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9347,6 +9349,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+{v:'v97',d:'2026-12-16',notes:['Fixed: the Legendary AI\'s "what if" planning moves could show up in the real game log as plays that never happened (e.g. 9 cards on turn 1 with an empty board).']},
   {v:'v96',d:'2026-12-16',notes:['Steam Deck: dropdowns (set for random and sealed decks, deck pickers, online options) now open an in-app list, since Game Mode doesn’t show the normal dropdown pop-up. Also used whenever you play with a controller']},
   {v:'v95',d:'2026-12-16',notes:['Phone home screen uses the same order: Quick play, Duel an AI Archon, Online Battle, Vault Run, then the adventures']},
   {v:'v94',d:'2026-12-16',notes:['PC home screen: Duel an AI Archon now sits top right, Vault Run beside Online Battle, adventures below']},
@@ -12962,9 +12965,9 @@ const Hist=(()=>{
       case 'draw': if(ev.n>0) add({k:'draw',p:ev.p&&ev.p.id,n:ev.n}); break;
       case 'reap': phase='Reap'; break;
     } }
-  function attach(g){ game=g; G=[]; cur=null; gid=0; phase=null; const a0=g.act.bind(g);
-    if(g.resolveBonus){ const rb=g.resolveBonus.bind(g); g.resolveBonus=async function(){ const was=phase; phase='Bonus icons'; try{ return await rb.apply(this,arguments); } finally{ phase=was==='Bonus icons'?null:was; } }; }
-    g.act=async function(p,a,o){ end(g); start(a.t,a.c,p); try{ return await a0(p,a,o); } finally{ end(g); cur=null; } }; refresh(); }
+  function attach(g){ game=g; G=[]; cur=null; gid=0; phase=null; const a0=g.act.bind(g), A0=Object.getPrototypeOf(g).act, R0=Object.getPrototypeOf(g).resolveBonus;
+    if(g.resolveBonus){ const rb=g.resolveBonus.bind(g); g.resolveBonus=async function(){ if(this!==game||this._sim) return R0.apply(this,arguments); const was=phase; phase='Bonus icons'; try{ return await rb.apply(this,arguments); } finally{ phase=was==='Bonus icons'?null:was; } }; }
+    g.act=async function(p,a,o){ if(this!==game||this._sim) return A0.call(this,p,a,o); end(g); start(a.t,a.c,p); try{ return await a0(p,a,o); } finally{ end(g); cur=null; } }; refresh(); }
   // ---- rendering ----
   const tileArt=s=>s&&s.art?`background-image:url('${String(s.art).replace(/'/g,'%27')}')`:'';
   const hc=s=>s?houseMeta(s.house).c:'#555';
