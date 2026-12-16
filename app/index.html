@@ -573,6 +573,16 @@ body.gpOn #game.on{padding-bottom:44px}
 .hxKey{position:absolute;top:6px;right:8px;font-size:10px;font-weight:800;color:#ffffffaa;border:1px solid #ffffff33;border-radius:6px;padding:0 5px;line-height:15px}
 @media (hover:none),(max-width:560px){ .hxKey{display:none} }
 @media (max-width:560px){ .hpick.hx{flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 6px} .hxTxt{align-items:center} .hxChips{justify-content:center} .hxMed,.hxImg{width:44px;height:44px} .hxName{font-size:14px} }
+#hand .card{touch-action:pan-x}
+#dpGhost{transition:transform .12s ease-out;box-shadow:0 26px 50px #000c,0 0 0 2px #ffffff22;border-radius:12px;cursor:grabbing}
+#dpGhost.dpOk{box-shadow:0 26px 50px #000c,0 0 0 3px #7ee081,0 0 26px #7ee08188}
+#hand .card.dpSrc{opacity:.25;transform:none!important}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!important}
+body.dragging #hand .card:hover{transform:none}
+#myLine.dpHot{outline:2px dashed #7ee08199;outline-offset:6px;border-radius:14px;background:#7ee0810c}
+#dpMark{position:fixed;z-index:84;width:6px;height:110px;margin:-55px 0 0 -3px;border-radius:3px;background:linear-gradient(180deg,transparent,#7ee081,transparent);box-shadow:0 0 18px #7ee081;pointer-events:none;animation:dpPulse .8s ease-in-out infinite alternate}
+#dpLabel{position:fixed;z-index:86;transform:translate(-50%,-100%);padding:3px 10px;border-radius:10px;background:#0d0b1ee6;border:1px solid #7ee08188;color:#fff;font-size:12px;font-weight:700;pointer-events:none;white-space:nowrap}
+@keyframes dpPulse{from{opacity:.55}to{opacity:1}}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -8272,7 +8282,7 @@ const GameUI={
     }
     else if(cs){ mid=`<div class="prompt">${esc(cs.prompt)}${cs.max>1?(cs.min>=cs.max?` (choose ${cs.max} — ${cs.picked.length}/${cs.max})`:` (up to ${cs.max})`):''}</div><div class="mbtn">${(cs.min===0||cs.max>1)?`<button id="cDone" ${cs.picked.length<Math.min(cs.min,cs.cands.length)?'disabled':''}>${cs.picked.length?'Confirm':(cs.min>0?'Choose':'Skip')}</button>`:''}</div>`; }
     else if(g.over) mid=`<div class="prompt">${esc(g.over.reason||'')}</div>`;
-    else if(this.mainRes){ const n=legal.length; mid=`<div class="prompt">${this.busy?'Resolving…':(n?'Tap a glowing card to play or use it.':'Nothing left to do.')}${g.turn===1&&!g.adv?' <i>(First turn: play 1 card)</i>':''}</div><div class="mbtn">${g._rogue&&!this.busy&&typeof Rogue!=='undefined'?`<span class="advbtns">${Rogue.battleButtons(g)}</span> `:''}${g.adv&&g.adv.actions&&!this.busy?`<span class="advbtns">${g.adv.actions(g,me).map(a=>`<button class="sm advbtn" data-adv-act="${a.id}"${a.arg!=null?` data-adv-arg="${esc(String(a.arg))}"`:''} title="${esc(a.hint||'')}" ${a.enabled?'':'disabled'}>${esc(a.label)}</button>`).join('')}</span> `:''}${g.tideInUse&&g.tide!==0&&!this.busy&&!(g.adv&&g.adv.customTide)?`<button id="tideB" class="ghost sm" title="Omni: Raise the tide. Gain 3 chains.">🌊 Raise tide</button> `:''}${this.undoPt&&!this.busy&&!this.replay?`<button id="undoB" class="ghost sm" title="Take back your last action this turn">↶ Undo${(this.undoStack||[]).length>1?` <small>${this.undoStack.length}</small>`:''}</button> `:''}<button id="endT" class="${n?'ghost':''}" ${this.busy?'disabled':''}>End turn<span class="kbd">E</span></button></div>`; }
+    else if(this.mainRes){ const n=legal.length; mid=`<div class="prompt">${this.busy?'Resolving…':(n?(App.settings.dragPlay!==false?'Tap a glowing card, or drag one onto the battlefield.':'Tap a glowing card to play or use it.'):'Nothing left to do.')}${g.turn===1&&!g.adv&&!g.puzzle?' <i>(First turn: play 1 card)</i>':''}</div><div class="mbtn">${g._rogue&&!this.busy&&typeof Rogue!=='undefined'?`<span class="advbtns">${Rogue.battleButtons(g)}</span> `:''}${g.adv&&g.adv.actions&&!this.busy?`<span class="advbtns">${g.adv.actions(g,me).map(a=>`<button class="sm advbtn" data-adv-act="${a.id}"${a.arg!=null?` data-adv-arg="${esc(String(a.arg))}"`:''} title="${esc(a.hint||'')}" ${a.enabled?'':'disabled'}>${esc(a.label)}</button>`).join('')}</span> `:''}${g.tideInUse&&g.tide!==0&&!this.busy&&!(g.adv&&g.adv.customTide)?`<button id="tideB" class="ghost sm" title="Omni: Raise the tide. Gain 3 chains.">🌊 Raise tide</button> `:''}${this.undoPt&&!this.busy&&!this.replay?`<button id="undoB" class="ghost sm" title="Take back your last action this turn">↶ Undo${(this.undoStack||[]).length>1?` <small>${this.undoStack.length}</small>`:''}</button> `:''}<button id="endT" class="${n?'ghost':''}" ${this.busy?'disabled':''}>End turn<span class="kbd">E</span></button></div>`; }
     else mid=`<div class="prompt dim">${g.p[g.cur].name}'s turn…${g.cur!==this.me&&!this.replay&&!this.skipAI&&this.spd()!==0?' <button class="ghost sm" id="skipAI">⏭ Skip to my turn</button>':''}</div>`;
     $('#midBar').innerHTML=mid;
     { const k=$('#mulKeep'), m=$('#mulMull'); if(k) k.onclick=()=>this.pickMull(false); if(m) m.onclick=()=>this.pickMull(true); }
@@ -8962,7 +8972,7 @@ const Tutor={
 // ---------- Shell: settings, pause menu, back button, backup ----------
 const Shell={
   prev:'home',
-  DEFAULTS:{speed:1,aiLevel:'heroic',sound:0.7,music:0.35,musicOn:true,haptics:true,confirmEnd:true,reduceMotion:false,textSize:1,colorblind:false,turnSummary:true,autoResume:false},
+  DEFAULTS:{speed:1,aiLevel:'heroic',sound:0.7,music:0.35,musicOn:true,haptics:true,confirmEnd:true,reduceMotion:false,textSize:1,colorblind:false,turnSummary:true,autoResume:false,dragPlay:true},
   init(){
     App.settings=Object.assign({},this.DEFAULTS,App.settings);
     const SB=Native.plugin('StatusBar'); if(SB){ try{ SB.setBackgroundColor({color:'#0b0d1a'}); SB.setStyle({style:'DARK'}); }catch(e){} }
@@ -9060,6 +9070,7 @@ const Shell={
         ${tog('reduceMotion','Reduce motion','Shorter, calmer animations.')}
         ${tog('colorblind','Colorblind-friendly','House icons on every card in play, letters on keys, and patterned damage bars.')}
         ${tog('turnSummary','Opponent turn summary','After your opponent’s turn, show a short summary of what they did.')}
+        ${tog('dragPlay','Drag cards to play','Drag a card from your hand onto the battlefield to play it. Drop creatures on the left or right flank (or between creatures if they have Deploy).')}
         ${tog('autoResume','Resume my last game on launch','')}
       </div>
       <div class="panel"><h3>Sound</h3>
@@ -9126,7 +9137,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v82';
+const BUILD_ID='v83';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9234,6 +9245,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v83',d:'2026-12-16',notes:['Drag and drop: drag a card from your hand onto the battlefield to play it (mouse and touch). Drop creatures on the left or right flank; Deploy creatures can go between others. Actions, artifacts and upgrades play when dropped anywhere on your side','A green marker and label show where the card will land; cards that can’t be played spring back','Turn it off in Settings → Drag cards to play']},
   {v:'v82',d:'2026-12-16',notes:['Controller: opening a card puts the highlight on its quickest action: Play for cards in hand, Fight for creatures (then Reap, Action, Omni)']},
   {v:'v81',d:'2026-12-16',notes:['Card art: pictures that fail to load are retried (e.g. if the app starts before Wi-Fi connects)','Card art for your game now loads ahead of background downloads, and the board refreshes as pictures arrive','My decks → 🖼 Art → 🩺 Test connection shows whether card pictures can be reached and saved']},
   {v:'v80',d:'2026-12-16',notes:['Controller: menus now move exactly where you point; nothing jumps diagonally or backwards on any screen','Controller: when choosing a target, the highlight jumps straight to the first valid target','Back (controller B or Android back) on a dialog now always picks the safe option (Resume / Cancel), never Abandon','Locked puzzles are skipped by the controller highlight']},
@@ -10895,7 +10907,7 @@ const PzCore=(()=>{
   // pz.turns = how many of YOUR turns you get. kind: 'goal' (default), 'win' (forge your last key; the forge at the start of turn N+1 counts), 'survive' (goal is checked after the opponent's following turn)
   function apply(g,P){
     const pz=P.pz; g.puzzle=pz; g.keysToWin=3; const N=pz.turns||1, kind=pz.kind||'goal';
-    g.p[1].isAI=true; g.p[1].aiLevel='heroic'; g.p[1].name=pz.opp.name||'Opponent'; g.p[0].name='You';
+    g.p[1].isAI=true; g.p[1].aiLevel='heroic'; g.p[1].name=pz.opp.name||'Opponent'; g.p[0].name='Your Archon';
     const myTurns=()=>g.p[0].turns-2;
     const solve=why=>{ if(g._pzDone) return; g._pzDone=true; if(pz.bonus) g._pzBonus=goalMet(g,pz.bonus); g.over={winner:0,reason:why||pz.done||'Puzzle solved!',puzzle:true}; };
     const fail=why=>{ if(!g.over) g.over={winner:1,reason:why}; };
@@ -12520,14 +12532,16 @@ const Pad=(()=>{
   const f0=GameUI.fx;
   GameUI.fx=async function(ev){
     if(ev&&ev.type==='play'&&!this.replay&&this.spd()>0&&this.g&&ev.p&&ev.p.id===this.me&&ev.c){
-      const src=this.el(ev.c); const from=src&&src.closest('#hand')?src.getBoundingClientRect():null;
+      const src=this.el(ev.c); const DF=this._dragFrom; this._dragFrom=null;
+      const from=DF?DF.rect:(src&&src.closest('#hand')?src.getBoundingClientRect():null);
       if(from){
-        const ghost=src.cloneNode(true); ghost.classList.remove('gpFocus'); ghost.classList.add('playGhost'); Object.assign(ghost.style,{position:'fixed',left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px',margin:0,zIndex:80,transformOrigin:'top left',pointerEvents:'none'});
-        document.body.appendChild(ghost); src.style.visibility='hidden';
+        let ghost; if(DF){ ghost=DF.ghost; ghost.id=''; } else { ghost=src.cloneNode(true); document.body.appendChild(ghost); }
+        ghost.classList.remove('gpFocus','dpOk'); ghost.classList.add('playGhost'); Object.assign(ghost.style,{position:'fixed',left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px',margin:0,zIndex:80,transformOrigin:'top left',pointerEvents:'none',transform:'none'});
+        if(src) src.style.visibility='hidden';
         this.render();
         const dst=this.el(ev.c); const D=ms=>this.D?this.D(ms):ms;
         if(dst&&vis2(dst)){ dst.style.visibility='hidden'; const to=dst.getBoundingClientRect(); const sx=to.width/from.width, sy=to.height/from.height; const dx=to.left-from.left, dy=to.top-from.top;
-          const midY=Math.min(0,dy)-60;
+          const midY=DF?dy*0.5:Math.min(0,dy)-60;
           await ghost.animate([{transform:'translate(0,0) scale(1)',filter:'brightness(1)'},{transform:`translate(${dx*0.45}px,${midY}px) scale(${1.12})`,filter:'brightness(1.25)',offset:0.45},{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`,filter:'brightness(1)'}],{duration:D(560),easing:'cubic-bezier(.25,.8,.25,1)',fill:'forwards'}).finished.catch(()=>{});
           ghost.remove(); dst.style.visibility=''; dst.animate([{transform:'scale(1.08)'},{transform:'scale(.97)',offset:.6},{transform:'scale(1)'}],{duration:D(220),easing:'ease-out'});
         } else { // actions and upgrades: rise to centre stage, then fade away
@@ -12620,6 +12634,76 @@ const HouseIcon=(()=>{
     });
   }
   const r0=GameUI.render; GameUI.render=function(){ const r=r0.apply(this,arguments); try{ decorate(); }catch(e){ console.warn(e); } return r; };
+})();
+
+// ---------- Drag & drop from hand to battlefield (mouse and touch) ----------
+const DragPlay=(()=>{
+  let D=null, swallowUntil=0;
+  const on=()=>App.settings.dragPlay!==false;
+  const myTurn=()=>App.g&&!App.g.over&&GameUI.mainRes&&!GameUI.busy&&!GameUI.chooseState&&!document.querySelector('#modal.on');
+  function playAct(uid){ const g=App.g; if(!g) return null; const me=g.p[GameUI.me]; return g.legal(me).find(a=>a.t==='play'&&a.c.uid===uid)||null; }
+  function zoneRect(){ const ids=['myLine','myArts','midBar']; let r=null; for(const id of ids){ const e=document.getElementById(id); if(!e) continue; const b=e.getBoundingClientRect(); if(b.width<2) continue; r=r?{left:Math.min(r.left,b.left),top:Math.min(r.top,b.top),right:Math.max(r.right,b.right),bottom:Math.max(r.bottom,b.bottom)}:{left:b.left,top:b.top,right:b.right,bottom:b.bottom}; } return r; }
+  function overBoard(x,y){ const r=zoneRect(); if(!r) return false; const pad=26; const opp=document.getElementById('oppLine'); const top=opp?Math.min(r.top,opp.getBoundingClientRect().top):r.top; return x>=r.left-pad&&x<=r.right+pad&&y>=top-pad&&y<=r.bottom+pad; }
+  // where in my battleline a creature would land: index 0..n
+  function slot(x){ const g=App.g, me=g.p[GameUI.me]; const n=me.line.length; if(!n) return {pos:0,n};
+    const els=me.line.map(c=>document.querySelector(`#myLine [data-uid="${c.uid}"]`)); let i=0; for(;i<n;i++){ const e=els[i]; if(!e) continue; const b=e.getBoundingClientRect(); if(x<b.left+b.width/2) break; }
+    return {pos:i,n,els}; }
+  function marker(show,x,y){ let m=document.getElementById('dpMark'); if(!show){ if(m) m.remove(); return; } if(!m){ m=document.createElement('div'); m.id='dpMark'; document.body.appendChild(m); } Object.assign(m.style,{left:x+'px',top:y+'px'}); }
+  function label(t){ let l=document.getElementById('dpLabel'); if(!t){ if(l) l.remove(); return; } if(!l){ l=document.createElement('div'); l.id='dpLabel'; document.body.appendChild(l); } l.textContent=t; }
+  function target(x,y){ // decide what a drop here would do
+    if(!overBoard(x,y)) return null; const c=D.card; const isCr=c.def.type==='Creature';
+    if(!isCr) return {opts:{},txt:c.def.type==='Upgrade'?'Play (then pick a creature)':'Play'};
+    const g=App.g, me=g.p[GameUI.me]; const s=slot(x); if(!s.n) return {opts:{},txt:'Play',mx:null};
+    const deploy=g.kw(c,'deploy'); let pos=s.pos;
+    if(!deploy&&pos>0&&pos<s.n){ const L=s.els[0].getBoundingClientRect(), R=s.els[s.n-1].getBoundingClientRect(); pos=(x-L.left)<(R.right-x)?0:s.n; }
+    const opts=pos===0?{flank:'left'}:pos===s.n?{flank:'right'}:{pos};
+    const ref=pos<s.n?s.els[pos].getBoundingClientRect():s.els[s.n-1].getBoundingClientRect(); const mx=pos<s.n?ref.left-5:ref.right+5;
+    return {opts,txt:pos===0?'◀ Left flank':pos===s.n?'Right flank ▶':'Deploy here',mx,my:ref.top+ref.height/2};
+  }
+  function down(e){
+    if(!on()||e.button>0) return; const el=e.target.closest&&e.target.closest('#hand [data-uid]'); if(!el) return;
+    D={el,uid:+el.dataset.uid,x0:e.clientX,y0:e.clientY,pid:e.pointerId,type:e.pointerType,started:false};
+  }
+  function start(e){
+    const a=playAct(D.uid); if(!myTurn()||!a){ D.blocked=true; return; }
+    D.act=a; D.card=a.c; D.started=true; const r=D.el.getBoundingClientRect(); D.w=r.width; D.h=r.height; D.offX=D.x0-r.left; D.offY=D.y0-r.top;
+    const gh=D.el.cloneNode(true); gh.classList.remove('gpFocus'); gh.id='dpGhost'; Object.assign(gh.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:0,zIndex:85,pointerEvents:'none'}); document.body.appendChild(gh); D.gh=gh;
+    D.el.classList.add('dpSrc'); document.body.classList.add('dragging'); try{ D.el.setPointerCapture&&D.el.setPointerCapture(D.pid); }catch(x){}
+    try{ const kp=document.getElementById('kwPop'); if(kp) kp.remove(); }catch(x){}
+  }
+  function move(e){
+    if(!D||e.pointerId!==D.pid) return; const dx=e.clientX-D.x0, dy=e.clientY-D.y0;
+    if(!D.started&&!D.blocked){
+      const far=Math.hypot(dx,dy)>(D.type==='mouse'?7:12); if(!far) return;
+      if(D.type!=='mouse'&&Math.abs(dx)>Math.abs(dy)*1.1){ D=null; return; } // sideways swipe = scroll the hand
+      start(e); if(!D||!D.started) return; }
+    if(!D.started) return; e.preventDefault();
+    const over=overBoard(e.clientX,e.clientY); const s=over?1.12:1.05;
+    D.gh.style.left=(e.clientX-D.offX)+'px'; D.gh.style.top=(e.clientY-D.offY)+'px'; D.gh.style.transform=`scale(${s}) rotate(${Math.max(-8,Math.min(8,(e.movementX||0)*0.6))}deg)`;
+    D.gh.classList.toggle('dpOk',over); const t=target(e.clientX,e.clientY); D.t=t;
+    if(t&&t.mx!=null) marker(true,t.mx,t.my); else marker(false); label(t?t.txt:null);
+    const lab=document.getElementById('dpLabel'); if(lab){ lab.style.left=e.clientX+'px'; lab.style.top=(e.clientY-D.offY-26)+'px'; }
+    document.getElementById('myLine')&&document.getElementById('myLine').classList.toggle('dpHot',!!t);
+  }
+  async function up(e){
+    if(!D||e.pointerId!==D.pid) return; const d=D; D=null; if(!d.started){ return; }
+    swallowUntil=Date.now()+400; marker(false); label(null); document.body.classList.remove('dragging'); const ml=document.getElementById('myLine'); if(ml) ml.classList.remove('dpHot');
+    const t=d.t;
+    if(t&&myTurn()&&playAct(d.uid)){ const gr=d.gh.getBoundingClientRect(); GameUI._dragFrom={rect:gr,ghost:d.gh}; d.el.classList.remove('dpSrc'); try{ await GameUI.doAct(d.act,t.opts); }finally{ if(GameUI._dragFrom&&GameUI._dragFrom.ghost===d.gh){ GameUI._dragFrom=null; d.gh.remove(); } } return; }
+    // snap back
+    const r=d.el.getBoundingClientRect(); const g=d.gh.getBoundingClientRect();
+    await d.gh.animate([{transform:d.gh.style.transform||'none'},{transform:`translate(${r.left-g.left}px,${r.top-g.top}px) scale(1)`}],{duration:220,easing:'cubic-bezier(.3,.8,.3,1)',fill:'forwards'}).finished.catch(()=>{});
+    d.gh.remove(); d.el.classList.remove('dpSrc');
+  }
+  function cancel(e){ if(!D||e.pointerId!==D.pid) return; if(D.started){ const d=D; D=null; marker(false); label(null); document.body.classList.remove('dragging'); d.gh.remove(); d.el.classList.remove('dpSrc'); } else D=null; }
+  document.addEventListener('pointerdown',down,true);
+  document.addEventListener('pointermove',move,{capture:true,passive:false});
+  document.addEventListener('pointerup',up,true);
+  document.addEventListener('pointercancel',cancel,true);
+  document.addEventListener('click',e=>{ if(Date.now()<swallowUntil&&e.target.closest&&e.target.closest('#game')){ e.stopPropagation(); e.preventDefault(); } },true);
+  document.addEventListener('dragstart',e=>{ if(e.target.closest&&e.target.closest('#hand')) e.preventDefault(); },true);
+  addEventListener('keydown',e=>{ if(e.key==='Escape'&&D&&D.started) cancel({pointerId:D.pid}); });
+  return {get active(){ return !!(D&&D.started); }};
 })();
 
 </script>

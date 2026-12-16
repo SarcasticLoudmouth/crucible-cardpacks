@@ -1,11 +1,11 @@
 {
- "version": 82,
- "build": "v82",
+ "version": 83,
+ "build": "v83",
  "date": "2026-12-16",
- "notes": "v82: controller quick actions",
+ "notes": "v83: drag and drop to play",
  "file": "index.html",
- "size": 10422570,
- "sha256": "b722e3572a2f6fa2718802686f3ec5b9ad1c64da7773207d89637f6bdab23880",
+ "size": 10431424,
+ "sha256": "ad5bb6c95b5cc0a87af22518521d05f6125c11cbd41c3cd1cdf619a545b46de9",
  "minShell": 0,
  "android": {
   "shell": 5,
