@@ -1,11 +1,11 @@
 {
- "version": 74,
- "build": "v74",
+ "version": 75,
+ "build": "v75",
  "date": "2026-12-16",
- "notes": "v74: controller support, hand lift, play animation, trophy celebrations",
+ "notes": "v75: house picker with house symbols",
  "file": "index.html",
- "size": 10358682,
- "sha256": "250c4ba621479899b01b81a12574d8aabb28815ca07edd80314dea00da78c0ec",
+ "size": 10419257,
+ "sha256": "7e46d88894207b6ec6223a260685d5809cc31df83935d295eb391969b5e45e7b",
  "minShell": 0,
  "android": {
   "shell": 5,
