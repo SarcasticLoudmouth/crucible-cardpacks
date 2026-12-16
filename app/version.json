@@ -1,11 +1,11 @@
 {
- "version": 71,
- "build": "v71",
+ "version": 72,
+ "build": "v72",
  "date": "2026-12-16",
- "notes": "v71: card art saved on device, auto-download, no pop-in",
+ "notes": "v72: puzzle exit fix",
  "file": "index.html",
- "size": 10334132,
- "sha256": "e67b80b9ef1d4631d11f1368381b5d08061a1e9e1982f42981461a8070bb4da5",
+ "size": 10334376,
+ "sha256": "5abd0a8e4cfc85562f9c4fea8ec0aea057c84e03278db83025f0e5411a4db989",
  "minShell": 0,
  "android": {
   "shell": 5,

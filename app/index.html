@@ -8972,7 +8972,7 @@ const Shell={
     Native.exit();
   },
   async pauseMenu(){
-    if(!App.g) return;
+    if(!App.g){ App.home(); return; }
     const v=await App.modal(`<h3>Paused</h3><p class="small muted">Your game is saved automatically after every move — you can close the app and continue later.</p>`,[
       {label:'▶ Resume',value:'resume'},
       {label:'⚙ Settings',value:'settings',cls:'ghost'},
@@ -9073,7 +9073,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v71';
+const BUILD_ID='v72';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9181,6 +9181,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v72',d:'2026-12-16',notes:['Puzzles: after finishing a puzzle you always return to the Puzzles list, even if you back out of the next puzzle','Menu on a finished board now takes you to the main menu instead of doing nothing']},
   {v:'v71',d:'2026-12-16',notes:['Card art is now saved on your device once downloaded, so it loads instantly and works offline','Adventure deck art downloads automatically in the background on first launch','Importing a deck downloads its art straight away','Games wait a moment for card art before showing the board, so cards no longer pop in','My decks → Download card art: grab art for your decks, or for every card']},
   {v:'v70',d:'2026-12-16',notes:['🧩 Puzzles: 18 hand-made puzzles in 4 chapters (Basics, Tactics, Combos, Master), single-turn and two-turn, all with real cards and verified solvable','Earn up to 3 stars per puzzle: solve it, solve without hints, hit the bonus goal. 3 hints per puzzle, undo and restart allowed','📅 Daily Puzzle with streaks','10 new puzzle trophies, plus puzzle cosmetics: 2 playmats, Puzzle Piece key, Falling Pieces flair, 5 titles, a 🧩 avatar and the Puzzle Box banner']},
   {v:'v69',d:'2026-12-16',notes:['Phantasmaquid now says in the log why it destroyed itself (no enemy creatures at the end of your turn)']},
@@ -12220,7 +12221,7 @@ const Puzzles=(()=>{
     const v=await App.modal(`<div class="endT ${win?'win':'lose'}">${win?'Solved!':'Not quite'}</div>${win?`<div class="pzBig">${starHtml(st)}</div>${newBest?'<p class="small">New best!</p>':''}`:''}${why}${extra}`,
       [{label:win?'Play again':'Try again',value:'again'},...(win&&nextPz&&chOpen(nextPz.ch)?[{label:'Next puzzle',value:'next'}]:[]),{label:'Puzzles',value:'menu',cls:'ghost'}]);
     App.g=null; App.cur=null;
-    if(v==='again') play(pz); else if(v==='next') brief(nextPz); else open();
+    open(); if(v==='again') play(pz); else if(v==='next') brief(nextPz);
   }
 
   // ---------- hooks ----------
