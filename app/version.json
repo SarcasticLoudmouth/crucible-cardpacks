@@ -1,11 +1,11 @@
 {
- "version": 91,
- "build": "v91",
+ "version": 92,
+ "build": "v92",
  "date": "2026-12-16",
- "notes": "v91: interactive history with arrows",
+ "notes": "v92: visual log, phone history via log",
  "file": "index.html",
- "size": 10467404,
- "sha256": "34faa0a2ff6ebfec78d3f628933fb9d6b60837a9ca5ecc5228a1cdda6fbc08c8",
+ "size": 10472550,
+ "sha256": "48778255152de9606296af3a572034690e4c324b2d0da610a847ce7f487352c5",
  "minShell": 0,
  "android": {
   "shell": 5,
