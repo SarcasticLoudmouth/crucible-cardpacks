@@ -1,11 +1,11 @@
 {
- "version": 85,
- "build": "v85",
+ "version": 86,
+ "build": "v86",
  "date": "2026-12-16",
- "notes": "v85: controller card panel nav, wake from sleep",
+ "notes": "v86: keywords box above the card buttons",
  "file": "index.html",
- "size": 10434314,
- "sha256": "e398f5f0708aa8eb48b04ddd8a4492a1ee2faccc549e64b054eeb67e347ec07d",
+ "size": 10434511,
+ "sha256": "0ac58d342759c45a4e1ee6a4b64ae73d665222c07100e896170ad56adcc28893",
  "minShell": 0,
  "android": {
   "shell": 5,

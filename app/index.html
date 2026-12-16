@@ -8123,12 +8123,12 @@ const GameUI={
       ${kws.length?`<div class="skw">${kws.map(k=>`<span title="${esc(KW_HELP[k.split(' ')[0]]||'')}">${esc(k)}</span>`).join('')}</div>`:''}
       ${ArtStore.full(d)?`<div class="pipwrap sfullw"><img class="sfull" src="${ArtStore.full(d)}" alt="${esc(d.name)} card">${pipOverlay(d,true)}</div>`:ArtStore.get(d)?`<div class="simg pipwrap" style="background-image:${cssUrl(ArtStore.get(d))}">${pipOverlay(d,false)}</div>`:pipOverlay(d,false)?`<div class="pipwrap pipbare">${pipOverlay(d,false)}</div>`:''}
       <div class="stext">${esc(d.text||'(no text)').replace(/\n/g,'<br>')}</div>
-      ${typeof KWG!=='undefined'?KWG.html(d,c,g):''}
       ${d.unparsed.length?`<div class="sman">⚠ Not automated: “${esc(d.unparsed.join(' / '))}”. Use Manual tools to apply it.</div>`:''}
       ${st.length?`<div class="sstate">${esc(st.join(' · '))}</div>`:''}
       ${why?`<div class="swhy">${esc(why)}</div>`:''}
       ${d.isBoss?'':`<label class="setart">🖼 ${ArtStore.get(d)?'Change':'Add'} art for this card<input type="file" accept="image/*" id="artOne" hidden></label>`}
       <details class="tools"><summary>Manual tools</summary>${this.toolsHTML(c,inPlay)}</details>
+      ${typeof KWG!=='undefined'?KWG.html(d,c,g):''}
       ${B.length?`<div class="sbtns sbot">${B.map((b,i)=>`<button data-b="${i}" class="${b.cls}">${esc(b.label)}</button>`).join('')}</div>`:''}
     </div>`;
     sheet.className='sheet on';
@@ -9137,7 +9137,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v85';
+const BUILD_ID='v86';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9245,6 +9245,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v86',d:'2026-12-16',notes:['Card panel: the keywords box now sits right above the Play / Fight buttons (controller: press up to reach it)']},
   {v:'v85',d:'2026-12-16',notes:['Controller: in a card’s panel, left/right now move between Play on left and right flank instead of jumping to the keywords box or hidden manual tools','Waking from sleep: sound, the board and the controller restart cleanly (Steam Deck). The new desktop app (shell 5) also recovers automatically if the window freezes after sleep']},
   {v:'v84',d:'2026-12-16',notes:['Rules fix: Treachery artifacts (the Curse cards, Cursed Loot) now enter play under your opponent’s control, as printed. Before, they wrongly landed on your own side','Drag and drop: the label shows where a card will really go (forced flanks such as Phantasmaquid, Treachery), and either half of a gigantic creature can be dragged']},
   {v:'v83',d:'2026-12-16',notes:['Drag and drop: drag a card from your hand onto the battlefield to play it (mouse and touch). Drop creatures on the left or right flank; Deploy creatures can go between others. Actions, artifacts and upgrades play when dropped anywhere on your side','A green marker and label show where the card will land; cards that can’t be played spring back','Turn it off in Settings → Drag cards to play']},
@@ -12457,7 +12458,7 @@ const Pad=(()=>{
     const lp=document.querySelector('#logPanel.on'); if(lp) return lp;
     return document.querySelector('.screen.on')||document.body;
   }
-  const items=()=>{ const L=layer(); return [...L.querySelectorAll(SEL)].filter(el=>vis(el)&&!el.disabled&&!(el.tagName!=='SUMMARY'&&el.closest('details:not([open])'))&&!(el.closest('details.tools')&&el.tagName!=='SUMMARY'&&!el.closest('details.tools').open)&&!(el.tagName==='SUMMARY'&&el.closest('.kwg'))&&el.getAttribute('aria-disabled')!=='true'&&!el.closest('.dkBody[style*="none"]')&&!(el.parentElement&&el.parentElement.closest(SEL)&&L.contains(el.parentElement.closest(SEL)))); };
+  const items=()=>{ const L=layer(); return [...L.querySelectorAll(SEL)].filter(el=>vis(el)&&!el.disabled&&!(el.tagName!=='SUMMARY'&&el.closest('details:not([open])'))&&!(el.closest('details.tools')&&el.tagName!=='SUMMARY'&&!el.closest('details.tools').open)&&el.getAttribute('aria-disabled')!=='true'&&!el.closest('.dkBody[style*="none"]')&&!(el.parentElement&&el.parentElement.closest(SEL)&&L.contains(el.parentElement.closest(SEL)))); };
   function setFocus(el,scroll=true){
     if(cur&&cur!==el) cur.classList.remove('gpFocus'); cur=el; if(!el) return;
     el.classList.add('gpFocus'); if(scroll) try{ el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'}); }catch(e){}
@@ -12474,7 +12475,8 @@ const Pad=(()=>{
     const prim=L.find(e=>e.tagName!=='INPUT'&&e.tagName!=='TEXTAREA'&&e.tagName!=='SELECT'&&!e.classList.contains('ghost')&&!closeish(e)&&!(e.tagName==='BUTTON'&&lay.classList.contains('screen')&&e.closest('.gtop')))||L.find(e=>e.tagName==='BUTTON'&&!closeish(e)); return prim||L[0]; }
   function ensure(){ if(!cur||!vis(cur)||!layer().contains(cur)) setFocus(defaultFocus()); }
   function move(dx,dy){
-    ensure(); if(!cur) return; const L=items().filter(e=>e!==cur&&!e.contains(cur)&&!cur.contains(e)); const a=cur.getBoundingClientRect();
+    ensure(); if(!cur) return; let L=items().filter(e=>e!==cur&&!e.contains(cur)&&!cur.contains(e));
+    if(dx!==0&&layer().id==='sheet'&&cur.tagName==='BUTTON') L=L.filter(e=>e.tagName==='BUTTON'); const a=cur.getBoundingClientRect();
     const H=dx!==0; const acx=a.left+a.width/2, acy=a.top+a.height/2;
     let band=null, bandS=1e9, cone=null, coneS=1e9;
     for(const e of L){ const b=e.getBoundingClientRect(); const bcx=b.left+b.width/2, bcy=b.top+b.height/2;
