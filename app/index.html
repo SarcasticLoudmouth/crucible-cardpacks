@@ -596,6 +596,10 @@ body.dragging #hand .card:hover{transform:none}
 .tipRow .gA{background:#3c9a4a}.tipRow .gB{background:#b8403a}.tipRow .gX{background:#3a6fc0}.tipRow .gY{background:#c9a227}
 body:not(.ingame) #gpHints{display:none}
 body.gpOn:not(.ingame) #game.on{padding-bottom:0}
+@media (min-width:1000px) and (min-height:560px){
+  #side{display:none!important}
+  #logPanel{top:0!important;height:100vh!important;box-sizing:border-box}
+}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -9176,7 +9180,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v89';
+const BUILD_ID='v90';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9284,6 +9288,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v90',d:'2026-12-16',notes:['PC: hovering a card with the mouse shows the big card pop-up','PC: the card preview panel is gone and the game log is hidden until you press the 📜 Log button, so the board uses the whole window']},
   {v:'v89',d:'2026-12-16',notes:['Drag and drop: a released creature now flies straight from where you let go to its place on the battlefield (no more trip back to your hand)']},
   {v:'v88',d:'2026-12-16',notes:['Controller button guide now only shows during games']},
   {v:'v87',d:'2026-12-16',notes:['Starter decks rebuilt from real Call of the Archons cards, so they show card art (same names and houses)','Drag and drop: drop an upgrade on a creature to attach it straight away; the dragged card gets out of the way when the game asks for a target','Controller: card zoom shows the highlighted card big beside it (LT toggles)','Drag and drop has sounds and a little vibration','A short How to play screen before your first game (Settings → Show controls)','Steam Deck: selecting a text box with the controller opens the Steam keyboard (new desktop app) or shows how']},
@@ -12799,9 +12804,9 @@ const DragPlay=(()=>{
   // ---- 1. Card zoom for controller play ----
   let zt=null, zoomOn=store.get('kf_zoom',true);
   function hideZoom(){ clearTimeout(zt); const z=document.getElementById('gpZoom'); if(z) z.remove(); }
-  function showZoom(el){
-    hideZoom(); if(!zoomOn||!el||!el.dataset||!el.dataset.uid||!App.g||!document.querySelector('#game.on')||document.querySelector('#sheet.on,#modal.on')) return;
-    zt=setTimeout(()=>{ const c=GameUI.findCard&&GameUI.findCard(+el.dataset.uid); if(!c||!el.isConnected||!el.classList.contains('gpFocus')) return;
+  function showZoom(el,src){
+    hideZoom(); if(!(src==='mouse'||zoomOn)||document.body.classList.contains('dragging')||!el||!el.dataset||!el.dataset.uid||!App.g||!document.querySelector('#game.on')||document.querySelector('#sheet.on,#modal.on')) return;
+    zt=setTimeout(()=>{ const c=GameUI.findCard&&GameUI.findCard(+el.dataset.uid); if(!c||!el.isConnected||(src==='mouse'?!el.matches(':hover'):!el.classList.contains('gpFocus'))||document.body.classList.contains('dragging')) return;
       const d=c.def; const full=ArtStore.full&&ArtStore.full(d); const img=full||(d.img?ArtStore.get(d):null); const kws=(typeof KWG!=='undefined'?KWG.terms(d,c,App.g):[]).slice(0,4);
       const z=document.createElement('div'); z.id='gpZoom';
       const realImg=!!img;
@@ -12814,10 +12819,22 @@ const DragPlay=(()=>{
       z.style.left=left+'px'; z.style.top=top+'px'; },320);
   }
   // follow controller focus changes
-  const mo=new MutationObserver(()=>{ if(typeof Pad==='undefined'||!Pad.active){ hideZoom(); return; } const f=document.querySelector('#game .gpFocus[data-uid]'); if(f) showZoom(f); else hideZoom(); });
+  const mo=new MutationObserver(()=>{ if(typeof Pad==='undefined'||!Pad.active) return; const f=document.querySelector('#game .gpFocus[data-uid]'); if(f) showZoom(f); else hideZoom(); });
   mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+  // mouse hover shows the same pop-up (desktop)
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+    document.addEventListener('mouseover',e=>{ const el=e.target.closest&&e.target.closest('#game [data-uid]'); if(!el||el.closest('.sheet')) return; if(typeof Pad!=='undefined'&&Pad.active) return; if(el!==showZoom._last){ showZoom._last=el; showZoom(el,'mouse'); } },true);
+    document.addEventListener('mouseout',e=>{ const el=e.target.closest&&e.target.closest('#game [data-uid]'); if(!el) return; const to=e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('#game [data-uid]'); if(to===el) return; showZoom._last=null; if(!(typeof Pad!=='undefined'&&Pad.active)) hideZoom(); },true);
+    document.addEventListener('pointerdown',()=>{ if(!(typeof Pad!=='undefined'&&Pad.active)) hideZoom(); },true);
+  }
   // LT toggles the zoom
   { let prevLT=false; (function loop(){ requestAnimationFrame(loop); const gp=navigator.getGamepads?[...navigator.getGamepads()].find(Boolean):null; if(!gp) return; const lt=!!(gp.buttons[6]&&(gp.buttons[6].pressed||gp.buttons[6].value>0.5)); if(lt&&!prevLT){ zoomOn=!zoomOn; store.set('kf_zoom',zoomOn); App.toast(zoomOn?'🔍 Card zoom on (LT to hide)':'Card zoom off (LT to show)'); if(!zoomOn) hideZoom(); else { const f=document.querySelector('#game .gpFocus[data-uid]'); if(f) showZoom(f); } } prevLT=lt; })(); }
+
+  // ---- 1b. Desktop: hide the preview/log side panel until the Log button ----
+  const desk=()=>matchMedia('(min-width:1000px) and (min-height:560px)').matches;
+  { const a0=GameUI.attach; GameUI.attach=function(){ const r=a0.apply(this,arguments); try{ if(desk()) document.getElementById('game').classList.toggle('nolog',!store.get('kf_desklog',false)); }catch(e){} return r; }; }
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#btnLog'); if(!b||!desk()) return; e.stopImmediatePropagation(); e.preventDefault(); document.getElementById('game').classList.toggle('nolog'); document.getElementById('logPanel').classList.remove('on'); },true);
+  { const mo4=new MutationObserver(()=>{ if(!desk()||!document.querySelector('#game.on')) return; store.set('kf_desklog',!document.getElementById('game').classList.contains('nolog')); }); mo4.observe(document.getElementById('game'),{attributes:true,attributeFilter:['class']}); }
 
   // ---- 2. Drag & drop sounds and haptics ----
   { let wasDrag=false, wasHot=false, lastLine=null;

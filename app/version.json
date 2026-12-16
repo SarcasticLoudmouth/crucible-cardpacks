@@ -1,11 +1,11 @@
 {
- "version": 89,
- "build": "v89",
+ "version": 90,
+ "build": "v90",
  "date": "2026-12-16",
- "notes": "v89: drag release flies straight to the board",
+ "notes": "v90: hover pop-up, full-width desktop board",
  "file": "index.html",
- "size": 10449725,
- "sha256": "fb3818053411b850f9b54954769a6ab2cc27475ef46e2f31d2d738f6d66bde55",
+ "size": 10452052,
+ "sha256": "f9605ba42ff3944066f62011918e841a8ef3425d8ebfee43e7261472f41e18d6",
  "minShell": 0,
  "android": {
   "shell": 5,
