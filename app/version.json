@@ -1,11 +1,11 @@
 {
- "version": 77,
- "build": "v77",
+ "version": 78,
+ "build": "v78",
  "date": "2026-12-16",
- "notes": "v77: Keyraken and Ouboros houses",
+ "notes": "v78: octopus Keyraken symbol",
  "file": "index.html",
- "size": 10414125,
- "sha256": "f0ed63340ccc4e5646696ce6016da9986dbe8d050861e2a8ad839678e17ebe57",
+ "size": 10414376,
+ "sha256": "32f65e69b8750352d4d1733d2ec4e944b352bec87d8a66e1fbed247490a596c7",
  "minShell": 0,
  "android": {
   "shell": 5,
