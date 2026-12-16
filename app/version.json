@@ -13,8 +13,8 @@
   "notes": "New app version: shows SAS ratings from Decks of KeyForge."
  },
  "windows": {
-  "shell": 4,
+  "shell": 5,
   "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
-  "notes": "New app version: shows SAS ratings from Decks of KeyForge."
+  "notes": "New app version: recovers by itself if the window freezes after sleep (Steam Deck, laptops) or a graphics crash."
  }
 }
