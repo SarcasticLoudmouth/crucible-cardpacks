@@ -650,6 +650,15 @@ body:not(.ingame) #histStrip{display:none}
 #advList>.adv{order:10}
 #advList>.adv[data-quick]{order:1} #advList>.adv[data-adv="duel"]{order:2}
 #advList>.adv[data-online]{order:3} #advList>.adv[data-rogue]{order:4}
+#selPick{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:#05040fb3;padding:16px}
+#selPick .spBox{width:min(460px,100%);max-height:82vh;display:flex;flex-direction:column;border-radius:16px;background:#141228;border:1px solid #ffffff2a;box-shadow:0 20px 60px #000c;padding:12px}
+#selPick .spH{font-weight:800;margin:2px 4px 10px;color:#ffd77a}
+#selPick .spL{overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
+#selPick .spO{text-align:left;padding:11px 12px;border-radius:10px;background:#ffffff0c;border:1px solid #ffffff1a;color:#fff;font-size:15px}
+#selPick .spO.on{border-color:#ffd77a;background:#ffd77a1a;color:#ffd77a;font-weight:700}
+#selPick .spO:hover{background:#ffffff1a}
+#selPick .spG{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#ffffff88;margin:8px 4px 0}
+#selPick .spX{margin-top:10px}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -9230,7 +9239,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v95';
+const BUILD_ID='v96';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9338,6 +9347,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v96',d:'2026-12-16',notes:['Steam Deck: dropdowns (set for random and sealed decks, deck pickers, online options) now open an in-app list, since Game Mode doesn’t show the normal dropdown pop-up. Also used whenever you play with a controller']},
   {v:'v95',d:'2026-12-16',notes:['Phone home screen uses the same order: Quick play, Duel an AI Archon, Online Battle, Vault Run, then the adventures']},
   {v:'v94',d:'2026-12-16',notes:['PC home screen: Duel an AI Archon now sits top right, Vault Run beside Online Battle, adventures below']},
   {v:'v93',d:'2026-12-16',notes:['History shows the full story of each action, step by step: bonus icons (what each pip did and to which card), the fight (who attacked whom, their power, damage both ways, elusive), the card’s own ability, and abilities that triggered on other cards','History tiles show the target too, and the acting card shows what happened to it (e.g. damage it took)']},
@@ -12553,6 +12563,7 @@ const Pad=(()=>{
   let active=false, cur=null, prev={}, rep={}, raf=null, lastUid=null;
   const vis=el=>{ if(!el||!el.isConnected) return false; const r=el.getBoundingClientRect(); if(r.width<4||r.height<4) return false; const cs=getComputedStyle(el); if(cs.visibility==='hidden'||cs.display==='none'||+cs.opacity===0) return false; return !!(el.offsetParent||cs.position==='fixed'); };
   function layer(){
+    const sp=document.getElementById('selPick'); if(sp) return sp;
     const tp=document.getElementById('trophyPop'); if(tp) return tp;
     const kp=document.getElementById('kwPop'); if(kp) return kp;
     const m=document.querySelector('#modal.on'); if(m) return m;
@@ -12601,8 +12612,8 @@ const Pad=(()=>{
   function press(b){
     if(!active){ active=true; document.body.classList.add('gpOn'); hintBar(); }
     switch(b){
-      case 'A': ensure(); if(cur){ if(/^(INPUT|TEXTAREA|SELECT)$/.test(cur.tagName)) cur.focus(); else cur.click(); setTimeout(()=>{ if(!cur||!vis(cur)||!layer().contains(cur)) setFocus(defaultFocus()); },180); } break;
-      case 'B': { const kp=document.getElementById('kwPop'); if(kp){ kp.remove(); document.querySelectorAll('.kwHeld').forEach(x=>x.classList.remove('kwHeld')); break; } if(typeof Shell!=='undefined') Shell.onBack(); setTimeout(()=>setFocus(defaultFocus()),200); } break;
+      case 'A': ensure(); if(cur){ if(cur.tagName==='SELECT'&&typeof SelPick!=='undefined') SelPick.open(cur); else if(/^(INPUT|TEXTAREA|SELECT)$/.test(cur.tagName)) cur.focus(); else cur.click(); setTimeout(()=>{ if(!cur||!vis(cur)||!layer().contains(cur)) setFocus(defaultFocus()); },180); } break;
+      case 'B': { const spk=document.getElementById('selPick'); if(spk){ spk.remove(); break; } const kp=document.getElementById('kwPop'); if(kp){ kp.remove(); document.querySelectorAll('.kwHeld').forEach(x=>x.classList.remove('kwHeld')); break; } if(typeof Shell!=='undefined') Shell.onBack(); setTimeout(()=>setFocus(defaultFocus()),200); } break;
       case 'X': if(cur&&cur.dataset&&cur.dataset.uid&&typeof KWG!=='undefined'&&KWG.pop){ KWG.pop(cur); } break;
       case 'Y': key('e'); break;
       case 'VIEW': key('l'); break;
@@ -13038,6 +13049,28 @@ const Hist=(()=>{
     const lp=document.getElementById('logPanel'); reopen=!!(lp&&lp.classList.contains('on')); if(reopen) lp.classList.remove('on');
     setTimeout(()=>{ show(t.dataset.h,t.closest('#histStrip')?t:null); clearTimeout(show._t); show._t=setTimeout(back,4000); }, reopen?260:0); },true);
   return {show,hide,get list(){ return G; }};
+})();
+
+// ---------- In-app picker for <select> dropdowns ----------
+// Steam Deck (Game Mode) doesn't show the separate pop-up window a native dropdown opens, so on the Linux desktop app
+// and whenever a controller is in use, dropdowns open this in-page list instead. Works with touch, mouse and controller.
+const SelPick=(()=>{
+  const need=()=>(/Linux/.test(navigator.userAgent)&&/Electron/.test(navigator.userAgent))||(typeof Pad!=='undefined'&&Pad.active)||store.get('kf_selpick',false);
+  function close(){ const o=document.getElementById('selPick'); if(o) o.remove(); }
+  function open(sel){ close(); if(!sel||sel.disabled) return;
+    const o=document.createElement('div'); o.id='selPick'; const prev=sel.previousElementSibling; const lab=(sel.labels&&sel.labels[0]&&sel.labels[0].textContent)||sel.getAttribute('aria-label')||sel.title||(prev&&prev.textContent.trim().length<60?prev.textContent.trim().replace(/:$/,''):'')||'Choose';
+    let html=''; for(const ch of sel.children){ if(ch.tagName==='OPTGROUP'){ html+=`<div class="spG">${esc(ch.label)}</div>`; for(const op of ch.children) html+=row(op); } else html+=row(ch); }
+    function row(op){ return `<button class="spO ${op.value===sel.value?'on':''}" data-v="${esc(op.value)}" ${op.disabled?'disabled':''}>${op.value===sel.value?'✓ ':''}${esc(op.textContent)}</button>`; }
+    o.innerHTML=`<div class="spBox"><div class="spH">${esc(lab.trim().slice(0,60))}</div><div class="spL">${html}</div><button class="ghost spX">Cancel</button></div>`;
+    document.body.appendChild(o);
+    o.addEventListener('click',e=>{ if(e.target===o||e.target.closest('.spX')){ close(); return; } const b=e.target.closest('.spO'); if(!b||b.disabled) return; e.stopPropagation(); close();
+      if(sel.value!==b.dataset.v){ sel.value=b.dataset.v; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true})); } });
+    const on=o.querySelector('.spO.on')||o.querySelector('.spO'); if(on){ on.scrollIntoView({block:'center'}); try{ if(typeof Pad!=='undefined'&&Pad.active) Pad.focus(on); }catch(e){} }
+  }
+  document.addEventListener('pointerdown',e=>{ const s=e.target.closest&&e.target.closest('select'); if(!s||!need()) return; e.preventDefault(); e.stopPropagation(); s.blur(); open(s); },true);
+  document.addEventListener('mousedown',e=>{ const s=e.target.closest&&e.target.closest('select'); if(!s||!need()) return; e.preventDefault(); },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('selPick')){ e.stopPropagation(); close(); return; } const s=document.activeElement; if(s&&s.tagName==='SELECT'&&need()&&(e.key==='Enter'||e.key===' '||e.key==='ArrowDown')){ e.preventDefault(); open(s); } },true);
+  return {open,close,need};
 })();
 
 </script>

@@ -1,11 +1,11 @@
 {
- "version": 95,
- "build": "v95",
+ "version": 96,
+ "build": "v96",
  "date": "2026-12-16",
- "notes": "v95: phone home order",
+ "notes": "v96: in-app dropdown picker for Steam Deck",
  "file": "index.html",
- "size": 10477163,
- "sha256": "d1c2f23ba6bb6e781d70139e79c18429a064287c6b45de75ef75f91186356629",
+ "size": 10481290,
+ "sha256": "22709c377ad8f1632cbcad418e4de2d36245cf6b1c1def3bda8dd45600e43dad",
  "minShell": 0,
  "android": {
   "shell": 5,
