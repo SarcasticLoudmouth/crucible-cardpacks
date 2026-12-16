@@ -1,11 +1,11 @@
 {
- "version": 88,
- "build": "v88",
+ "version": 89,
+ "build": "v89",
  "date": "2026-12-16",
- "notes": "v88: controller hints only in game",
+ "notes": "v89: drag release flies straight to the board",
  "file": "index.html",
- "size": 10448619,
- "sha256": "f95bdc82486098d2417a21e901662707ef4d11c3a5af8ead6dcf3dec61b0ad7b",
+ "size": 10449725,
+ "sha256": "fb3818053411b850f9b54954769a6ab2cc27475ef46e2f31d2d738f6d66bde55",
  "minShell": 0,
  "android": {
   "shell": 5,

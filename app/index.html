@@ -9176,7 +9176,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v88';
+const BUILD_ID='v89';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9284,6 +9284,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v89',d:'2026-12-16',notes:['Drag and drop: a released creature now flies straight from where you let go to its place on the battlefield (no more trip back to your hand)']},
   {v:'v88',d:'2026-12-16',notes:['Controller button guide now only shows during games']},
   {v:'v87',d:'2026-12-16',notes:['Starter decks rebuilt from real Call of the Archons cards, so they show card art (same names and houses)','Drag and drop: drop an upgrade on a creature to attach it straight away; the dragged card gets out of the way when the game asks for a target','Controller: card zoom shows the highlighted card big beside it (LT toggles)','Drag and drop has sounds and a little vibration','A short How to play screen before your first game (Settings → Show controls)','Steam Deck: selecting a text box with the controller opens the Steam keyboard (new desktop app) or shows how']},
   {v:'v86',d:'2026-12-16',notes:['Card panel: the keywords box now sits right above the Play / Fight buttons (controller: press up to reach it)']},
@@ -12588,11 +12589,11 @@ const Pad=(()=>{
         if(dst&&vis2(dst)){ dst.style.visibility='hidden'; const to=dst.getBoundingClientRect(); const sx=to.width/from.width, sy=to.height/from.height; const dx=to.left-from.left, dy=to.top-from.top;
           const midY=DF?dy*0.5:Math.min(0,dy)-60;
           await ghost.animate([{transform:'translate(0,0) scale(1)',filter:'brightness(1)'},{transform:`translate(${dx*0.45}px,${midY}px) scale(${1.12})`,filter:'brightness(1.25)',offset:0.45},{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`,filter:'brightness(1)'}],{duration:D(560),easing:'cubic-bezier(.25,.8,.25,1)',fill:'forwards'}).finished.catch(()=>{});
-          ghost.remove(); dst.style.visibility=''; dst.animate([{transform:'scale(1.08)'},{transform:'scale(.97)',offset:.6},{transform:'scale(1)'}],{duration:D(220),easing:'ease-out'});
+          ghost.remove(); if(GameUI._dragHide===ev.c.uid) GameUI._dragHide=null; dst.style.visibility=''; dst.animate([{transform:'scale(1.08)'},{transform:'scale(.97)',offset:.6},{transform:'scale(1)'}],{duration:D(220),easing:'ease-out'});
         } else { // actions and upgrades: rise to centre stage, then fade away
           const W=innerWidth,H=innerHeight; const tw=Math.min(240,W*0.5); const s=tw/from.width; const dx=W/2-tw/2-from.left, dy=H*0.42-from.height*s/2-from.top;
           await ghost.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(${s})`,opacity:1,offset:0.4},{transform:`translate(${dx}px,${dy}px) scale(${s})`,opacity:1,offset:0.85},{transform:`translate(${dx}px,${dy+30}px) scale(${s*0.9})`,opacity:0}],{duration:D(1300),easing:'cubic-bezier(.25,.8,.25,1)',fill:'forwards'}).finished.catch(()=>{});
-          ghost.remove(); }
+          ghost.remove(); if(GameUI._dragHide===ev.c.uid) GameUI._dragHide=null; }
         return;
       }
     }
@@ -12695,6 +12696,9 @@ const DragPlay=(()=>{
   function slot(x){ const g=App.g, me=g.p[GameUI.me]; const n=me.line.length; if(!n) return {pos:0,n};
     const els=me.line.map(c=>document.querySelector(`#myLine [data-uid="${c.uid}"]`)); let i=0; for(;i<n;i++){ const e=els[i]; if(!e) continue; const b=e.getBoundingClientRect(); if(x<b.left+b.width/2) break; }
     return {pos:i,n,els}; }
+  function hideNow(){ const u=GameUI._dragHide; if(u==null) return; document.querySelectorAll(`#game [data-uid="${u}"]`).forEach(el=>{ el.style.visibility='hidden'; try{ el.getAnimations().forEach(a=>a.cancel()); }catch(e){} }); }
+  function showNow(u){ document.querySelectorAll(`#game [data-uid="${u}"]`).forEach(el=>{ el.style.visibility=''; }); }
+  { const r0=GameUI.render; GameUI.render=function(){ const r=r0.apply(this,arguments); try{ hideNow(); }catch(e){} return r; }; }
   function hot(el){ document.querySelectorAll('.dpTarget').forEach(e=>{ if(e!==el) e.classList.remove('dpTarget'); }); if(el) el.classList.add('dpTarget'); }
   function marker(show,x,y){ let m=document.getElementById('dpMark'); if(!show){ if(m) m.remove(); return; } if(!m){ m=document.createElement('div'); m.id='dpMark'; document.body.appendChild(m); } Object.assign(m.style,{left:x+'px',top:y+'px'}); }
   function label(t){ let l=document.getElementById('dpLabel'); if(!t){ if(l) l.remove(); return; } if(!l){ l=document.createElement('div'); l.id='dpLabel'; document.body.appendChild(l); } l.textContent=t; }
@@ -12750,11 +12754,13 @@ const DragPlay=(()=>{
       const fade=()=>{ if(!d.gh.isConnected) return; if(GameUI._dragFrom&&GameUI._dragFrom.ghost===d.gh) GameUI._dragFrom=null; const tgt=t.attach&&GameUI.el(t.attach); const g=d.gh.getBoundingClientRect(); const tr=tgt?tgt.getBoundingClientRect():null;
         d.gh.animate([{transform:d.gh.style.transform||'none',opacity:1},{transform:tr?`translate(${tr.left+tr.width/2-g.left-g.width/2}px,${tr.top+tr.height/2-g.top-g.height/2}px) scale(.25)`:'scale(.4)',opacity:0}],{duration:260,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{}).then(()=>d.gh.remove()); };
       if(isUp) fade(); else GameUI._dragFrom={rect:d.gh.getBoundingClientRect(),ghost:d.gh};
+      // keep the real card hidden (in hand and on the board) until the dragged card has landed
+      GameUI._dragHide=d.act.c.uid; hideNow(); setTimeout(()=>{ if(GameUI._dragHide===d.act.c.uid){ GameUI._dragHide=null; showNow(d.act.c.uid); } },4000);
       d.el.classList.remove('dpSrc');
       // when the game asks for a target: get the dragged card out of the way, and for upgrades dropped on a creature, pick that creature
       let picked=false; const watch=setInterval(()=>{ const cs=GameUI.chooseState; if(!cs) return; fade();
         if(!picked&&t.attach&&cs.max===1&&cs.cands.includes(t.attach)){ picked=true; GameUI.tapChoose(t.attach); } },60);
-      try{ await GameUI.doAct(d.act,t.opts); }finally{ clearInterval(watch); if(GameUI._dragFrom&&GameUI._dragFrom.ghost===d.gh){ GameUI._dragFrom=null; } if(d.gh.isConnected) setTimeout(()=>{ if(d.gh.isConnected) d.gh.remove(); },300); } return; }
+      try{ await GameUI.doAct(d.act,t.opts); }finally{ clearInterval(watch); if(GameUI._dragHide===d.act.c.uid){ GameUI._dragHide=null; showNow(d.act.c.uid); } if(GameUI._dragFrom&&GameUI._dragFrom.ghost===d.gh){ GameUI._dragFrom=null; } if(d.gh.isConnected) setTimeout(()=>{ if(d.gh.isConnected) d.gh.remove(); },300); } return; }
     // snap back
     const r=d.el.getBoundingClientRect(); const g=d.gh.getBoundingClientRect();
     await d.gh.animate([{transform:d.gh.style.transform||'none'},{transform:`translate(${r.left-g.left}px,${r.top-g.top}px) scale(1)`}],{duration:220,easing:'cubic-bezier(.3,.8,.3,1)',fill:'forwards'}).finished.catch(()=>{});
