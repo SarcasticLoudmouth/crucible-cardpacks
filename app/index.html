@@ -529,6 +529,31 @@ body.cb .hp.low .hpf{background-image:repeating-linear-gradient(45deg,#0005 0 3p
 .dkSec>summary::before{content:'▸';color:#ffd77a;transition:transform .15s}.dkSec[open]>summary::before{transform:rotate(90deg)}
 .dkN{font-size:11px;background:#ffffff1c;border-radius:9px;padding:1px 8px}
 .dkRows{padding-bottom:6px}.dkRows .drb{flex-wrap:wrap}.dkTabs button{padding:10px 2px;font-size:13px}
+#hand .card{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s;transform-origin:50% 100%}
+@media (hover:hover) and (pointer:fine){ #hand{padding-top:52px;margin-top:-42px;pointer-events:none} #hand>*{pointer-events:auto}
+  #hand .card:hover{transform:translateY(-26px) scale(1.2);z-index:12;box-shadow:0 18px 34px #000b,0 0 0 2px #ffd77a88} }
+body.gpOn #hand{padding-top:52px;margin-top:-42px;pointer-events:none} body.gpOn #hand>*{pointer-events:auto}
+body.gpOn #hand .card.gpFocus{transform:translateY(-26px) scale(1.2);z-index:12;box-shadow:0 18px 34px #000b,0 0 0 3px #ffd77a}
+.gpFocus{outline:3px solid #ffd77a!important;outline-offset:2px;box-shadow:0 0 0 6px #ffd77a33,0 0 18px #ffd77a66!important;position:relative;z-index:6}
+#hand .card.gpFocus{outline:none!important}
+#gpHints{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;padding:6px 12px;border-radius:14px;background:#0d0b1ee6;border:1px solid #ffffff22;font-size:12px;color:#ddd;pointer-events:none}
+#gpHints b{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#ffffff22;color:#fff;font-size:11px;margin-right:4px}
+#gpHints .gA{background:#3c9a4a}#gpHints .gB{background:#b8403a}#gpHints .gX{background:#3a6fc0}#gpHints .gY{background:#c9a227}
+body.gpOn #game.on{padding-bottom:44px}
+.playGhost{box-shadow:0 22px 40px #000c!important}
+@media (prefers-reduced-motion:reduce){ #hand .card{transition:none} }
+.tpWrap{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#05040fcc;animation:tpIn .25s ease-out;padding:16px}
+.tpWrap.out{opacity:0;transition:opacity .2s}
+.tpBox{position:relative;overflow:hidden;width:min(420px,100%);max-height:88vh;overflow-y:auto;padding:22px 18px 16px;border-radius:20px;text-align:center;background:linear-gradient(180deg,#2a1f4a,#141028);border:2px solid #ffd77a88;box-shadow:0 0 60px #ffd77a44,0 20px 60px #000c;animation:tpPop .45s cubic-bezier(.2,1.6,.4,1)}
+.tpRays{position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,#ffd77a12 0deg 10deg,transparent 10deg 20deg);animation:tpSpin 18s linear infinite;pointer-events:none}
+.tpHead{position:relative;font:800 22px/1.2 Georgia,serif;color:#ffd77a;margin-bottom:12px;text-shadow:0 2px 12px #ffd77a66}
+.tpTro{position:relative;display:flex;gap:12px;align-items:center;text-align:left;padding:10px 12px;margin:6px 0;border-radius:14px;background:#ffffff10}
+.tpI{font-size:38px;line-height:1;filter:drop-shadow(0 4px 10px #ffd77a66);animation:tpBob 2.4s ease-in-out infinite}
+.tpUn{position:relative;margin:12px 0 4px;padding:10px 12px;border-radius:14px;background:#7ee0811a;border:1px solid #7ee08155;text-align:left}
+.tpUnH{font-weight:800;color:#7ee081;margin-bottom:6px}
+.tpR{display:grid;grid-template-columns:24px 92px 1fr;gap:6px;align-items:center;padding:3px 0}
+.tpBox .mbtns{position:relative;margin-top:12px}
+@keyframes tpIn{from{opacity:0}to{opacity:1}} @keyframes tpPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}} @keyframes tpSpin{to{transform:rotate(360deg)}} @keyframes tpBob{50%{transform:translateY(-4px) rotate(-4deg)}}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -9082,7 +9107,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v73';
+const BUILD_ID='v74';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9190,6 +9215,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v74',d:'2026-12-16',notes:['🎮 Controller support (Steam Deck, Xbox, PlayStation): D-pad/stick to move, A select, B back, X keywords, Y end turn, LB/RB jump between hand and board, ☰ menu, right stick scrolls','Cards in your hand lift up when you hover or highlight them','Your cards now glide from your hand onto the battlefield when played; actions rise to centre stage','🏆 Trophy celebrations: fanfare, confetti and a list of everything you unlocked, with a button to Customize']},
   {v:'v73',d:'2026-12-16',notes:['My decks has tabs: 📚 Decks, 🔍 Cards, ➕ Import and 🖼 Art, so your decks are right at the top','Decks are grouped into Your decks, Learner decks and Starter decks — tap a group to open or close it','Search your decks by name or house']},
   {v:'v72',d:'2026-12-16',notes:['Puzzles: after finishing a puzzle you always return to the Puzzles list, even if you back out of the next puzzle','Menu on a finished board now takes you to the main menu instead of doing nothing']},
   {v:'v71',d:'2026-12-16',notes:['Card art is now saved on your device once downloaded, so it loads instantly and works offline','Adventure deck art downloads automatically in the background on first launch','Importing a deck downloads its art straight away','Games wait a moment for card art before showing the board, so cards no longer pop in','My decks → Download card art: grab art for your decks, or for every card']},
@@ -10775,6 +10801,7 @@ const KWG=(()=>{
     y=Math.max(8,Math.min(H-ph-8,y)); p.style.left=x+'px'; p.style.top=y+'px';
     if(navigator.vibrate) try{ navigator.vibrate(12); }catch(e){}
   }
+  KWG.pop=show; KWG.hidePop=hide;
   document.addEventListener('pointerdown',e=>{
     eat=false; if(pop()){ hide(); eat=true; return; }
     if(e.pointerType!=='touch') return; const c=e.target.closest('#game [data-uid]'); if(!c) return;
@@ -12361,6 +12388,145 @@ const DeckOrg=(()=>{
     document.querySelectorAll('#deckList .dkSec').forEach(sec=>{ let n=0; sec.querySelectorAll('.deckRow').forEach(r=>{ const ok=!q||r.dataset.name.includes(q); r.style.display=ok?'':'none'; if(ok) n++; }); if(q){ sec.open=n>0; } sec.querySelector('.dkN').textContent=q?`${n}`:sec.querySelectorAll('.deckRow').length; }); }
   { const ds=App.deckScreen; App.deckScreen=function(){ const r=ds.apply(this,arguments); try{ setup(); group(); show(); [0,60,250].forEach(t=>setTimeout(()=>{ try{ adopt(); show(); }catch(e){} },t)); }catch(e){ console.warn('deckorg',e); } return r; }; }
   return {setTab(t){ tab=t; show(); }};
+})();
+
+// ---------- Controller support (Steam Deck / Xbox / PlayStation via the Gamepad API) + hand hover lift + play animation ----------
+const Pad=(()=>{
+  const SEL='button:not([disabled]),[data-uid],summary,input,select,textarea,[data-pz],.pzDaily,[tabindex]';
+  let active=false, cur=null, prev={}, rep={}, raf=null, lastUid=null;
+  const vis=el=>{ if(!el||!el.isConnected) return false; const r=el.getBoundingClientRect(); if(r.width<4||r.height<4) return false; const cs=getComputedStyle(el); if(cs.visibility==='hidden'||cs.display==='none'||+cs.opacity===0) return false; return !!(el.offsetParent||cs.position==='fixed'); };
+  function layer(){
+    const tp=document.getElementById('trophyPop'); if(tp) return tp;
+    const kp=document.getElementById('kwPop'); if(kp) return kp;
+    const m=document.querySelector('#modal.on'); if(m) return m;
+    const sh=document.querySelector('#sheet.on'); if(sh) return sh;
+    const lp=document.querySelector('#logPanel.on'); if(lp) return lp;
+    return document.querySelector('.screen.on')||document.body;
+  }
+  const items=()=>{ const L=layer(); return [...L.querySelectorAll(SEL)].filter(el=>vis(el)&&!el.closest('.dkBody[style*="none"]')&&!(el.matches('[data-uid]')&&el.parentElement&&el.parentElement.closest('[data-uid]'))); };
+  function setFocus(el,scroll=true){
+    if(cur&&cur!==el) cur.classList.remove('gpFocus'); cur=el; if(!el) return;
+    el.classList.add('gpFocus'); if(scroll) try{ el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'}); }catch(e){}
+    if(el.dataset&&el.dataset.uid&&typeof GameUI!=='undefined'&&App.g){ lastUid=el.dataset.uid; try{ GameUI.preview(+el.dataset.uid); }catch(e){} }
+  }
+  function defaultFocus(){ const L=items(); if(!L.length) return null; const lay=layer();
+    if(lay.id==='game'){ const hp=lay.querySelector('.hpick'); if(hp&&vis(hp)) return hp;
+      if(lastUid){ const e=lay.querySelector(`[data-uid="${lastUid}"]`); if(e&&vis(e)) return e; }
+      const hand=[...lay.querySelectorAll('#hand [data-uid]')].filter(vis); const can=hand.find(e=>e.classList.contains('can')||e.classList.contains('playable')); return can||hand[0]||L[0]; }
+    const closeish=e=>/^(✕|×|x|close)$/i.test((e.textContent||'').trim())||e.classList.contains('back');
+    const prim=L.find(e=>e.tagName==='BUTTON'&&!e.classList.contains('ghost')&&!closeish(e))||L.find(e=>e.tagName==='BUTTON'&&!closeish(e)); return prim||L[0]; }
+  function ensure(){ if(!cur||!vis(cur)||!layer().contains(cur)) setFocus(defaultFocus()); }
+  function move(dx,dy){
+    ensure(); if(!cur) return; const L=items().filter(e=>e!==cur); const a=cur.getBoundingClientRect(); const ax=a.left+a.width/2, ay=a.top+a.height/2;
+    let best=null, bs=1e9;
+    for(const e of L){ const r=e.getBoundingClientRect(); const x=r.left+r.width/2, y=r.top+r.height/2; const px=(x-ax)*dx+(y-ay)*dy; if(px<=4) continue;
+      const ox=Math.abs(dx?(y-ay):(x-ax)); const s=px+ox*2.2; if(s<bs){ bs=s; best=e; } }
+    if(best) setFocus(best); else if(layer().id!=='game'){ const sc=scroller(); if(sc) sc.scrollBy({top:dy*160,left:dx*160,behavior:'smooth'}); }
+  }
+  function scroller(){ const lay=layer(); const box=lay.querySelector('.mbox')||lay; for(let e=cur||box;e&&e!==document.body;e=e.parentElement){ const cs=getComputedStyle(e); if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight) return e; } return document.scrollingElement; }
+  function zone(step){ const lay=layer(); if(lay.id!=='game') return; const Z=['#hand','#myLine,#myArts','#midBar','#oppLine,#oppArts,#oppBZ','.gtop,#oppBar,#myBar'].map(s=>[...lay.querySelectorAll(s)].flatMap(z=>[...z.querySelectorAll(SEL)]).filter(vis)).filter(z=>z.length);
+    if(!Z.length) return; let i=Z.findIndex(z=>z.includes(cur)); i=(i+step+Z.length)%Z.length; setFocus(Z[i][Math.floor(Z[i].length/2)]); }
+  function key(k){ document.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true})); }
+  function press(b){
+    if(!active){ active=true; document.body.classList.add('gpOn'); hintBar(); }
+    switch(b){
+      case 'A': ensure(); if(cur){ if(/^(INPUT|TEXTAREA|SELECT)$/.test(cur.tagName)) cur.focus(); else cur.click(); setTimeout(()=>{ if(!cur||!vis(cur)||!layer().contains(cur)) setFocus(defaultFocus()); },180); } break;
+      case 'B': { const kp=document.getElementById('kwPop'); if(kp){ kp.remove(); document.querySelectorAll('.kwHeld').forEach(x=>x.classList.remove('kwHeld')); break; } if(typeof Shell!=='undefined') Shell.onBack(); setTimeout(()=>setFocus(defaultFocus()),200); } break;
+      case 'X': if(cur&&cur.dataset&&cur.dataset.uid&&typeof KWG!=='undefined'&&KWG.pop){ KWG.pop(cur); } break;
+      case 'Y': key('e'); break;
+      case 'VIEW': key('l'); break;
+      case 'START': if(App.g&&document.querySelector('#game.on')) Shell.pauseMenu(); else App.home(); setTimeout(()=>setFocus(defaultFocus()),200); break;
+      case 'LB': zone(-1); break; case 'RB': zone(1); break;
+      case 'UP': move(0,-1); break; case 'DOWN': move(0,1); break; case 'LEFT': move(-1,0); break; case 'RIGHT': move(1,0); break;
+    }
+  }
+  const MAP={0:'A',1:'B',2:'X',3:'Y',4:'LB',5:'RB',8:'VIEW',9:'START',12:'UP',13:'DOWN',14:'LEFT',15:'RIGHT'};
+  function poll(){
+    raf=requestAnimationFrame(poll); const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[]; if(!pads.length) return; const gp=pads[0]; const now=performance.now();
+    const state={}; for(const i in MAP){ const bt=gp.buttons[+i]; state[MAP[i]]=!!(bt&&(bt.pressed||bt.value>0.5)); }
+    const ax=gp.axes[0]||0, ay=gp.axes[1]||0; if(ax<-0.55) state.LEFT=true; if(ax>0.55) state.RIGHT=true; if(ay<-0.55) state.UP=true; if(ay>0.55) state.DOWN=true;
+    for(const k in state){ if(state[k]&&!prev[k]){ press(k); rep[k]=now+380; } else if(state[k]&&/UP|DOWN|LEFT|RIGHT/.test(k)&&now>rep[k]){ press(k); rep[k]=now+110; } }
+    prev=state;
+    const ry=gp.axes[3]||0, rx=gp.axes[2]||0; if(Math.abs(ry)>0.2||Math.abs(rx)>0.2){ const sc=scroller(); if(sc) sc.scrollBy(rx*18,ry*18); }
+    if(cur&&!cur.isConnected){ const id=cur.dataset&&cur.dataset.uid; const again=id&&document.querySelector(`.screen.on [data-uid="${id}"]`); setFocus(again||null,false); }
+  }
+  function hintBar(){ let h=document.getElementById('gpHints'); if(!active){ if(h) h.remove(); return; } if(h) return; h=document.createElement('div'); h.id='gpHints';
+    h.innerHTML='<span><b class="gA">A</b> Select</span><span><b class="gB">B</b> Back</span><span><b class="gX">X</b> Keywords</span><span><b class="gY">Y</b> End turn</span><span><b>LB/RB</b> Zones</span><span><b>☰</b> Menu</span>'; document.body.appendChild(h); }
+  function off(){ if(!active) return; active=false; document.body.classList.remove('gpOn'); if(cur) cur.classList.remove('gpFocus'); cur=null; hintBar(); }
+  addEventListener('gamepadconnected',()=>{ if(!raf) poll(); });
+  addEventListener('mousemove',e=>{ if(active&&(Math.abs(e.movementX)+Math.abs(e.movementY))>6) off(); });
+  addEventListener('touchstart',off,{passive:true});
+  if(navigator.getGamepads&&[...navigator.getGamepads()].some(Boolean)) poll();
+  // keep focus sensible after re-renders
+  { const r0=GameUI.render; GameUI.render=function(){ const r=r0.apply(this,arguments); if(active&&GameUI.houseState&&!(cur&&cur.classList.contains('hpick')&&cur.isConnected)&&!document.querySelector('#modal.on,#sheet.on')){ const hp=document.querySelector('#game .hpick'); if(hp) setFocus(hp,false); } else if(active){ const id=cur&&cur.dataset&&cur.dataset.uid; if(cur&&!cur.isConnected){ const e=id&&document.querySelector(`#game [data-uid="${id}"]`); setFocus(e&&vis(e)?e:defaultFocus(),false); } else if(cur) cur.classList.add('gpFocus'); } return r; }; }
+  return {press,get active(){return active;},focus:setFocus};
+})();
+
+// ---- smooth play animation: your card lifts out of the hand and lands on the battlefield ----
+(function(){
+  const f0=GameUI.fx;
+  GameUI.fx=async function(ev){
+    if(ev&&ev.type==='play'&&!this.replay&&this.spd()>0&&this.g&&ev.p&&ev.p.id===this.me&&ev.c){
+      const src=this.el(ev.c); const from=src&&src.closest('#hand')?src.getBoundingClientRect():null;
+      if(from){
+        const ghost=src.cloneNode(true); ghost.classList.remove('gpFocus'); ghost.classList.add('playGhost'); Object.assign(ghost.style,{position:'fixed',left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px',margin:0,zIndex:80,transformOrigin:'top left',pointerEvents:'none'});
+        document.body.appendChild(ghost); src.style.visibility='hidden';
+        this.render();
+        const dst=this.el(ev.c); const D=ms=>this.D?this.D(ms):ms;
+        if(dst&&vis2(dst)){ dst.style.visibility='hidden'; const to=dst.getBoundingClientRect(); const sx=to.width/from.width, sy=to.height/from.height; const dx=to.left-from.left, dy=to.top-from.top;
+          const midY=Math.min(0,dy)-60;
+          await ghost.animate([{transform:'translate(0,0) scale(1)',filter:'brightness(1)'},{transform:`translate(${dx*0.45}px,${midY}px) scale(${1.12})`,filter:'brightness(1.25)',offset:0.45},{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`,filter:'brightness(1)'}],{duration:D(560),easing:'cubic-bezier(.25,.8,.25,1)',fill:'forwards'}).finished.catch(()=>{});
+          ghost.remove(); dst.style.visibility=''; dst.animate([{transform:'scale(1.08)'},{transform:'scale(.97)',offset:.6},{transform:'scale(1)'}],{duration:D(220),easing:'ease-out'});
+        } else { // actions and upgrades: rise to centre stage, then fade away
+          const W=innerWidth,H=innerHeight; const tw=Math.min(240,W*0.5); const s=tw/from.width; const dx=W/2-tw/2-from.left, dy=H*0.42-from.height*s/2-from.top;
+          await ghost.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(${s})`,opacity:1,offset:0.4},{transform:`translate(${dx}px,${dy}px) scale(${s})`,opacity:1,offset:0.85},{transform:`translate(${dx}px,${dy+30}px) scale(${s*0.9})`,opacity:0}],{duration:D(1300),easing:'cubic-bezier(.25,.8,.25,1)',fill:'forwards'}).finished.catch(()=>{});
+          ghost.remove(); }
+        return;
+      }
+    }
+    return f0.apply(this,arguments);
+  };
+  function vis2(el){ const r=el.getBoundingClientRect(); return r.width>4&&r.height>4; }
+})();
+
+// ---------- Trophy celebration: fanfare + popup listing unlocked cosmetics + jump to Customize ----------
+const TrophyPop=(()=>{
+  const Q=[];
+  const Ach=More.Ach;
+  function rewards(id){ const out=[]; if(typeof Cos==='undefined'||!Cos) return out; const isA=r=>r&&r.ach===id;
+    Cos.MATS.forEach(m=>{ if(isA(m.req)) out.push(['🎨','Playmat',m.name]); });
+    Cos.KEYS.forEach(k=>{ if(isA(k.req)) out.push(['🔑','Key style',`${k.g} ${k.name}`]); });
+    Cos.FLAIR.forEach(f=>{ if(isA(f.req)) out.push(['🎉','Victory flair',f.name]); });
+    Cos.AVATARS.forEach(a=>{ if(isA(a[1])) out.push(['🙂','Avatar',a[0]]); });
+    Cos.TITLES.forEach(t=>{ if(isA(t[1])) out.push(['📜','Title',t[0]]); });
+    Cos.BANNERS.forEach(b=>{ if(isA(b[3])) out.push(['🚩','Banner',b[1]]); });
+    Object.entries(Cos.EMO_REQ||{}).forEach(([i,r])=>{ if(isA(r)) out.push(['💬','Emote',(typeof Online!=='undefined'&&Online.EMOTES&&Online.EMOTES[i])||'New emote']); });
+    return out; }
+  function fanfare(){ try{ if(Sound.init()){ Sound.unlock(); [[523.25,0],[659.25,.12],[783.99,.24],[1046.5,.38],[783.99,.56],[1046.5,.66],[1318.5,.8]].forEach(([f,at])=>Sound.tone({f,t:0.28,type:'triangle',v:0.14,at})); } }catch(e){}
+    try{ if(Cos&&Cos.burst) Cos.burst('confetti',{dur:2600}); }catch(e){} try{ Haptic.buzz([30,50,30,50,90]); }catch(e){} }
+  const inGame=()=>App.g&&!App.g.over&&document.querySelector('#game.on');
+  const busy=()=>document.querySelector('#modal.on')||document.getElementById('trophyPop')||document.querySelector('#restoring.on');
+  function flush(){ if(!Q.length||inGame()||busy()) return; const L=Q.splice(0); show(L); }
+  function show(L){
+    const R=L.flatMap(a=>rewards(a.id));
+    const el=document.createElement('div'); el.id='trophyPop'; el.className='tpWrap';
+    el.innerHTML=`<div class="tpBox"><div class="tpRays"></div><div class="tpHead">${L.length>1?`${L.length} trophies earned!`:'Trophy earned!'}</div>
+      ${L.map(a=>`<div class="tpTro"><span class="tpI">${a.icon}</span><div><b>${esc(a.name)}</b><div class="small muted">${esc(a.desc)}</div></div></div>`).join('')}
+      ${R.length?`<div class="tpUn"><div class="tpUnH">✨ Unlocked</div>${R.map(r=>`<div class="tpR"><span>${r[0]}</span><span class="muted small">${r[1]}</span><b>${esc(r[2])}</b></div>`).join('')}</div>`:''}
+      <div class="mbtns">${R.length?'<button id="tpGo">🎨 See it in Customize</button>':''}<button class="ghost" id="tpOk">${R.length?'Later':'Nice!'}</button></div></div>`;
+    document.body.appendChild(el); fanfare();
+    const close=()=>{ el.classList.add('out'); setTimeout(()=>{ el.remove(); flush(); },220); };
+    el.querySelector('#tpOk').onclick=close;
+    const go=el.querySelector('#tpGo'); if(go) go.onclick=()=>{ close(); setTimeout(()=>{ try{ Cos.screen(); }catch(e){ App.home(); } },240); };
+    try{ if(typeof Pad!=='undefined'&&Pad.active) Pad.focus(go||el.querySelector('#tpOk')); }catch(e){}
+  }
+  // watch the saved trophy list: catches every unlock, wherever it happens
+  let known=new Set(Object.keys(Ach.got()));
+  function scan(){ const G=Ach.got(); for(const id of Object.keys(G)) if(!known.has(id)){ known.add(id); const a=Ach.LIST.find(x=>x.id===id); if(a){ Q.push(a);
+      if(inGame()){ try{ if(Sound.init()) [[783.99,0],[1046.5,.1],[1318.5,.2]].forEach(([f,at])=>Sound.tone({f,t:0.2,type:'triangle',v:0.1,at})); }catch(e){} } } } flush(); }
+  setInterval(scan,700);
+  // Pad: the popup is its own layer
+  return {flush,show,rewards};
 })();
 
 </script>

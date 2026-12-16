@@ -1,11 +1,11 @@
 {
- "version": 73,
- "build": "v73",
+ "version": 74,
+ "build": "v74",
  "date": "2026-12-16",
- "notes": "v73: My decks tabs and sections",
+ "notes": "v74: controller support, hand lift, play animation, trophy celebrations",
  "file": "index.html",
- "size": 10341191,
- "sha256": "e269de97b3c17ed5c097ee55109d164448db0d33aec7bec247b83750cf70e90d",
+ "size": 10358682,
+ "sha256": "250c4ba621479899b01b81a12574d8aabb28815ca07edd80314dea00da78c0ec",
  "minShell": 0,
  "android": {
   "shell": 5,
