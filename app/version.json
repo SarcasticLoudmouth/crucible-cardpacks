@@ -1,11 +1,11 @@
 {
- "version": 75,
- "build": "v75",
+ "version": 76,
+ "build": "v76",
  "date": "2026-12-16",
- "notes": "v75: house picker with house symbols",
+ "notes": "v76: house symbols re-cut",
  "file": "index.html",
- "size": 10419257,
- "sha256": "7e46d88894207b6ec6223a260685d5809cc31df83935d295eb391969b5e45e7b",
+ "size": 10413208,
+ "sha256": "777e206bb59f4ccb18a3a684f0505574836be2ba9a524b7b1a5e04623a00e1ab",
  "minShell": 0,
  "android": {
   "shell": 5,
