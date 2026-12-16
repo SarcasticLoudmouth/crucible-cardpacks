@@ -642,6 +642,10 @@ body:not(.ingame) #histStrip{display:none}
 .vTg{display:flex;gap:7px;flex-wrap:wrap}
 .vAe{font-size:11px;font-weight:800;color:#f2c14e;white-space:nowrap}
 .vName{margin-left:auto;font-size:11px;color:#ffffff88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38%}
+.hTile .hTg{position:absolute;right:-14px;top:-8px;width:24px;height:24px;border-radius:7px;background:#1b1f3d center 28%/cover no-repeat;border:2px solid var(--hc);font-size:12px;display:grid;place-items:center;color:#fff;box-shadow:0 2px 6px #000a}
+#histStrip{left:8px}.hTile{margin-right:10px}
+.hsLines{margin-top:10px;display:flex;flex-direction:column;gap:4px;max-width:520px}
+.hsL{font-size:12.5px;line-height:1.4;color:#e8e6f2;padding:5px 8px;border-radius:8px;background:#ffffff0a}.hsL i{font-style:normal;font-weight:800;color:#ffd77a;margin-right:6px}.hsL b{color:#fff}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -9222,7 +9226,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v92';
+const BUILD_ID='v93';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9330,6 +9334,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v93',d:'2026-12-16',notes:['History shows the full story of each action, step by step: bonus icons (what each pip did and to which card), the fight (who attacked whom, their power, damage both ways, elusive), the card’s own ability, and abilities that triggered on other cards','History tiles show the target too, and the acting card shows what happened to it (e.g. damage it took)']},
   {v:'v92',d:'2026-12-16',notes:['Visual game log: each action is a row of card pictures and icons (⚔ 💀 −3 🔗 ✋ 🗑 …) you can hover or tap to see it on the board. Switch to the text log any time','Phone: the history strip is hidden; open the log instead. Tapping an entry shows it on the board without jumping around, then brings you back to the log']},
   {v:'v91',d:'2026-12-16',notes:['📜 Interactive history: a Hearthstone-style strip of recent actions beside the board. Hover (or tap) a tile or a log line to see what happened: arrows on the board from attacker to target, highlights on the cards involved, and a summary of damage, kills 💀, attachments 🔗, captures, returns, discards and more']},
   {v:'v90',d:'2026-12-16',notes:['PC: hovering a card with the mouse shows the big card pop-up','PC: the card preview panel is gone and the game log is hidden until you press the 📜 Log button, so the board uses the whole window']},
@@ -12916,13 +12921,14 @@ const Hist=(()=>{
   const VERB={play:'played',fight:'attacked',reap:'reaped with',action:'used',omni:'used',discard:'discarded',unstun:'removed stun from',turn:'start of turn',forge:'forged a key'};
   function snap(c){ if(!c||!c.def) return null; const d=c.def; let art=null; try{ art=(ArtStore.full&&ArtStore.full(d))||ArtStore.get(d); }catch(e){}
     return {uid:c.uid,name:d.name,house:d.house,type:d.type,ctrl:c.ctrl,art,power:d.type==='Creature'&&game&&game.inPlay(c)?game.power(c):d.power}; }
-  function start(kind,actor,p){ cur={id:++gid,kind,actor:snap(actor),pid:p?p.id:null,turn:game?game.turn:0,fx:[],logs:[]}; G.push(cur); if(G.length>80) G.shift(); }
-  function add(e){ if(!cur) start('turn',null,game&&game.p[game.cur]); cur.fx.push(e); }
+  function start(kind,actor,p){ phase=kind==='reap'?'Reap':kind==='discard'?null:null; cur={id:++gid,kind,actor:snap(actor),pid:p?p.id:null,turn:game?game.turn:0,fx:[],logs:[]}; G.push(cur); if(G.length>80) G.shift(); }
+  let phase=null;
+  function add(e){ if(!cur) start('turn',null,game&&game.p[game.cur]); e.ph=phase; cur.fx.push(e); }
   function end(g){ if(!cur) return; const a=cur.actor; if(a&&a.type==='Upgrade'&&g){ for(const c of [...g.p[0].line,...g.p[1].line,...g.p[0].bzone,...g.p[1].bzone]) if((c.upgrades||[]).some(u=>u.uid===a.uid)) cur.fx.push({k:'attach',c:snap(c)}); } refresh(); }
   function record(ev){ if(!ev||!game) return; const g=game;
     switch(ev.type){
       case 'turn': end(g); start('turn',null,ev.p); break;
-      case 'fight': add({k:'attack',from:snap(ev.a),c:snap(ev.d)}); break;
+      case 'fight': phase='Fight'; add({k:'attack',from:snap(ev.a),c:snap(ev.d),pa:ev.pa,pd:ev.pd,elusive:!!(ev.pred&&ev.pred.elusive)}); break;
       case 'damage': if(ev.n>0) add({k:'damage',c:snap(ev.c),n:ev.n}); break;
       case 'destroy': add({k:'destroy',c:snap(ev.c)}); break;
       case 'heal': add({k:'heal',c:snap(ev.c),n:ev.n}); break;
@@ -12934,9 +12940,13 @@ const Hist=(()=>{
         if(!toP&&ev.to&&ev.to.def) add({k:'capture',c:snap(ev.to),n:ev.n}); else if(toP&&fromP) add({k:'steal',p:ev.to.id,n:ev.n}); else if(toP) add({k:'gain',p:ev.to.id,n:ev.n}); break; }
       case 'aemberLoss': add({k:'lose',p:ev.p&&ev.p.id,n:ev.n}); break;
       case 'forge': add({k:'forge',p:ev.p&&ev.p.id,color:ev.color}); break;
-      case 'ability': if(ev.c&&(!cur||!cur.actor||cur.actor.uid!==ev.c.uid)) add({k:'trigger',c:snap(ev.c)}); break;
+      case 'ability': { const t=String(ev.text||''); const m=t.match(/^\s*([A-Z][A-Za-z ]{1,24}?)(?:\/[A-Za-z ]+)*:/); const lab=m?m[1]:'Ability';
+        if(ev.c&&cur&&cur.actor&&cur.actor.uid===ev.c.uid) phase=lab+' ability'; else if(ev.c){ phase=ev.c.def.name+' ('+lab.toLowerCase()+')'; add({k:'trigger',c:snap(ev.c)}); } break; }
+      case 'draw': if(ev.n>0) add({k:'draw',p:ev.p&&ev.p.id,n:ev.n}); break;
+      case 'reap': phase='Reap'; break;
     } }
-  function attach(g){ game=g; G=[]; cur=null; gid=0; const a0=g.act.bind(g);
+  function attach(g){ game=g; G=[]; cur=null; gid=0; phase=null; const a0=g.act.bind(g);
+    if(g.resolveBonus){ const rb=g.resolveBonus.bind(g); g.resolveBonus=async function(){ const was=phase; phase='Bonus icons'; try{ return await rb.apply(this,arguments); } finally{ phase=was==='Bonus icons'?null:was; } }; }
     g.act=async function(p,a,o){ end(g); start(a.t,a.c,p); try{ return await a0(p,a,o); } finally{ end(g); cur=null; } }; refresh(); }
   // ---- rendering ----
   const tileArt=s=>s&&s.art?`background-image:url('${String(s.art).replace(/'/g,'%27')}')`:'';
@@ -12957,7 +12967,8 @@ const Hist=(()=>{
       tg.querySelectorAll('button').forEach(b=>b.onclick=e=>{ e.stopPropagation(); set(b.dataset.vm); }); set(store.get('kf_vlog','v')); } return box; }
   function refresh(){ try{ vlog(); }catch(e){ console.warn(e); } const strip=document.getElementById('histStrip'); if(!strip) return; const L=G.filter(interesting).slice(-12).reverse(); const me=GameUI.me;
     strip.innerHTML=L.map(h=>{ const a=h.actor||(h.fx[0]&&(h.fx[0].c||h.fx[0].from)); const icon=h.kind==='turn'?(h.fx.some(f=>f.k==='forge')?'🔑':'⟳'):(ICON[h.kind]||'•'); const kill=h.fx.some(f=>f.k==='destroy');
-      return `<div class="hTile ${h.pid===me?'mine':'theirs'}" data-h="${h.id}" style="--hc:${hc(a)};${tileArt(a)}">${a&&!a.art?`<span class="hG">${houseMeta(a.house).g}</span>`:''}<i>${icon}</i>${kill?'<b>💀</b>':''}</div>`; }).join(''); }
+      const tg=(h.fx.find(f=>f.k==='attack')||h.fx.find(f=>f.c&&f.k!=='trigger'&&(!a||f.c.uid!==a.uid))||{}).c;
+      return `<div class="hTile ${h.pid===me?'mine':'theirs'}" data-h="${h.id}" style="--hc:${hc(a)};${tileArt(a)}">${a&&!a.art?`<span class="hG">${houseMeta(a.house).g}</span>`:''}<i>${icon}</i>${kill?'<b>💀</b>':''}${tg?`<span class="hTg" style="--hc:${hc(tg)};${tileArt(tg)}">${tg.art?'':houseMeta(tg.house).g}</span>`:''}</div>`; }).join(''); }
   // tag log lines with their action
   { const l0=GameUI.log; GameUI.log=function(m,cls){ const r=l0.apply(this,arguments); try{ const li=document.getElementById('logList').firstElementChild; if(li&&cur){ li.dataset.h=cur.id; li.classList.add('hasH'); cur.logs.push(m); } }catch(e){} return r; }; }
   // record every game event (including during replays, so undo/resume keep the history)
@@ -12973,12 +12984,26 @@ const Hist=(()=>{
     const merged=new Map(); const extra=[];
     for(const f of h.fx){ if(f.c&&f.k!=='trigger'){ const k=f.c.uid; const m=merged.get(k)||{c:f.c,tags:[],kinds:new Set()}; m.tags.push(LBL[f.k]?LBL[f.k](f):f.k); m.kinds.add(f.k); merged.set(k,m); }
       else if(f.k==='steal') extra.push(`${f.p===me?'You':'They'} stole ${f.n}Æ`); else if(f.k==='gain') extra.push(`${f.p===me?'You':'They'} gained ${f.n}Æ`); else if(f.k==='lose') extra.push(`${f.p===me?'You':'They'} lost ${f.n}Æ`); else if(f.k==='forge') extra.push(`🔑 ${f.p===me?'You':'They'} forged a ${f.color||''} key`); else if(f.k==='trigger') extra.push(`✨ ${esc(f.c.name)} triggered`); }
-    if(h.actor) merged.delete(h.actor.uid);
+    const selfTags=h.actor&&merged.get(h.actor.uid)?[...new Set(merged.get(h.actor.uid).tags)]:[]; if(h.actor) merged.delete(h.actor.uid);
+    const lines=story(h);
     const card=(s,big)=>`<div class="hsCard ${big?'big':''}" style="--hc:${hc(s)};${tileArt(s)}">${s.art?'':`<div class="hsN">${houseMeta(s.house).g} ${esc(s.name)}</div>`}<div class="hsName">${esc(s.name)}</div></div>`;
     const tgt=[...merged.values()].slice(0,6).map(m=>`<div class="hsT">${card(m.c)}<div class="hsTags">${[...new Set(m.tags)].map(t=>`<span class="${m.kinds.has('destroy')&&t==='💀'?'kill':''}">${t}</span>`).join('')}</div></div>`).join('');
     const an=h.actor?`<b>${esc(h.actor.name)}</b>`:''; const att=h.fx.find(f=>f.k==='attack');
     const head=h.kind==='turn'?(h.pid===me?'Start of your turn':'Start of their turn'):h.kind==='fight'?`${an} attacked ${att?`<b>${esc(att.c.name)}</b>`:''}`:h.kind==='reap'?`${an} reaped`:h.kind==='play'?`${who} played ${an}`:h.kind==='discard'?`${who} discarded ${an}`:`${who} used ${an}`;
-    return `<div class="hsHead ${h.pid===me?'mine':'theirs'}">${head}</div><div class="hsBody">${h.actor?card(h.actor,true):''}${tgt?`<div class="hsArrow">➜</div><div class="hsTgts">${tgt}</div>`:''}</div>${extra.length?`<div class="hsExtra">${extra.map(esc).join('<br>')}</div>`:''}`; }
+    return `<div class="hsHead ${h.pid===me?'mine':'theirs'}">${head}</div><div class="hsBody">${h.actor?`<div class="hsT">${card(h.actor,true)}${selfTags.length?`<div class="hsTags">${selfTags.map(t=>`<span class="${t==='💀'?'kill':''}">${t}</span>`).join('')}</div>`:''}</div>`:''}${tgt?`<div class="hsArrow">➜</div><div class="hsTgts">${tgt}</div>`:''}</div>${lines.length?`<div class="hsLines">${lines.join('')}</div>`:(extra.length?`<div class="hsExtra">${extra.map(esc).join('<br>')}</div>`:'')}`; }
+  // plain-English account of an action, phase by phase
+  function story(h){ const me=GameUI.me; const who=p=>p===me?'You':(game&&game.p[p]?'They':'They'); const N=c=>`<b>${esc(c.name)}</b>`;
+    const say=f=>{ switch(f.k){
+      case 'attack': return `${N(f.from)} (${f.pa}) attacked ${N(f.c)} (${f.pd})${f.elusive?' — elusive, no damage':''}`;
+      case 'damage': return `${f.n} damage → ${N(f.c)}`; case 'destroy': return `${N(f.c)} destroyed 💀`; case 'heal': return `${N(f.c)} healed ${f.n}`;
+      case 'capture': return `${N(f.c)} captured ${f.n}Æ`; case 'steal': return `${who(f.p)} stole ${f.n}Æ`; case 'gain': return `${who(f.p)} gained ${f.n}Æ`; case 'lose': return `${who(f.p)} lost ${f.n}Æ`;
+      case 'status': return `${N(f.c)} ${({stun:'stunned',ward:'warded',exhaust:'exhausted',enrage:'enraged',ready:'readied',power:'gained power',weak:'lost power',token:'made'})[f.s]||f.s}`;
+      case 'leave': return `${N(f.c)} ${({hand:'returned to hand',archives:'archived',purge:'purged',purged:'purged',deck:'shuffled into deck',deckTop:'put on top of deck',deckBottom:'put on bottom of deck',deckShuffle:'shuffled into deck'})[f.dest]||('moved to '+f.dest)}`;
+      case 'discard': return `${N(f.c)} discarded`; case 'draw': return `${who(f.p)} drew ${f.n}`; case 'attach': return `attached to ${N(f.c)} 🔗`; case 'forge': return `🔑 ${who(f.p)} forged a ${f.color||''} key`;
+      default: return null; } };
+    const out=[]; let ph, buf=[]; const flush=()=>{ if(buf.length) out.push(`<div class="hsL">${ph?`<i>${esc(ph)}</i>`:''}${buf.join(' · ')}</div>`); buf=[]; };
+    for(const f of h.fx){ if(f.k==='trigger') continue; const p=f.ph||(h.kind==='play'&&f.k==='attach'?'Attached':null); if(p!==ph){ flush(); ph=p; } const t=say(f); if(t) buf.push(t); }
+    flush(); return out; }
   function el(uid){ return uid==null?null:document.querySelector(`#game [data-uid="${uid}"]`); }
   function center(e){ const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; }
   function show(id,anchor){ const h=G.find(x=>x.id===+id); if(!h) return; hide();
