@@ -501,6 +501,23 @@ body.cb .hp.low .hpf{background-image:repeating-linear-gradient(45deg,#0005 0 3p
 .kwPh{font-weight:800;color:#ffd77a;font-size:12px;margin-bottom:2px}
 .card.kwHeld{outline:2px solid #ffd77a;outline-offset:1px}
 @keyframes kwIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+#puzzles{padding:14px;max-width:760px;margin:0 auto}
+.pzStars{color:#ffd77a;letter-spacing:1px;font-size:13px}.pzStars .off{color:#ffffff26}
+.pzDaily{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;margin-bottom:14px;border-radius:14px;cursor:pointer;background:linear-gradient(120deg,#2f5fa833,#7e3fb233);border:1px solid #8fb4ff55}
+.pzDT{font-weight:800;margin-bottom:2px}.pzDR .pzStars{font-size:18px}
+.pzCh{margin-bottom:14px}.pzCh.locked{opacity:.55}
+.pzChH{display:flex;gap:10px;align-items:baseline;margin-bottom:6px;flex-wrap:wrap}.pzChH b{font-size:16px}.pzChH .small:last-child{margin-left:auto}
+.pzGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pzTile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px;border-radius:12px;text-align:left;background:#ffffff0d;border:1px solid #ffffff1c;min-height:78px;position:relative}
+.pzTile.done{border-color:#ffd77a55;background:#ffd77a0d}.pzTile:disabled{cursor:not-allowed}
+.pzTile{color:#fff}.pzN{font-size:11px;color:#ffffff88}.pzT{font-weight:700;font-size:14px;line-height:1.2;flex:1;color:#fff}
+.pzTag{position:absolute;top:8px;right:8px;font-size:10px;padding:1px 6px;border-radius:8px;background:#7e3fb255;color:#e8d4ff}
+.pzGoal{text-align:left;padding:8px 10px;border-radius:10px;background:#ffffff0d;margin:6px 0;font-size:14px}.pzGoal b{color:#7ee081;margin-right:6px}.pzGoal.bonus b{color:#ffd77a}
+.pzBig .pzStars{font-size:34px}
+.pzHintI{text-align:left;margin:8px 0;padding:8px 10px;border-radius:10px;background:#ffffff0d}
+#pzBar{position:relative;z-index:5;margin:4px auto 6px;width:min(560px,calc(100% - 16px));box-sizing:border-box;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 8px 6px 12px;border-radius:12px;background:#0f1a2ee6;border:1px solid #7ee08155;box-shadow:0 6px 20px #0008;font-size:13px}
+.pzBG{line-height:1.3}.pzBB{display:block;font-size:11.5px;color:#ffd77a}
+.pzBA{display:flex;gap:6px;align-items:center;flex-shrink:0}
 </style></head>
 <body>
 <div id="home" class="screen">
@@ -1391,7 +1408,7 @@ class Game{
   // ---- legal actions for main phase ----
   legal(p){
     const A=[]; if(this.over||p.omega) return A;
-    const first=(this.turn===1)&&!this.adv; // the First Turn Rule is ignored in Adventures
+    const first=(this.turn===1)&&!this.adv&&!this.puzzle; // the First Turn Rule is ignored in Adventures
     for(const c of p.hand){
       if(!this.canAct(c,p)) continue;
       if(c.def.st.unplayable){ if(!c.def.st.noHandDiscard&&!(first&&p.played>=1)) A.push({t:'discard',c}); continue; }
@@ -7791,15 +7808,15 @@ const App={
     if(P.online){ g.p[0].name=P.names[0]; g.p[1].name=P.names[1]; }
     if(P.quick&&!P.adv) g.keysToWin=1;
     { const r0=g.rng; g._rc=0; g.rng=function(){ g._rc++; return r0.apply(this,arguments); }; }
-    if(P.rogue&&typeof Rogue!=='undefined') Rogue.applyBattle(g,P);
+    if(P.rogue&&typeof Rogue!=='undefined') Rogue.applyBattle(g,P); if(P.pzMode&&typeof PzCore!=='undefined') PzCore.apply(g,P);
     ArtStore.preload(P.deck); ArtStore.preload(P.opp);
     this.g=g; GameUI.attach(g);
     if(resume&&resume.events&&resume.events.length){ GameUI.replay=resume.events.slice(); GameUI.rIdx=0; $('#restoring').classList.add('on'); }
     else { GameUI.rec=[]; }
     Tutor.begin(P.tutorial&&!(resume&&resume.events&&resume.events.length));
     this.show('game'); GameUI.render();
-    const first = P.adv?0:(g.rng()<0.5?0:1);
-    if(!GameUI.replay) await GameUI.banner(P.adv?`${g.adv.name}`:(first===GameUI.me?'You go first':(P.online?`${g.p[first].name} goes first`:'Opponent goes first')), P.adv?'You go first':(P.quick?'⚡ Quick play — first to forge 1 key wins':'Coin flip'));
+    const first = (P.adv||P.pzMode)?0:(g.rng()<0.5?0:1);
+    if(!GameUI.replay) await GameUI.banner(P.pzMode?`🧩 ${P.pz.title}`:P.adv?`${g.adv.name}`:(first===GameUI.me?'You go first':(P.online?`${g.p[first].name} goes first`:'Opponent goes first')), P.pzMode?P.pz.goalText:P.adv?'You go first':(P.quick?'⚡ Quick play — first to forge 1 key wins':'Coin flip'));
     await g.setup(first);
     const r=await g.run();
     if(this.g!==g) return;
@@ -7810,6 +7827,7 @@ const App={
     Sound.play(win?'win':'lose'); Haptic.buzz(win?[30,60,30,60,120]:[200]);
     if(P.rogue&&typeof Rogue!=='undefined'){ await sleep(500); this.g=null; this.cur=null; return Rogue.afterBattle(P,win,r,g); }
     if(P.online&&typeof Online!=='undefined') return Online.afterGame(P,win,r,g);
+    if(P.pzMode&&typeof Puzzles!=='undefined'){ await sleep(400); return Puzzles.afterGame(P,win,r,g); }
     this.recordResult(P,win,g);
     await sleep(500);
     const endPr=this.modal(`<div class="endT ${win?'win':'lose'}">${win?'Victory':'Defeat'}</div><p>${esc(r.reason)}</p><p class="muted">Turns played: ${g.turn} · Your keys: ${g.p[0].keys}${P.adv?'':` · ${({easy:'Easy',normal:'Normal',heroic:'Heroic',legendary:'Legendary'})[P.tier]||''} · Opponent Power ${P.opp?deckPower(P.opp):'?'}`}</p><div id="endExtra"></div>`,[{label:'Play again',value:true},{label:'Menu',value:false,cls:'ghost'}]);
@@ -9052,7 +9070,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v69';
+const BUILD_ID='v70';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9160,6 +9178,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+  {v:'v70',d:'2026-12-16',notes:['🧩 Puzzles: 18 hand-made puzzles in 4 chapters (Basics, Tactics, Combos, Master), single-turn and two-turn, all with real cards and verified solvable','Earn up to 3 stars per puzzle: solve it, solve without hints, hit the bonus goal. 3 hints per puzzle, undo and restart allowed','📅 Daily Puzzle with streaks','10 new puzzle trophies, plus puzzle cosmetics: 2 playmats, Puzzle Piece key, Falling Pieces flair, 5 titles, a 🧩 avatar and the Puzzle Box banner']},
   {v:'v69',d:'2026-12-16',notes:['Phantasmaquid now says in the log why it destroyed itself (no enemy creatures at the end of your turn)']},
   {v:'v68',d:'2026-12-16',notes:['Phone: press and hold a card to see just its keywords in a quick popup beside it (tap still opens the full card)']},
   {v:'v67',d:'2026-12-16',notes:['Keyword explanations: hover a card (desktop) or tap it (phone) to see what each keyword, trigger and bonus icon means','📖 Keyword guide in the game bar lists every keyword in your deck and which cards use it','Deck viewer has a Keyword guide too, great for sealed and random decks']},
@@ -9821,7 +9840,7 @@ const Ach=(()=>{
   function unlock(id){ const G=got(); if(G[id]) return; G[id]=Date.now(); store.set('kf_ach',G); const a=LIST.find(x=>x.id===id); if(a){ newly.push(a); if(!App.g||App.g.over) {} else App.toast(`🏆 Achievement: ${a.name}`); } }
   function count(k,n){ const P=prog(); P[k]=(P[k]||0)+n; store.set('kf_ach_prog',P); if(k==='saved'&&P[k]>=3) unlock('saved'); return P[k]; }
   function begin(){ T={kills:0,turnKills:0,turnPlays:0,lastTurn:-1,comeback:false}; newly=[]; }
-  function fx(ev){ const g=GameUI.g; if(!g||!T||GameUI.replay) return; const me=GameUI.me;
+  function fx(ev){ const g=GameUI.g; if(!g||!T||GameUI.replay||(App.cur&&App.cur.pzMode)) return; const me=GameUI.me;
     if(g.turn!==T.lastTurn){ T.lastTurn=g.turn; T.turnKills=0; T.turnPlays=0; }
     if(ev.type==='play'&&ev.p&&ev.p.id===me&&!(App.cur&&App.cur.adv&&false)){ T.turnPlays++; if(T.turnPlays>=6) unlock('bigturn'); }
     if(ev.type==='destroy'&&ev.c&&ev.c.ctrl!==me&&ev.c.def&&ev.c.def.type==='Creature'){ T.kills++; T.turnKills++; if(T.turnKills>=3&&g.cur===me&&!(App.cur&&App.cur.adv)) unlock('wipe'); if(T.kills>=8) unlock('slayer'); }
@@ -10070,7 +10089,9 @@ const Cos=typeof App==='undefined'?null:(()=>{
     {id:'sky',name:'Skyward Hunt',req:V('hunt'),bg:'radial-gradient(40% 18% at 20% 25%,#ffffff1a,transparent 70%),radial-gradient(35% 14% at 75% 60%,#ffffff14,transparent 70%),radial-gradient(30% 12% at 40% 85%,#ffffff10,transparent 70%),linear-gradient(180deg,#123a6b,#0b1d3d 60%,#1d1238)'},
     {id:'vault',name:'Vault Steel',req:V('heist'),bg:'radial-gradient(circle,#ffffff22 1.5px,transparent 2px) 0 0/34px 34px,repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 68px),linear-gradient(160deg,#1a1f26,#0d1116)'},
     {id:'core',name:'Forgemind Core',req:V('forgemind'),bg:'linear-gradient(#36ffb00c 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#36ffb00c 1px,transparent 1px) 0 0/40px 40px,radial-gradient(60% 50% at 50% 50%,#0f5a3f66,transparent 70%),linear-gradient(180deg,#03110c,#061a14)'},
-  ];
+  ,
+    {id:'pgrid',name:'Puzzle Grid',req:A('pz1'),bg:'linear-gradient(#7ee0810d 1px,transparent 1px) 0 0/36px 36px,linear-gradient(90deg,#7ee0810d 1px,transparent 1px) 0 0/36px 36px,radial-gradient(70% 50% at 50% 40%,#1f5a3a55,transparent 70%),linear-gradient(180deg,#0d1f17,#08120d)'},
+    {id:'mastermind',name:'Mastermind',req:A('pzall'),bg:'repeating-conic-gradient(from 45deg at 50% 50%,#c77dff0c 0deg 15deg,transparent 15deg 30deg),radial-gradient(60% 45% at 50% 45%,#5a2b8a66,transparent 70%),linear-gradient(180deg,#1a0f2a,#0c0714)'}];
   const KEYS=[
     {id:'classic',name:'Classic',g:'🔑',req:null,anim:'pop'},
     {id:'ancient',name:'Ancient Key',g:'🗝',req:A('vault'),anim:'spin'},
@@ -10080,7 +10101,8 @@ const Cos=typeof App==='undefined'?null:(()=>{
     {id:'core',name:'Hex Core',g:'⬢',req:V('forgemind'),anim:'spin',txt:1},
     {id:'spirit',name:'Spirit Key',g:'✧',req:V('gormangeist'),anim:'fade',txt:1},
     {id:'storm',name:'Storm Sigil',g:'ϟ',req:A('wipe'),anim:'burst',txt:1},
-  ];
+  ,
+    {id:'piece',name:'Puzzle Piece',g:'🧩',req:A('pzch4'),anim:'spin'}];
   const FLAIR=[
     {id:'sparkle',name:'Sparkles',req:null},
     {id:'confetti',name:'Confetti',req:A('first')},
@@ -10091,17 +10113,18 @@ const Cos=typeof App==='undefined'?null:(()=>{
     {id:'ghosts',name:'Ghost Parade',req:V('gormangeist')},
     {id:'bubbles',name:'Deep Bubbles',req:V('abyssal')},
     {id:'crown',name:'Golden Crown',req:A('legendary')},
-  ];
+  ,
+    {id:'pieces',name:'Falling Pieces',req:A('pzstars')}];
   // the 8 basic emotes are always available; these are unlocked (indices continue Online.EMOTES)
   const EMO_REQ={8:A('online'),9:A('legendary'),10:V('gormangeist'),11:A('quick'),12:A('vault'),13:A('heroic'),14:V('keyraken'),15:A('rich'),16:A('comeback'),17:A('flawless')};
   const AVATARS=[['🧙',null],['🦉',null],['🐺',null],['🦊',null],['🐉',null],['🤖',null],['👽',null],['🦁',null],['🐙',null],['⚔',null],['🛡',null],['🔮',null],
-    ['👻',V('gormangeist')],['🦑',V('keyraken')],['🦅',V('hunt')],['🕵',V('heist')],['🧠',V('forgemind')],['🐋',V('abyssal')],['👑',A('legendary')],['💀',A('slayer')],['🔥',A('comeback')],['⚡',A('quick')],['💎',A('rich')],['🏆',A('advall')],['🎓',A('tutorial')]];
+    ['👻',V('gormangeist')],['🦑',V('keyraken')],['🦅',V('hunt')],['🕵',V('heist')],['🧠',V('forgemind')],['🐋',V('abyssal')],['👑',A('legendary')],['💀',A('slayer')],['🔥',A('comeback')],['⚡',A('quick')],['💎',A('rich')],['🏆',A('advall')],['🎓',A('tutorial')],['🧩',A('pz1')]];
   const TITLES=[['Archon',null],['Novice Archon',null],['Seeker of the Crucible',null],['Contender',A('normal')],['Hero of the Crucible',A('heroic')],['Legend',A('legendary')],['Adventurer',A('adv')],['Master of Adventures',A('advall')],
     ['Rival',A('online5')],['Slayer',A('slayer')],['Vault Runner',A('vault')],['Æmber Baron',A('rich')],['The Unscathed',A('flawless')],['Comeback Kid',A('comeback')],['Lightning Archon',A('quick')],['Collector',A('saved')],['House Master',A('houses')],['Veteran',A('games50')],['Graduate',A('tutorial')],
-    ['Ghostbane',V('gormangeist')],['Keyraken Tamer',V('keyraken')],['Sky Hunter',V('hunt')],['Master Thief',V('heist')],['Mindbreaker',V('forgemind')],['Abyss Walker',V('abyssal')]];
+    ['Ghostbane',V('gormangeist')],['Keyraken Tamer',V('keyraken')],['Sky Hunter',V('hunt')],['Master Thief',V('heist')],['Mindbreaker',V('forgemind')],['Abyss Walker',V('abyssal')],['Problem Solver',A('pz1')],['Tactician',A('pzch2')],['Combo Artist',A('pzch3')],['Puzzle Master',A('pzall')],['Daily Devotee',A('daily7')]];
   const BANNERS=[['blue','Crucible Blue','linear-gradient(120deg,#1d3a8a,#0f1f4d)',null],['ember','Ember','linear-gradient(120deg,#8a2b1d,#3d0f0a)',null],['verdant','Verdant','linear-gradient(120deg,#1d6b3a,#0a2d1a)',null],
     ['gold','Gold','linear-gradient(120deg,#b8862b,#5a3d0c 60%,#d9a94a)',A('heroic')],['shadow','Shadow','linear-gradient(120deg,#4b1d6b,#1a0a2d)',A('adv')],['neon','Neon','linear-gradient(120deg,#0a8ad1,#7a1dd1)',A('online')],
-    ['prism','Prismatic','linear-gradient(120deg,#d13b3b,#d1a13b,#3bd16a,#3b8ad1,#a13bd1)',A('houses')],['royal','Royal','linear-gradient(120deg,#2a0a4d,#6b1d8a 50%,#f2c14e)',A('legendary')]];
+    ['prism','Prismatic','linear-gradient(120deg,#d13b3b,#d1a13b,#3bd16a,#3b8ad1,#a13bd1)',A('houses')],['royal','Royal','linear-gradient(120deg,#2a0a4d,#6b1d8a 50%,#f2c14e)',A('legendary')],['puzzle','Puzzle Box','linear-gradient(120deg,#2f7a4a,#123a24)',A('pzch1')]];
 
   const sel=()=>Object.assign({mat:'crucible',key:'classic',flair:'sparkle',avatar:'🧙',title:'Archon',banner:'blue'},store.get('kf_cosm',{}));
   const set=(k,v)=>{ const s=sel(); s[k]=v; store.set('kf_cosm',s); apply(); };
@@ -10145,6 +10168,7 @@ const Cos=typeof App==='undefined'?null:(()=>{
       keys:()=>{ if(Math.random()<.5) add({x:R(0,W),y:-20,vy:R(120,240),g:60,s:R(18,30),r:R(-1,1),vr:R(-3,3),life:4,k:'emo',t:'🔑'}); },
       fireworks:()=>{ if(Math.random()<.06){ const cx=R(W*.15,W*.85), cy=R(H*.12,H*.5), c=COL[(Math.random()*5)|0]; for(let i=0;i<46;i++){ const a=i/46*Math.PI*2, v=R(90,200); add({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:90,s:2.5,life:R(1,1.6),c,k:'dot'}); } try{ Sound.noise({t:0.25,v:0.12,hp:300,lp:2500}); }catch(e){} } },
       lightning:()=>{ if(Math.random()<.03){ const x0=R(W*.1,W*.9); const pts=[[x0,0]]; let xx=x0; for(let y=0;y<H*.8;y+=R(20,50)){ xx+=R(-40,40); pts.push([xx,y]); } bolts.push({pts,age:0}); flash=1; try{ Sound.noise({t:0.4,v:0.18,hp:100,lp:1200}); }catch(e){} } if(Math.random()<.3) add({x:R(0,W),y:R(0,H),s:R(1.5,3),life:.5,c:'#b8e0ff',k:'dot'}); },
+      pieces:()=>{ if(Math.random()<.35) add({x:R(0,W),y:-20,vy:R(110,220),g:50,s:R(18,30),r:R(-1,1),vr:R(-3,3),life:4,k:'emo',t:'🧩'}); },
       ghosts:()=>{ if(Math.random()<.12) add({x:R(0,W),y:H+30,vy:R(-90,-50),s:R(22,36),life:5,k:'emo',t:'👻',wob:R(0,6)}); },
       bubbles:()=>{ for(let i=0;i<2;i++) add({x:R(0,W),y:H+10,vy:R(-160,-70),s:R(3,12),life:5,c:'#7fe4ff',k:'ring',wob:R(0,6)}); },
       crown:()=>{ if(!P.some(p=>p.k==='crown')) add({x:W/2,y:-60,vy:200,s:Math.min(W,H)*.28,life:6,k:'crown',stop:H*.32}); for(let i=0;i<2;i++) add({x:R(0,W),y:-10,vy:R(160,280),g:60,s:R(4,7),r:R(0,6),vr:R(-3,3),life:4,c:'#f2c14e',k:'gem'}); },
@@ -10746,6 +10770,1460 @@ const KWG=(()=>{
   document.addEventListener('click',e=>{ if(held||eat||Date.now()<until){ until=0; eat=false; e.stopPropagation(); e.preventDefault(); } },true);
   document.addEventListener('contextmenu',e=>{ if(e.target.closest&&e.target.closest('#game [data-uid]')) e.preventDefault(); },true);
   addEventListener('scroll',()=>{ if(pop()) hide(); },true);
+})();
+
+// ---------- Puzzles: fixed scenarios built from real cards, with goals, turn limits, stars, hints ----------
+const PZ_TOKENS={Blorb:{card_title:'Blorb',house:'Mars',amber:0,power:1,armor:0,traits:'beast',card_text:'Elusive. Blorb cannot reap.\nDestroyed: Return Blorb Hive from your discard pile to your hand.'},
+  Cultist:{card_title:'Cultist',house:'Unfathomable',amber:0,power:2,armor:0,traits:'cultist • aquan',card_text:'Action: Destroy Cultist. If you do, ward a friendly creature.'},
+  'Strange Shell':{card_title:'Strange Shell',house:'Ekwidon',amber:0,power:1,armor:4,traits:'beast',card_text:'Strange Shell cannot fight or reap.\nAction: Put Strange Shell into your hand.'}};
+const PzCore=(()=>{
+  let IDX=null;
+  function raw(name){
+    if(!IDX){ IDX=new Map(); for(const r of REAL_CARDS){ if(!IDX.has(r[0])) IDX.set(r[0],r); } }
+    const r=IDX.get(name); if(!r) throw new Error('Puzzle card not found: '+name);
+    return {id:r[0],card_title:r[0],card_type:r[1],house:r[2],amber:r[3],power:r[4],armor:r[5],card_text:r[6],traits:r[7],front_image:r[8]?(r[8][0]==='~'?REAL_IMG+r[8].slice(1):r[8]):'',rarity:r[9]};
+  }
+  const nm=x=>typeof x==='string'?x:x.n;
+  const ZONES=['hand','line','art','archives','discard','deck','purged'];
+  function names(side){ const L=[]; for(const z of ZONES) for(const x of (side[z]||[])){ L.push(nm(x)); for(const u of (x.up||[])) L.push(u); } return L; }
+  function deckObj(side,label){ const cards=names(side).map(raw); const hs=side.houses||[...new Set(cards.map(c=>c.house))].slice(0,3);
+    const d={id:'pz-'+label,name:side.name||label,houses:hs,cards}; if(side.token) d.token=Object.assign({card_type:'Token Creature'},PZ_TOKENS[side.token]||raw(side.token)); return d; }
+  function mk(g,p,x){ const c=mkCard(makeDef(raw(nm(x))),p.id); if(typeof x==='object'){ if(x.dmg) c.damage=x.dmg; if(x.ex) c.exhausted=true; if(x.ward) c.ward=true; if(x.stun) c.stun=true; if(x.enrage) c.enrage=true; if(x.pc) c.pc=x.pc; if(x.ae) c.aember=x.ae; if(x.up) for(const u of x.up){ const uc=mkCard(makeDef(raw(u)),p.id); c.upgrades.push(uc); } } return c; }
+  function place(g,p,side){
+    p.deck=[]; p.hand=[]; p.line=[]; p.artifacts=[]; p.archives=[]; p.discard=[]; p.purged=[];
+    for(const x of side.hand||[]) p.hand.push(mk(g,p,x));
+    for(const x of side.line||[]) p.line.push(mk(g,p,x));
+    for(const x of side.art||[]) p.artifacts.push(mk(g,p,x));
+    for(const x of side.archives||[]) p.archives.push(mk(g,p,x));
+    for(const x of side.discard||[]) p.discard.push(mk(g,p,x));
+    for(const x of side.purged||[]) p.purged.push(mk(g,p,x));
+    const dk=(side.deck||[]).map(x=>mk(g,p,x)); p.deck=dk.reverse(); // listed top-first; engine draws from the end
+    p.aember=side.ae||0; p.keys=side.keys||0; p.keyColors=['red','yellow','blue'].slice(0,p.keys); p.chains=side.chains||0;
+    if(side.houses) p.houses=side.houses.slice();
+  }
+  // ---- goals: {t, n, when:'now'|'end'} ----
+  const GOALS={
+    win:   (g,me)=>g.over&&g.over.winner===0,
+    keys:  (g,me,o,n)=>me.keys>=n,
+    ae:    (g,me,o,n)=>me.aember>=n,
+    aeExact:(g,me,o,n)=>me.aember===n,
+    oppAe: (g,me,o,n)=>o.aember<=n,
+    clear: (g,me,o)=>g.creaturesOf(o).length===0,
+    creatures:(g,me,o,n)=>g.creaturesOf(me).length>=n,
+    tokens:(g,me,o,n)=>me.line.filter(c=>c.isTokenInst).length>=n,
+    captured:(g,me,o,n)=>g.creaturesOf(me).reduce((t,c)=>t+(c.aember||0),0)>=n,
+    played:(g,me,o,n)=>(me.playedThisTurn||[]).length>=n,
+    destroyed:(g,me,o,n)=>o.discard.length-(g._pzOppDisc0||0)>=n,
+    noOppKey:(g,me,o)=>o.keys<=(g._pzOppKeys0||0),
+    hand0:(g,me)=>me.hand.length===0,
+    gone:(g,me,o,n)=>!g.creaturesOf(o).some(c=>c.def.name===n),
+    inHand:(g,me,o,n)=>me.hand.some(c=>c.def.name===n),
+    alive:(g,me,o,n)=>g.creaturesOf(me).some(c=>c.def.name===n),
+    lead:(g,me,o,n)=>me.aember-o.aember>=(n||1),
+    oppCreaturesMax:(g,me,o,n)=>g.creaturesOf(o).length<=n,
+  };
+  const goalMet=(g,G)=>{ const me=g.p[0],o=g.p[1]; const L=Array.isArray(G)?G:[G]; return L.every(x=>GOALS[x.t](g,me,o,x.n)); };
+  // pz.turns = how many of YOUR turns you get. kind: 'goal' (default), 'win' (forge your last key; the forge at the start of turn N+1 counts), 'survive' (goal is checked after the opponent's following turn)
+  function apply(g,P){
+    const pz=P.pz; g.puzzle=pz; g.keysToWin=3; const N=pz.turns||1, kind=pz.kind||'goal';
+    g.p[1].isAI=true; g.p[1].aiLevel='heroic'; g.p[1].name=pz.opp.name||'Opponent'; g.p[0].name='You';
+    const myTurns=()=>g.p[0].turns-2;
+    const solve=why=>{ if(g._pzDone) return; g._pzDone=true; if(pz.bonus) g._pzBonus=goalMet(g,pz.bonus); g.over={winner:0,reason:why||pz.done||'Puzzle solved!',puzzle:true}; };
+    const fail=why=>{ if(!g.over) g.over={winner:1,reason:why}; };
+    g.setup=async function(){ this.first=0; this.cur=0; place(this,this.p[0],pz.me); place(this,this.p[1],pz.opp); this.turn=0; this.p[0].turns=2; this.p[1].turns=2;
+      this._pzOppDisc0=this.p[1].discard.length; this._pzOppKeys0=this.p[1].keys; this.upd(); };
+    const cw=g.checkWin.bind(g);
+    g.checkWin=function(){ if(this.over) return; cw();
+      if(this.over){ if(this.over.winner===0) solve(this.over.reason); return; }
+      if(kind==='goal'&&this.cur===0&&(pz.when||'now')==='now'&&goalMet(this,pz.goal)) solve(); };
+    const et=g.endTurn.bind(g);
+    g.endTurn=async function(p){
+      if(p.id===0&&!this.over&&kind==='goal'&&pz.when==='end'&&goalMet(this,pz.goal)){ solve(); return; }
+      if(p.id===0&&kind==='survive'&&pz.bonus) this._pzBonus=goalMet(this,pz.bonus);
+      await et(p); if(this.over) return;
+      if(p.id===0&&kind==='goal'&&myTurns()>=N) fail('Out of turns — the goal was not reached.');
+      if(p.id===1&&kind==='survive'&&myTurns()>=N){ if(goalMet(this,pz.goal)){ const b=this._pzBonus; solve(pz.done||'You held them off!'); this._pzBonus=b; } else fail('The opponent got through.'); }
+    };
+    const fg=g.forge.bind(g);
+    g.forge=async function(p){ const k=p.keys; const r=await fg(p); if(kind==='survive'&&p.id===1&&p.keys>k&&pz.goal.t==='noOppKey') fail('The opponent forged a key.'); return r; };
+    const tt=g.takeTurn.bind(g);
+    g.takeTurn=async function(){
+      if(this.cur===0&&myTurns()>=N&&!this.over){
+        if(kind==='win'){ const p=this.p[0]; this.turn++; this.log(`— Turn ${this.turn}: You —`,'turn'); await this.forge(p); this.checkWin(); }
+        if(!this.over) fail(kind==='win'?'Out of turns — you did not win in time.':'Out of turns.'); return; }
+      return tt(); };
+  }
+  function newP(pz,seed){ return {v:2,pzMode:true,pz,deck:deckObj(pz.me,'me'),opp:deckObj(pz.opp,'opp'),adv:null,diff:'normal',aiLevel:'heroic',tier:'heroic',seed:seed||pz.seed||12345,started:Date.now()}; }
+  return {raw,deckObj,apply,newP,goalMet,GOALS,place};
+})();
+
+const PUZZLES=[
+{
+"id": "b1",
+"ch": 1,
+"title": "Choose Wisely",
+"goalText": "End your turn with 6Æ or more.",
+"bonusText": "Also have 5 creatures in play.",
+"when": "end",
+"goal": {
+"t": "ae",
+"n": 6
+},
+"bonus": {
+"t": "creatures",
+"n": 5
+},
+"hints": [
+"Only one house can get you there. Count the Æmber each house could make.",
+"Bonus icons on cards you play count too.",
+"Choose Untamed: play Dust Pixie and Ancient Bear, then reap with Snufflegator."
+],
+"me": {
+"houses": [
+"Brobnar",
+"Untamed",
+"Logos"
+],
+"ae": 3,
+"line": [
+"Troll",
+"Krump",
+"Snufflegator"
+],
+"hand": [
+"Dust Pixie",
+"Ancient Bear",
+"Lava Ball"
+],
+"deck": [
+"Troll",
+"Troll",
+"Troll",
+"Troll",
+"Troll",
+"Troll"
+]
+},
+"opp": {
+"name": "Training Dummy",
+"houses": [
+"Shadows",
+"Dis",
+"Mars"
+],
+"ae": 1,
+"line": [
+"Dodger"
+],
+"hand": [
+"Dodger"
+],
+"deck": [
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger"
+]
+}
+},
+{
+"id": "b2",
+"ch": 1,
+"title": "Slippery",
+"goalText": "Destroy every enemy creature.",
+"bonusText": "Also leave your opponent with 2Æ or less.",
+"goal": {
+"t": "clear"
+},
+"bonus": {
+"t": "oppAe",
+"n": 2
+},
+"hints": [
+"Elusive: the first attack on Urchin each turn deals no damage. Someone has to attack it first.",
+"Krump makes the opponent lose 1Æ when it destroys a creature in a fight.",
+"Attack Urchin with Troll first, then finish it with Krump. Save Punch."
+],
+"me": {
+"houses": [
+"Brobnar",
+"Logos",
+"Dis"
+],
+"ae": 2,
+"line": [
+"Troll",
+"Krump"
+],
+"hand": [
+"Punch"
+],
+"deck": [
+"Troll",
+"Troll",
+"Troll",
+"Troll",
+"Troll",
+"Troll"
+]
+},
+"opp": {
+"name": "Shadow Gang",
+"houses": [
+"Shadows",
+"Dis",
+"Mars"
+],
+"ae": 3,
+"line": [
+"Urchin"
+],
+"hand": [
+"Dodger"
+],
+"deck": [
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger"
+]
+}
+},
+{
+"id": "b3",
+"ch": 1,
+"title": "Behind the Shield",
+"goalText": "Destroy Dodger.",
+"bonusText": "Destroy every enemy creature.",
+"goal": {
+"t": "gone",
+"n": "Dodger"
+},
+"bonus": {
+"t": "clear"
+},
+"hints": [
+"Taunt: Champion Anaphiel's neighbors can't be attacked while it is in play.",
+"Mooncurser has poison: whatever it damages in a fight is destroyed. Don't fight it.",
+"Troll fights Anaphiel, Krump fights Dodger, and Punch deals with Mooncurser."
+],
+"me": {
+"houses": [
+"Brobnar",
+"Logos",
+"Dis"
+],
+"ae": 0,
+"line": [
+"Troll",
+"Krump"
+],
+"hand": [
+"Punch",
+"Lava Ball"
+],
+"deck": [
+"Troll",
+"Troll",
+"Troll",
+"Troll",
+"Troll",
+"Troll"
+]
+},
+"opp": {
+"name": "Knights of the Gate",
+"houses": [
+"Shadows",
+"Sanctum",
+"Mars"
+],
+"ae": 2,
+"line": [
+"Dodger",
+"Champion Anaphiel",
+"Mooncurser"
+],
+"hand": [
+"Dodger"
+],
+"deck": [
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger"
+]
+}
+},
+{
+"id": "b4",
+"ch": 1,
+"title": "Not So Fast",
+"kind": "survive",
+"goalText": "Stop your opponent from forging a key on their next turn.",
+"bonusText": "Also have 4 creatures in play when you end your turn.",
+"goal": {
+"t": "noOppKey"
+},
+"bonus": {
+"t": "creatures",
+"n": 4
+},
+"hints": [
+"Keys are forged at the start of a turn with 6Æ. Get them below 6 before you end your turn.",
+"Captured Æmber sits on your creature, out of their pool.",
+"Choose Dis. Play Shooler while they still have 4Æ or more, Charette, and Tocsin too."
+],
+"me": {
+"houses": [
+"Dis",
+"Sanctum",
+"Logos"
+],
+"ae": 1,
+"line": [
+"Sequis"
+],
+"hand": [
+"Charette",
+"Shooler",
+"Raiding Knight",
+"Tocsin"
+],
+"deck": [
+"Pit Demon",
+"Pit Demon",
+"Pit Demon",
+"Pit Demon",
+"Pit Demon",
+"Pit Demon"
+]
+},
+"opp": {
+"name": "Æmber Hoarder",
+"houses": [
+"Shadows",
+"Brobnar",
+"Mars"
+],
+"ae": 9,
+"keys": 1,
+"line": [
+"Dodger"
+],
+"hand": [
+"Dodger"
+],
+"deck": [
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger"
+]
+}
+},
+{
+"id": "b5",
+"ch": 1,
+"title": "Hold Steady",
+"kind": "survive",
+"goalText": "Keep all three of your creatures alive through your opponent's next turn.",
+"bonusText": "End your turn with 5Æ or more.",
+"goal": {
+"t": "creatures",
+"n": 3
+},
+"bonus": {
+"t": "ae",
+"n": 5
+},
+"hints": [
+"Their creatures are much bigger than yours. Can you stop them fighting at all?",
+"Fogbank and Foggify do the same thing, but their houses offer different extras.",
+"Choose Untamed: play Fogbank and reap with your creatures."
+],
+"me": {
+"houses": [
+"Untamed",
+"Brobnar",
+"Logos"
+],
+"ae": 2,
+"line": [
+"Dust Pixie",
+"Snufflegator",
+"Inka the Spider"
+],
+"hand": [
+"Fogbank",
+"Foggify",
+"Tremor"
+],
+"deck": [
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie"
+]
+},
+"opp": {
+"name": "Brute Squad",
+"houses": [
+"Brobnar",
+"Dis",
+"Mars"
+],
+"ae": 0,
+"line": [
+"Troll",
+"Krump",
+"Bumpsy"
+],
+"hand": [
+"Krump"
+],
+"deck": [
+"Krump",
+"Krump",
+"Krump",
+"Krump",
+"Krump",
+"Krump"
+]
+}
+},
+{
+"id": "t1",
+"ch": 2,
+"title": "Charge!",
+"goalText": "Win this turn: forge your third key.",
+"bonusText": "Don't give your opponent any Æmber.",
+"goal": {
+"t": "keys",
+"n": 3
+},
+"bonus": {
+"t": "oppAe",
+"n": 3
+},
+"hints": [
+"Key Charge makes you lose 1Æ first, then lets you forge at the normal cost of 6.",
+"You need 7Æ when Key Charge resolves.",
+"Choose Untamed. Play Dust Pixie, reap with Snufflegator, then play Key Charge. Skip Fertility Chant."
+],
+"me": {
+"houses": [
+"Untamed",
+"Brobnar",
+"Dis"
+],
+"ae": 4,
+"keys": 2,
+"line": [
+"Snufflegator"
+],
+"hand": [
+"Key Charge",
+"Dust Pixie",
+"Fertility Chant",
+"Punch"
+],
+"deck": [
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie"
+]
+},
+"opp": {
+"name": "Rival Archon",
+"houses": [
+"Shadows",
+"Brobnar",
+"Mars"
+],
+"ae": 3,
+"keys": 2,
+"line": [
+"Dodger"
+],
+"hand": [
+"Dodger"
+],
+"deck": [
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger"
+]
+}
+},
+{
+"id": "t2",
+"ch": 2,
+"title": "Pickpocket",
+"goalText": "Take every last Æmber from your opponent.",
+"bonusText": "Do it without playing Urchin.",
+"goal": {
+"t": "oppAe",
+"n": 0
+},
+"bonus": {
+"t": "inHand",
+"n": "Urchin"
+},
+"hints": [
+"Bait and Switch keeps stealing while they have more than you.",
+"Ghostly Hand only works if they have exactly 1Æ.",
+"Bait and Switch, then Nerve Blast, then Ghostly Hand."
+],
+"me": {
+"houses": [
+"Shadows",
+"Brobnar",
+"Dis"
+],
+"ae": 0,
+"hand": [
+"Bait and Switch",
+"Nerve Blast",
+"Ghostly Hand",
+"Urchin"
+],
+"deck": [
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger"
+]
+},
+"opp": {
+"name": "Rich Merchant",
+"houses": [
+"Sanctum",
+"Brobnar",
+"Mars"
+],
+"ae": 5,
+"line": [
+"Sequis"
+],
+"hand": [
+"Sequis"
+],
+"deck": [
+"Sequis",
+"Sequis",
+"Sequis",
+"Sequis",
+"Sequis",
+"Sequis"
+]
+}
+},
+{
+"id": "t3",
+"ch": 2,
+"title": "Middle Management",
+"goalText": "Destroy every enemy creature.",
+"bonusText": "Keep at least one of your creatures alive.",
+"goal": {
+"t": "clear"
+},
+"bonus": {
+"t": "creatures",
+"n": 1
+},
+"hints": [
+"Hand of Dis only hits a creature that is not on a flank.",
+"Damage stays on a creature for the whole turn. Two fights can finish one big creature.",
+"Hand of Dis on Troll, then gang up on Krump and use Gabos Longarms well."
+],
+"me": {
+"houses": [
+"Dis",
+"Brobnar",
+"Logos"
+],
+"ae": 0,
+"line": [
+"Pit Demon",
+"Shooler",
+"Gabos Longarms"
+],
+"hand": [
+"Hand of Dis",
+"Tocsin"
+],
+"deck": [
+"Pit Demon",
+"Pit Demon",
+"Pit Demon",
+"Pit Demon",
+"Pit Demon",
+"Pit Demon"
+]
+},
+"opp": {
+"name": "Iron Wall",
+"houses": [
+"Brobnar",
+"Sanctum",
+"Mars"
+],
+"ae": 2,
+"line": [
+"Krump",
+"Troll",
+"Bumpsy"
+],
+"hand": [
+"Bumpsy"
+],
+"deck": [
+"Bumpsy",
+"Bumpsy",
+"Bumpsy",
+"Bumpsy",
+"Bumpsy",
+"Bumpsy"
+]
+}
+},
+{
+"id": "t4",
+"ch": 2,
+"title": "Splash Zone",
+"goalText": "Destroy every enemy creature.",
+"bonusText": "Also end with 3Æ or more.",
+"when": "end",
+"goal": {
+"t": "clear"
+},
+"bonus": {
+"t": "ae",
+"n": 3
+},
+"hints": [
+"Lava Ball's splash hits both neighbors of its target.",
+"Loot the Bodies pays 1Æ for each enemy creature destroyed afterwards this turn.",
+"Play Loot the Bodies first, then Lava Ball the middle creature, then clean up with fights."
+],
+"me": {
+"houses": [
+"Brobnar",
+"Dis",
+"Untamed"
+],
+"ae": 0,
+"line": [
+"Krump"
+],
+"hand": [
+"Lava Ball",
+"Loot the Bodies",
+"Punch"
+],
+"deck": [
+"Troll",
+"Troll",
+"Troll",
+"Troll",
+"Troll",
+"Troll"
+]
+},
+"opp": {
+"name": "Swarm",
+"houses": [
+"Shadows",
+"Untamed",
+"Mars"
+],
+"ae": 2,
+"line": [
+"Urchin",
+"Dodger",
+"Inka the Spider",
+"Mooncurser"
+],
+"hand": [
+"Urchin"
+],
+"deck": [
+"Urchin",
+"Urchin",
+"Urchin",
+"Urchin",
+"Urchin",
+"Urchin"
+]
+}
+},
+{
+"id": "t5",
+"ch": 2,
+"title": "Hazri's Gambit",
+"goalText": "Win this turn: forge your third key.",
+"bonusText": "Solve it without undo or restart.",
+"goal": {
+"t": "keys",
+"n": 3
+},
+"hints": [
+"Chota Hazri loses 1Æ when played, then lets you forge.",
+"Full Moon pays you for every creature played afterwards.",
+"Choose Untamed. Full Moon first, then Dust Pixie and Ancient Bear, reap with Snufflegator, and Chota Hazri last."
+],
+"me": {
+"houses": [
+"Untamed",
+"Logos",
+"Brobnar"
+],
+"ae": 2,
+"keys": 2,
+"line": [
+"Snufflegator"
+],
+"hand": [
+"Full Moon",
+"Dust Pixie",
+"Ancient Bear",
+"Chota Hazri"
+],
+"deck": [
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie"
+]
+},
+"opp": {
+"name": "Rival Archon",
+"houses": [
+"Shadows",
+"Brobnar",
+"Mars"
+],
+"ae": 4,
+"keys": 2,
+"line": [
+"Dodger"
+],
+"hand": [
+"Dodger"
+],
+"deck": [
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger"
+]
+}
+},
+{
+"id": "c1",
+"ch": 3,
+"title": "Chain Reaction",
+"goalText": "Play 7 cards this turn.",
+"bonusText": "End with 3Æ or more.",
+"when": "end",
+"goal": {
+"t": "played",
+"n": 7
+},
+"bonus": {
+"t": "ae",
+"n": 3
+},
+"hints": [
+"Library Access draws a card each time you play another card.",
+"Your deck is stacked. Play Library Access before anything else.",
+"Library Access, then play every Logos card you draw."
+],
+"me": {
+"houses": [
+"Logos",
+"Brobnar",
+"Untamed"
+],
+"ae": 0,
+"hand": [
+"Library Access",
+"Neuro Syphon",
+"Dextre",
+"Troll"
+],
+"deck": [
+"Batdrone",
+"Foggify",
+"Brain Eater",
+"Ganymede Archivist",
+"Dust Pixie",
+"Troll",
+"Troll",
+"Troll"
+]
+},
+"opp": {
+"name": "Librarian",
+"houses": [
+"Shadows",
+"Brobnar",
+"Mars"
+],
+"ae": 3,
+"line": [
+"Dodger"
+],
+"hand": [
+"Dodger"
+],
+"deck": [
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger"
+]
+}
+},
+{
+"id": "c2",
+"ch": 3,
+"title": "Battle Line",
+"goalText": "Destroy every enemy creature.",
+"bonusText": "Keep 3 of your creatures alive.",
+"goal": {
+"t": "clear"
+},
+"bonus": {
+"t": "creatures",
+"n": 3
+},
+"hints": [
+"Ganger Chieftain readies and fights with a neighbor when played. Placement matters.",
+"Anger and Gauntlet of Command each give another fight.",
+"Play Ganger Chieftain next to Krump, and use Anger and the Gauntlet on your rested creatures."
+],
+"me": {
+"houses": [
+"Brobnar",
+"Dis",
+"Logos"
+],
+"ae": 0,
+"line": [
+{
+"n": "Krump",
+"ex": true
+},
+"Troll",
+{
+"n": "Bumpsy",
+"ex": true
+}
+],
+"art": [
+"Gauntlet of Command"
+],
+"hand": [
+"Ganger Chieftain",
+"Anger"
+],
+"deck": [
+"Troll",
+"Troll",
+"Troll",
+"Troll",
+"Troll",
+"Troll"
+]
+},
+"opp": {
+"name": "Last Stand",
+"houses": [
+"Sanctum",
+"Untamed",
+"Mars"
+],
+"ae": 2,
+"line": [
+"Sequis",
+"Ancient Bear",
+"Raiding Knight",
+"Snufflegator"
+],
+"hand": [
+"Sequis"
+],
+"deck": [
+"Sequis",
+"Sequis",
+"Sequis",
+"Sequis",
+"Sequis",
+"Sequis"
+]
+}
+},
+{
+"id": "c3",
+"ch": 3,
+"title": "Second Wind",
+"goalText": "End your turn with 6Æ or more.",
+"bonusText": "With 3 or more creatures in play.",
+"when": "end",
+"goal": {
+"t": "ae",
+"n": 6
+},
+"bonus": {
+"t": "creatures",
+"n": 3
+},
+"hints": [
+"Total Recall pays 1Æ for each ready creature, then returns them to your hand.",
+"Returned creatures can be played again this turn. Bonus Æmber icons count.",
+"Choose Mars. Play Total Recall while everything is ready, then replay your creatures."
+],
+"me": {
+"houses": [
+"Mars",
+"Untamed",
+"Brobnar"
+],
+"ae": 1,
+"line": [
+"Tunk",
+"Mindwarper",
+"Phylyx the Disintegrator"
+],
+"hand": [
+"Total Recall",
+"Soft Landing"
+],
+"deck": [
+"Zorg",
+"Zorg",
+"Zorg",
+"Zorg",
+"Zorg",
+"Zorg"
+]
+},
+"opp": {
+"name": "Watcher",
+"houses": [
+"Shadows",
+"Brobnar",
+"Dis"
+],
+"ae": 2,
+"line": [
+"Dodger"
+],
+"hand": [
+"Dodger"
+],
+"deck": [
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger"
+]
+}
+},
+{
+"id": "c4",
+"ch": 3,
+"title": "Inspired Command",
+"goalText": "End your turn with 5Æ or more.",
+"bonusText": "Leave your opponent with 1Æ or less.",
+"when": "end",
+"goal": {
+"t": "ae",
+"n": 5
+},
+"bonus": {
+"t": "oppAe",
+"n": 1
+},
+"hints": [
+"Commander Remiel's reap lets you use a creature from another house.",
+"Inspiration readies a creature and uses it again.",
+"Choose Sanctum. Every reap counts: Remiel's reap can use Troll, and Inspiration lets a creature act twice."
+],
+"me": {
+"houses": [
+"Sanctum",
+"Brobnar",
+"Shadows"
+],
+"ae": 1,
+"line": [
+"Commander Remiel",
+"Troll",
+"Sequis"
+],
+"hand": [
+"Inspiration",
+"Raiding Knight"
+],
+"deck": [
+"Sequis",
+"Sequis",
+"Sequis",
+"Sequis",
+"Sequis",
+"Sequis"
+]
+},
+"opp": {
+"name": "Thief",
+"houses": [
+"Shadows",
+"Brobnar",
+"Dis"
+],
+"ae": 3,
+"line": [
+"Dodger"
+],
+"hand": [
+"Dodger"
+],
+"deck": [
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger"
+]
+}
+},
+{
+"id": "c5",
+"ch": 3,
+"title": "Shell Game",
+"goalText": "Have 4 token creatures in play.",
+"bonusText": "Have 5.",
+"goal": {
+"t": "tokens",
+"n": 4
+},
+"bonus": {
+"t": "tokens",
+"n": 5
+},
+"when": "end",
+"hints": [
+"Staff Up turns Æmber you would gain into token creatures.",
+"Bonus Æmber icons and reaps both count while Staff Up is active.",
+"Play Staff Up first, then cards with Æmber icons, then reap."
+],
+"me": {
+"houses": [
+"Ekwidon",
+"Brobnar",
+"Dis"
+],
+"token": "Strange Shell",
+"ae": 0,
+"line": [
+"Dthoshră, Recruiter"
+],
+"hand": [
+"Staff Up",
+"The Visible Hand",
+"Avid Collecting",
+"Ornate Talking Tray"
+],
+"deck": [
+"Hire On",
+"Hire On",
+"Hire On",
+"Hire On",
+"Hire On",
+"Hire On",
+"Hire On",
+"Hire On"
+]
+},
+"opp": {
+"name": "Collector",
+"houses": [
+"Shadows",
+"Brobnar",
+"Dis"
+],
+"ae": 2,
+"line": [
+"Dodger"
+],
+"hand": [
+"Dodger"
+],
+"deck": [
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger",
+"Dodger"
+]
+}
+},
+{
+"id": "m1",
+"ch": 4,
+"title": "Two-Turn Lethal",
+"kind": "win",
+"turns": 1,
+"goalText": "Win: forge your third key at the start of your next turn.",
+"bonusText": "Win with 4Æ or more left over.",
+"goal": {
+"t": "keys",
+"n": 3
+},
+"bonus": {
+"t": "ae",
+"n": 4
+},
+"hints": [
+"Your opponent's thieves will try to take your Æmber during their turn.",
+"Lifeward stops them playing creatures on their next turn. Urchin and Magda steal on play.",
+"Choose Untamed and make as much Æmber as you can, then use Lifeward's Omni so their thieves can't come into play."
+],
+"me": {
+"houses": [
+"Untamed",
+"Dis",
+"Sanctum"
+],
+"ae": 3,
+"keys": 2,
+"line": [
+"Snufflegator",
+"Sequis"
+],
+"art": [
+"Lifeward"
+],
+"hand": [
+"Dust Pixie",
+"Fertility Chant",
+"Fogbank"
+],
+"deck": [
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie",
+"Dust Pixie"
+]
+},
+"opp": {
+"name": "Thieves' Guild",
+"houses": [
+"Shadows",
+"Brobnar",
+"Dis"
+],
+"ae": 1,
+"keys": 1,
+"line": [
+"Dodger",
+"Mooncurser"
+],
+"hand": [
+"Urchin",
+"Magda the Rat",
+"Noddy the Thief",
+"Routine Job"
+],
+"deck": [
+"Routine Job",
+"Routine Job",
+"Routine Job",
+"Routine Job",
+"Routine Job",
+"Routine Job"
+]
+}
+},
+{
+"id": "m2",
+"ch": 4,
+"title": "Scorched Earth",
+"goalText": "Destroy every enemy creature and end with 2 creatures of your own.",
+"bonusText": "End with 2Æ or more.",
+"when": "end",
+"goal": [
+{
+"t": "clear"
+},
+{
+"t": "creatures",
+"n": 2
+}
+],
+"bonus": {
+"t": "ae",
+"n": 2
+},
+"hints": [
+"Gateway to Dis destroys every creature, yours too.",
+"Play your creatures after the wipe.",
+"Gateway to Dis first, then Charette and Shooler."
+],
+"me": {
+"houses": [
+"Dis",
+"Brobnar",
+"Logos"
+],
+"ae": 0,
+"line": [
+"Pit Demon"
+],
+"hand": [
+"Gateway to Dis",
+"Charette",
+"Shooler",
+"Tocsin"
+],
+"deck": [
+"Pit Demon",
+"Pit Demon",
+"Pit Demon",
+"Pit Demon",
+"Pit Demon",
+"Pit Demon"
+]
+},
+"opp": {
+"name": "Fortress",
+"houses": [
+"Sanctum",
+"Brobnar",
+"Mars"
+],
+"ae": 5,
+"line": [
+"Champion Anaphiel",
+"Troll",
+"Grey Monk",
+"Krump"
+],
+"hand": [
+"Sequis"
+],
+"deck": [
+"Sequis",
+"Sequis",
+"Sequis",
+"Sequis",
+"Sequis",
+"Sequis"
+]
+}
+},
+{
+"id": "m3",
+"ch": 4,
+"title": "Last Line",
+"kind": "survive",
+"turns": 1,
+"goalText": "Stop your opponent forging their winning key.",
+"bonusText": "End your turn with 6Æ or more yourself.",
+"goal": {
+"t": "noOppKey"
+},
+"bonus": {
+"t": "ae",
+"n": 6
+},
+"hints": [
+"They have 2 keys and 9Æ. Capture and steal won't be enough alone.",
+"Miasma makes them skip the forge step entirely.",
+"Choose Shadows: Miasma, then steal with what is left."
+],
+"me": {
+"houses": [
+"Shadows",
+"Sanctum",
+"Dis"
+],
+"ae": 3,
+"keys": 2,
+"line": [
+"Noddy the Thief",
+"Sequis"
+],
+"hand": [
+"Miasma",
+"Urchin",
+"Charette",
+"Raiding Knight"
+],
+"deck": [
+"Urchin",
+"Urchin",
+"Urchin",
+"Urchin",
+"Urchin",
+"Urchin"
+]
+},
+"opp": {
+"name": "Final Boss",
+"houses": [
+"Brobnar",
+"Sanctum",
+"Mars"
+],
+"ae": 9,
+"keys": 2,
+"line": [
+"Troll",
+"Krump"
+],
+"hand": [
+"Krump"
+],
+"deck": [
+"Krump",
+"Krump",
+"Krump",
+"Krump",
+"Krump",
+"Krump"
+]
+}
+}
+];
+
+const DAILY_PUZZLES=[{"id": "daily", "when": "end", "goal": {"t": "ae", "n": 5}, "goalText": "End your turn with 5Æ or more.", "me": {"houses": ["Brobnar", "Dis", "Logos"], "ae": 2, "line": ["Ganger Chieftain", "Smaaash", "Charette"], "art": ["Gauntlet of Command"], "hand": ["Krump", "Anger", "Gabos Longarms"], "deck": ["Krump", "Krump", "Krump", "Krump", "Krump", "Krump"]}, "opp": {"name": "Daily Rival", "houses": ["Untamed", "Sanctum", "Shadows"], "ae": 7, "line": ["Ancient Bear", "Halacor"], "hand": ["Ancient Bear"], "deck": ["Ancient Bear", "Ancient Bear", "Ancient Bear", "Ancient Bear", "Ancient Bear", "Ancient Bear"]}, "hints": ["Start by choosing Brobnar.", "Begin with: Play Krump on the left flank; Play Anger → Krump → Ancient Bear.", "One solution: Play Krump on the left flank; Play Anger → Krump → Ancient Bear; Fight with Ganger Chieftain → Halacor; Reap with Smaaash; Use Gauntlet of Command's Action → Krump; Reap with Krump."], "rating": 93, "diff": 2}, {"id": "daily", "when": "end", "goal": {"t": "clear"}, "goalText": "Destroy every enemy creature.", "me": {"houses": ["Untamed", "Mars", "Brobnar"], "ae": 2, "line": ["Dust Pixie", "Inka the Spider"], "art": [], "hand": ["Ancient Bear", "Full Moon", "Fogbank", "Yxilo Bolter"], "deck": ["Snufflegator", "Snufflegator", "Snufflegator", "Snufflegator", "Snufflegator", "Snufflegator"]}, "opp": {"name": "Daily Rival", "houses": ["Sanctum", "Mars", "Logos"], "ae": 5, "line": ["Mindwarper"], "hand": ["Mindwarper"], "deck": ["Mindwarper", "Mindwarper", "Mindwarper", "Mindwarper", "Mindwarper", "Mindwarper"]}, "hints": ["Start by choosing Untamed.", "Begin with: Play Ancient Bear on the left flank; Play Full Moon.", "One solution: Play Ancient Bear on the left flank; Play Full Moon; Play Fogbank; Fight with Dust Pixie → Mindwarper; Fight with Inka the Spider → Mindwarper."], "rating": 94, "diff": 3}, {"id": "daily", "when": "end", "goal": {"t": "ae", "n": 5}, "goalText": "End your turn with 5Æ or more.", "me": {"houses": ["Dis", "Logos", "Mars"], "ae": 2, "line": ["Gabos Longarms", "Tocsin"], "art": ["Lifeward"], "hand": ["Shooler", "Hand of Dis", "Neuro Syphon"], "deck": ["Pit Demon", "Pit Demon", "Pit Demon", "Pit Demon", "Pit Demon", "Pit Demon"]}, "opp": {"name": "Daily Rival", "houses": ["Untamed", "Sanctum", "Brobnar"], "ae": 7, "line": ["Inka the Spider", "Raiding Knight", "Hebe the Huge"], "hand": ["Inka the Spider"], "deck": ["Inka the Spider", "Inka the Spider", "Inka the Spider", "Inka the Spider", "Inka the Spider", "Inka the Spider"]}, "hints": ["Start by choosing Dis.", "Begin with: Play Shooler on the left flank; Play Hand of Dis → Raiding Knight.", "One solution: Play Shooler on the left flank; Play Hand of Dis → Raiding Knight; Reap with Gabos Longarms; Reap with Tocsin; Use Lifeward's Omni."], "rating": 99, "diff": 5}, {"id": "daily", "when": "end", "goal": {"t": "ae", "n": 7}, "goalText": "End your turn with 7Æ or more.", "me": {"houses": ["Dis", "Mars", "Sanctum"], "ae": 0, "line": ["Shooler", "Shaffles", "Phylyx the Disintegrator"], "art": [], "hand": ["Gabos Longarms", "Hecatomb", "Guilty Hearts", "Ammonia Clouds"], "deck": ["Charette", "Charette", "Charette", "Charette", "Charette", "Charette"]}, "opp": {"name": "Daily Rival", "houses": ["Logos", "Shadows", "Brobnar"], "ae": 7, "line": ["Bumpsy"], "hand": ["Bumpsy"], "deck": ["Bumpsy", "Bumpsy", "Bumpsy", "Bumpsy", "Bumpsy", "Bumpsy"]}, "hints": ["Start by choosing Dis.", "Begin with: Play Gabos Longarms on the left flank; Play Guilty Hearts.", "One solution: Play Gabos Longarms on the left flank; Play Guilty Hearts; Reap with Shooler; Reap with Shaffles; Play Hecatomb."], "rating": 100, "diff": 5}, {"id": "daily", "when": "end", "goal": {"t": "ae", "n": 4}, "goalText": "End your turn with 4Æ or more.", "me": {"houses": ["Untamed", "Mars", "Dis"], "ae": 1, "line": ["Chota Hazri", "Snufflegator", "Yxilo Bolter"], "art": [], "hand": ["Ancient Bear", "Fogbank", "Phylyx the Disintegrator"], "deck": ["Halacor", "Halacor", "Halacor", "Halacor", "Halacor", "Halacor"]}, "opp": {"name": "Daily Rival", "houses": ["Logos", "Sanctum", "Brobnar"], "ae": 3, "line": ["Commander Remiel", "Troll"], "hand": ["Commander Remiel"], "deck": ["Commander Remiel", "Commander Remiel", "Commander Remiel", "Commander Remiel", "Commander Remiel", "Commander Remiel"]}, "hints": ["Start by choosing Untamed.", "Begin with: Play Ancient Bear on the left flank; Play Fogbank.", "One solution: Play Ancient Bear on the left flank; Play Fogbank; Reap with Chota Hazri; Reap with Snufflegator."], "rating": 98, "diff": 4}, {"id": "daily", "when": "end", "goal": {"t": "oppAe", "n": 4}, "goalText": "Leave your opponent with 4Æ or less.", "me": {"houses": ["Logos", "Brobnar", "Mars"], "ae": 3, "line": [{"n": "Brain Eater", "ex": true}, "Krump"], "art": [], "hand": ["Batdrone", "Neuro Syphon", "Lomir Flamefist"], "deck": ["Ganymede Archivist", "Ganymede Archivist", "Ganymede Archivist", "Ganymede Archivist", "Ganymede Archivist", "Ganymede Archivist"]}, "opp": {"name": "Daily Rival", "houses": ["Dis", "Brobnar", "Shadows"], "ae": 7, "line": ["Noddy the Thief", "Tocsin", "Ganger Chieftain"], "hand": ["Noddy the Thief"], "deck": ["Noddy the Thief", "Noddy the Thief", "Noddy the Thief", "Noddy the Thief", "Noddy the Thief", "Noddy the Thief"]}, "hints": ["Start by choosing Brobnar.", "Begin with: Play Lomir Flamefist on the left flank; Fight with Krump → Tocsin.", "One solution: Play Lomir Flamefist on the left flank; Fight with Krump → Tocsin."], "rating": 92, "diff": 2}, {"id": "daily", "when": "end", "goal": {"t": "ae", "n": 6}, "goalText": "End your turn with 6Æ or more.", "me": {"houses": ["Dis", "Shadows", "Sanctum"], "ae": 1, "line": ["Tocsin", "Shaffles"], "art": [], "hand": ["Shooler", "Gabos Longarms", "Three Fates", "Guilty Hearts", "Bait and Switch"], "deck": ["Charette", "Charette", "Charette", "Charette", "Charette", "Charette"]}, "opp": {"name": "Daily Rival", "houses": ["Brobnar", "Mars", "Untamed"], "ae": 6, "line": ["Krump"], "hand": ["Krump"], "deck": ["Krump", "Krump", "Krump", "Krump", "Krump", "Krump"]}, "hints": ["Start by choosing Dis.", "Begin with: Play Shooler on the left flank; Play Gabos Longarms on the left flank.", "One solution: Play Shooler on the left flank; Play Gabos Longarms on the left flank; Play Three Fates; Play Guilty Hearts; Reap with Tocsin; Reap with Shaffles."], "rating": 99, "diff": 5}, {"id": "daily", "when": "end", "goal": {"t": "ae", "n": 6}, "goalText": "End your turn with 6Æ or more.", "me": {"houses": ["Brobnar", "Sanctum", "Untamed"], "ae": 3, "line": ["Krump"], "art": [], "hand": ["Bumpsy", "Ganger Chieftain", "Anger", "Sergeant Zakiel"], "deck": ["Bumpsy", "Bumpsy", "Bumpsy", "Bumpsy", "Bumpsy", "Bumpsy"]}, "opp": {"name": "Daily Rival", "houses": ["Mars", "Shadows", "Dis"], "ae": 4, "line": ["Bad Penny"], "hand": ["Bad Penny"], "deck": ["Bad Penny", "Bad Penny", "Bad Penny", "Bad Penny", "Bad Penny", "Bad Penny"]}, "hints": ["Start by choosing Brobnar.", "Begin with: Play Bumpsy on the left flank; Play Ganger Chieftain on the left flank (yes).", "One solution: Play Bumpsy on the left flank; Play Ganger Chieftain on the left flank (yes); Play Anger → Ganger Chieftain; Reap with Ganger Chieftain; Reap with Krump."], "rating": 96, "diff": 3}, {"id": "daily", "when": "end", "goal": {"t": "ae", "n": 6}, "goalText": "End your turn with 6Æ or more.", "me": {"houses": ["Shadows", "Mars", "Logos"], "ae": 2, "line": ["Bad Penny", "Tunk"], "art": [], "hand": ["Magda the Rat", "Mooncurser", "Miasma", "Yxilo Bolter"], "deck": ["Urchin", "Urchin", "Urchin", "Urchin", "Urchin", "Urchin"]}, "opp": {"name": "Daily Rival", "houses": ["Untamed", "Sanctum", "Mars"], "ae": 5, "line": ["Raiding Knight", "Tunk"], "hand": ["Raiding Knight"], "deck": ["Raiding Knight", "Raiding Knight", "Raiding Knight", "Raiding Knight", "Raiding Knight", "Raiding Knight"]}, "hints": ["Start by choosing Shadows.", "Begin with: Play Magda the Rat on the left flank; Play Mooncurser on the left flank.", "One solution: Play Magda the Rat on the left flank; Play Mooncurser on the left flank; Play Miasma; Reap with Bad Penny."], "rating": 98, "diff": 4}, {"id": "daily", "when": "end", "goal": {"t": "creatures", "n": 5}, "goalText": "End your turn with 5 creatures in play.", "me": {"houses": ["Logos", "Mars", "Untamed"], "ae": 3, "line": ["Ganymede Archivist", "Phylyx the Disintegrator"], "art": [], "hand": ["Dextre", "Batdrone", "Neuro Syphon", "Phylyx the Disintegrator"], "deck": ["Ganymede Archivist", "Ganymede Archivist", "Ganymede Archivist", "Ganymede Archivist", "Ganymede Archivist", "Ganymede Archivist"]}, "opp": {"name": "Daily Rival", "houses": ["Sanctum", "Brobnar", "Mars"], "ae": 6, "line": ["Commander Remiel", "Troll", "Mindwarper"], "hand": ["Commander Remiel"], "deck": ["Commander Remiel", "Commander Remiel", "Commander Remiel", "Commander Remiel", "Commander Remiel", "Commander Remiel"]}, "hints": ["Start by choosing Logos.", "Begin with: Play Dextre on the left flank; Play Batdrone on the left flank.", "One solution: Play Dextre on the left flank; Play Batdrone on the left flank; Play Neuro Syphon; Play Ganymede Archivist on the left flank; Fight with Ganymede Archivist → Mindwarper."], "rating": 90, "diff": 2}, {"id": "daily", "when": "end", "goal": {"t": "ae", "n": 6}, "goalText": "End your turn with 6Æ or more.", "me": {"houses": ["Shadows", "Dis", "Untamed"], "ae": 1, "line": ["Bad Penny", {"n": "Noddy the Thief", "ex": true}, "Chauncey"], "art": [], "hand": ["Urchin", "Ghostly Hand", "Finishing Blow", "Pit Demon"], "deck": ["Magda the Rat", "Magda the Rat", "Magda the Rat", "Magda the Rat", "Magda the Rat", "Magda the Rat"]}, "opp": {"name": "Daily Rival", "houses": ["Mars", "Sanctum", "Dis"], "ae": 5, "line": ["Grey Monk", "Tocsin"], "hand": ["Grey Monk"], "deck": ["Grey Monk", "Grey Monk", "Grey Monk", "Grey Monk", "Grey Monk", "Grey Monk"]}, "hints": ["Start by choosing Shadows.", "Begin with: Play Urchin on the left flank; Play Ghostly Hand.", "One solution: Play Urchin on the left flank; Play Ghostly Hand; Play Finishing Blow; Reap with Bad Penny."], "rating": 99, "diff": 5}, {"id": "daily", "when": "end", "goal": {"t": "ae", "n": 6}, "goalText": "End your turn with 6Æ or more.", "me": {"houses": ["Untamed", "Shadows", "Mars"], "ae": 1, "line": ["Chota Hazri", "Magda the Rat"], "art": ["Ritual of Balance"], "hand": ["Ancient Bear", "Nature’s Call", "Full Moon", "Mooncurser"], "deck": ["Inka the Spider", "Inka the Spider", "Inka the Spider", "Inka the Spider", "Inka the Spider", "Inka the Spider"]}, "opp": {"name": "Daily Rival", "houses": ["Brobnar", "Logos", "Shadows"], "ae": 7, "line": ["Brain Eater"], "hand": ["Brain Eater"], "deck": ["Brain Eater", "Brain Eater", "Brain Eater", "Brain Eater", "Brain Eater", "Brain Eater"]}, "hints": ["Start by choosing Untamed.", "Begin with: Play Full Moon; Play Ancient Bear on the left flank.", "One solution: Play Full Moon; Play Ancient Bear on the left flank; Play Nature’s Call → Ancient Bear + Brain Eater; Play Ancient Bear on the left flank; Reap with Chota Hazri; Use Ritual of Balance's Action."], "rating": 99, "diff": 5}, {"id": "daily", "when": "end", "goal": {"t": "ae", "n": 5}, "goalText": "End your turn with 5Æ or more.", "me": {"houses": ["Dis", "Logos", "Shadows"], "ae": 1, "line": ["Shaffles"], "art": ["Lifeward"], "hand": ["Shooler", "Hecatomb", "Ganymede Archivist"], "deck": ["Charette", "Charette", "Charette", "Charette", "Charette", "Charette"]}, "opp": {"name": "Daily Rival", "houses": ["Mars", "Sanctum", "Untamed"], "ae": 3, "line": ["Yxilo Bolter"], "hand": ["Yxilo Bolter"], "deck": ["Yxilo Bolter", "Yxilo Bolter", "Yxilo Bolter", "Yxilo Bolter", "Yxilo Bolter", "Yxilo Bolter"]}, "hints": ["Start by choosing Dis.", "Begin with: Play Shooler on the left flank; Reap with Shaffles.", "One solution: Play Shooler on the left flank; Reap with Shaffles; Play Hecatomb; Use Lifeward's Omni."], "rating": 97, "diff": 4}, {"id": "daily", "when": "end", "goal": {"t": "clear"}, "goalText": "Destroy every enemy creature.", "me": {"houses": ["Brobnar", "Dis", "Sanctum"], "ae": 2, "line": ["Troll", "Bumpsy", {"n": "Pit Demon", "ex": true}], "art": [], "hand": ["Lomir Flamefist", "Tremor", "Charette"], "deck": ["Krump", "Krump", "Krump", "Krump", "Krump", "Krump"]}, "opp": {"name": "Daily Rival", "houses": ["Untamed", "Dis", "Mars"], "ae": 7, "line": ["Shaffles", "Charette"], "hand": ["Shaffles"], "deck": ["Shaffles", "Shaffles", "Shaffles", "Shaffles", "Shaffles", "Shaffles"]}, "hints": ["Start by choosing Brobnar.", "Begin with: Play Lomir Flamefist on the left flank; Play Tremor → Shaffles.", "One solution: Play Lomir Flamefist on the left flank; Play Tremor → Shaffles; Fight with Troll → Shaffles; Fight with Bumpsy → Charette."], "rating": 89, "diff": 2}, {"id": "daily", "when": "end", "goal": {"t": "oppAe", "n": 0}, "goalText": "Take away all of your opponent's Æmber.", "me": {"houses": ["Sanctum", "Shadows", "Dis"], "ae": 0, "line": ["Raiding Knight", "Sequis"], "art": [], "hand": ["Commander Remiel", "Inspiration", "Bad Penny"], "deck": ["Raiding Knight", "Raiding Knight", "Raiding Knight", "Raiding Knight", "Raiding Knight", "Raiding Knight"]}, "opp": {"name": "Daily Rival", "houses": ["Mars", "Untamed", "Logos"], "ae": 2, "line": ["Mindwarper"], "hand": ["Mindwarper"], "deck": ["Mindwarper", "Mindwarper", "Mindwarper", "Mindwarper", "Mindwarper", "Mindwarper"]}, "hints": ["Start by choosing Sanctum.", "Begin with: Play Commander Remiel on the left flank; Fight with Raiding Knight → Mindwarper.", "One solution: Play Commander Remiel on the left flank; Fight with Raiding Knight → Mindwarper; Reap with Sequis; Play Inspiration → Sequis (reap)."], "rating": 93, "diff": 2}, {"id": "daily", "when": "end", "goal": {"t": "ae", "n": 7}, "goalText": "End your turn with 7Æ or more.", "me": {"houses": ["Dis", "Shadows", "Brobnar"], "ae": 3, "line": ["Shaffles", "Gabos Longarms", "Dodger"], "art": [], "hand": ["Pit Demon", "Shooler", "Guilty Hearts", "Ghostly Hand"], "deck": ["Gabos Longarms", "Gabos Longarms", "Gabos Longarms", "Gabos Longarms", "Gabos Longarms", "Gabos Longarms"]}, "opp": {"name": "Daily Rival", "houses": ["Untamed", "Logos", "Shadows"], "ae": 2, "line": ["Dextre", "Ganymede Archivist"], "hand": ["Dextre"], "deck": ["Dextre", "Dextre", "Dextre", "Dextre", "Dextre", "Dextre"]}, "hints": ["Start by choosing Shadows.", "Begin with: Fight with Dodger → Dextre; Play Ghostly Hand.", "One solution: Fight with Dodger → Dextre; Play Ghostly Hand."], "rating": 100, "diff": 5}, {"id": "daily", "when": "end", "goal": {"t": "ae", "n": 4}, "goalText": "End your turn with 4Æ or more.", "me": {"houses": ["Shadows", "Dis", "Untamed"], "ae": 0, "line": ["Magda the Rat", "Shaffles"], "art": [], "hand": ["Noddy the Thief", "Nerve Blast", "Relentless Whispers", "Three Fates"], "deck": ["Bad Penny", "Bad Penny", "Bad Penny", "Bad Penny", "Bad Penny", "Bad Penny"]}, "opp": {"name": "Daily Rival", "houses": ["Brobnar", "Mars", "Sanctum"], "ae": 7, "line": ["Commander Remiel", "Bumpsy"], "hand": ["Commander Remiel"], "deck": ["Commander Remiel", "Commander Remiel", "Commander Remiel", "Commander Remiel", "Commander Remiel", "Commander Remiel"]}, "hints": ["Start by choosing Shadows.", "Begin with: Play Noddy the Thief on the left flank; Play Nerve Blast → Noddy the Thief.", "One solution: Play Noddy the Thief on the left flank; Play Nerve Blast → Noddy the Thief; Play Relentless Whispers → Shaffles; Reap with Magda the Rat."], "rating": 97, "diff": 4}, {"id": "daily", "when": "end", "goal": {"t": "ae", "n": 7}, "goalText": "End your turn with 7Æ or more.", "me": {"houses": ["Dis", "Sanctum", "Brobnar"], "ae": 3, "line": ["Chauncey", "Shaffles", "Sergeant Zakiel"], "art": [], "hand": ["Pit Demon", "Hand of Dis", "Sergeant Zakiel"], "deck": ["Tocsin", "Tocsin", "Tocsin", "Tocsin", "Tocsin", "Tocsin"]}, "opp": {"name": "Daily Rival", "houses": ["Mars", "Logos", "Sanctum"], "ae": 2, "line": ["Brain Eater", "Sergeant Zakiel", "Commander Remiel"], "hand": ["Brain Eater"], "deck": ["Brain Eater", "Brain Eater", "Brain Eater", "Brain Eater", "Brain Eater", "Brain Eater"]}, "hints": ["Start by choosing Dis.", "Begin with: Play Pit Demon on the left flank; Play Hand of Dis → Sergeant Zakiel.", "One solution: Play Pit Demon on the left flank; Play Hand of Dis → Sergeant Zakiel; Use Chauncey's Action → Pit Demon; Reap with Shaffles."], "rating": 95, "diff": 3}, {"id": "daily", "when": "end", "goal": {"t": "clear"}, "goalText": "Destroy every enemy creature.", "me": {"houses": ["Logos", "Dis", "Sanctum"], "ae": 0, "line": ["Ganymede Archivist", "Batdrone", {"n": "Shooler", "ex": true}], "art": [], "hand": ["Dextre", "Foggify", "Hecatomb"], "deck": ["Dextre", "Dextre", "Dextre", "Dextre", "Dextre", "Dextre"]}, "opp": {"name": "Daily Rival", "houses": ["Mars", "Brobnar", "Dis"], "ae": 4, "line": ["Pit Demon"], "hand": ["Pit Demon"], "deck": ["Pit Demon", "Pit Demon", "Pit Demon", "Pit Demon", "Pit Demon", "Pit Demon"]}, "hints": ["Start by choosing Logos.", "Begin with: Play Dextre on the left flank; Play Foggify.", "One solution: Play Dextre on the left flank; Play Foggify; Fight with Ganymede Archivist → Pit Demon; Fight with Batdrone → Pit Demon."], "rating": 90, "diff": 2}, {"id": "daily", "when": "end", "goal": {"t": "oppAe", "n": 2}, "goalText": "Leave your opponent with 2Æ or less.", "me": {"houses": ["Shadows", "Mars", "Sanctum"], "ae": 2, "line": [{"n": "Magda the Rat", "ex": true}], "art": [], "hand": ["Mooncurser", "Silvertooth", "Routine Job", "Relentless Whispers", "Ammonia Clouds"], "deck": ["Dodger", "Dodger", "Dodger", "Dodger", "Dodger", "Dodger"]}, "opp": {"name": "Daily Rival", "houses": ["Mars", "Dis", "Untamed"], "ae": 4, "line": ["Shaffles", "Pit Demon", "Charette"], "hand": ["Shaffles"], "deck": ["Shaffles", "Shaffles", "Shaffles", "Shaffles", "Shaffles", "Shaffles"]}, "hints": ["Start by choosing Shadows.", "Begin with: Play Mooncurser on the left flank; Play Silvertooth on the left flank.", "One solution: Play Mooncurser on the left flank; Play Silvertooth on the left flank; Play Routine Job; Play Relentless Whispers → Silvertooth."], "rating": 93, "diff": 2}, {"id": "daily", "when": "end", "goal": {"t": "ae", "n": 7}, "goalText": "End your turn with 7Æ or more.", "me": {"houses": ["Sanctum", "Logos", "Shadows"], "ae": 3, "line": ["Champion Anaphiel", "Raiding Knight", "Dextre"], "art": [], "hand": ["Commander Remiel", "Sergeant Zakiel", "Inspiration", "Brain Eater"], "deck": ["Sequis", "Sequis", "Sequis", "Sequis", "Sequis", "Sequis"]}, "opp": {"name": "Daily Rival", "houses": ["Dis", "Untamed", "Brobnar"], "ae": 2, "line": ["Hebe the Huge"], "hand": ["Hebe the Huge"], "deck": ["Hebe the Huge", "Hebe the Huge", "Hebe the Huge", "Hebe the Huge", "Hebe the Huge", "Hebe the Huge"]}, "hints": ["Start by choosing Sanctum.", "Begin with: Play Commander Remiel on the left flank; Play Sergeant Zakiel on the left flank (no).", "One solution: Play Commander Remiel on the left flank; Play Sergeant Zakiel on the left flank (no); Play Inspiration → Commander Remiel (reap) (reap); Reap with Champion Anaphiel; Reap with Raiding Knight."], "rating": 99, "diff": 5}];
+
+// ---------- Puzzles screen, in-game goal bar, stars, daily puzzle, trophies ----------
+const Puzzles=(()=>{
+  const CH=[{n:1,name:'Basics',icon:'🌱',d:'One rule at a time.'},{n:2,name:'Tactics',icon:'⚔',d:'Find the right order.'},{n:3,name:'Combos',icon:'🔗',d:'Chain cards together.'},{n:4,name:'Master',icon:'👑',d:'Multi-turn and tricky.'}];
+  const UNLOCK=3; // puzzles solved in the previous chapter to open the next
+  const ACH=[['pz1','🧩','Puzzler','Solve a puzzle.'],['pzch1','🌱','Basic Training','Solve every Basics puzzle.'],['pzch2','⚔','Tactician','Solve every Tactics puzzle.'],['pzch3','🔗','Combo Artist','Solve every Combos puzzle.'],['pzch4','👑','Grandmaster','Solve every Master puzzle.'],
+    ['pzstars','⭐','Star Collector','Earn 30 puzzle stars.'],['pzall','🌟','Perfectionist','Earn 3 stars on every puzzle.'],['pzsmart','🧠','Unaided','Solve a Master puzzle without hints.'],['daily1','📅','Daily Solver','Solve a daily puzzle.'],['daily7','🔥','Daily Devotee','Solve the daily puzzle 7 days in a row.']];
+  try{ const L=More.Ach.LIST; for(const [id,icon,name,desc] of ACH) if(!L.find(x=>x.id===id)) L.push({id,icon,name,desc}); }catch(e){}
+  const unlock=id=>{ try{ More.Ach.unlock(id); }catch(e){} };
+  const S=()=>store.get('kf_pz',{}); const save=x=>store.set('kf_pz',x);
+  const byId=id=>PUZZLES.find(p=>p.id===id);
+  const stars=id=>(S()[id]||{}).stars||0;
+  const totalStars=()=>Object.values(S()).reduce((t,x)=>t+(x.stars||0),0);
+  const chSolved=n=>PUZZLES.filter(p=>p.ch===n&&stars(p.id)>0).length;
+  const chOpen=n=>n===1||chSolved(n-1)>=Math.min(UNLOCK,PUZZLES.filter(p=>p.ch===n-1).length);
+  const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  function daily(){ const L=typeof DAILY_PUZZLES!=='undefined'?DAILY_PUZZLES:[]; if(!L.length) return null; const k=dayKey(); const n=Math.floor(new Date(k+'T12:00:00').getTime()/864e5);
+    const base=L[((n%L.length)+L.length)%L.length]; return Object.assign({},base,{id:'daily-'+k,daily:k,title:'Daily Puzzle',ch:0}); }
+  const dailyRec=()=>store.get('kf_pz_daily',{}); const streak=()=>{ const s=store.get('kf_pz_streak',{n:0,last:null}); const y=new Date(); y.setDate(y.getDate()-1); return (s.last===dayKey()||s.last===dayKey(y))?s.n:0; };
+  const starHtml=(n,max=3)=>`<span class="pzStars">${'★'.repeat(n)}<span class="off">${'★'.repeat(max-n)}</span></span>`;
+  const clean=t=>String(t).replace(/\s*\[[^\]]*\]/g,'').replace(/^target: /,'').replace(/ \(left\)| \(right\)/g,'').replace(/^option: /,'');
+  function hintsOf(pz){ return (pz.hints||[]).slice(); }
+
+  // ---------- screen ----------
+  function screen(){ let el=document.getElementById('puzzles'); if(!el){ el=document.createElement('div'); el.id='puzzles'; el.className='screen'; $('#home').insertAdjacentElement('afterend',el); } return el; }
+  function open(){
+    const el=screen(); const d=daily(); const dr=d?dailyRec()[d.daily]:null; const st=streak();
+    const tot=totalStars(), max=PUZZLES.length*3;
+    el.innerHTML=`<button class="ghost sm back" id="pzBack">← Back</button><h2 style="margin:8px 0 2px">🧩 Puzzles</h2>
+      <p class="muted small" style="margin:0 0 10px">Fixed scenarios with real cards. ★ solve it · ★★ without hints · ★★★ also hit the bonus goal. <b>${tot}/${max}★</b></p>
+      ${d?`<div class="pzDaily" id="pzDaily"><div><div class="pzDT">📅 Daily Puzzle <span class="muted small">${new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</span></div>
+        <div class="small">${esc(d.goalText)}</div><div class="small muted">Difficulty ${'◆'.repeat(d.diff||3)}<span style="opacity:.3">${'◆'.repeat(5-(d.diff||3))}</span> · Streak 🔥 ${st}</div></div>
+        <div class="pzDR">${dr?starHtml(dr.stars):'<button class="sm">Play</button>'}</div></div>`:''}
+      ${CH.map(c=>{ const L=PUZZLES.filter(p=>p.ch===c.n); const openCh=chOpen(c.n); const need=Math.min(UNLOCK,PUZZLES.filter(p=>p.ch===c.n-1).length)-chSolved(c.n-1);
+        return `<div class="pzCh ${openCh?'':'locked'}"><div class="pzChH"><b>${c.icon} ${c.name}</b><span class="muted small">${openCh?c.d:`🔒 Solve ${need} more in ${CH[c.n-2].name}`}</span><span class="small">${L.reduce((t,p)=>t+stars(p.id),0)}/${L.length*3}★</span></div>
+        <div class="pzGrid">${L.map((p,i)=>`<button class="pzTile ${stars(p.id)?'done':''}" data-pz="${p.id}" ${openCh?'':'disabled'}><span class="pzN">${c.n}-${i+1}</span><span class="pzT">${esc(p.title)}</span>${p.kind==='survive'||p.kind==='win'||(p.turns||1)>1?'<span class="pzTag">2-turn</span>':''}${starHtml(stars(p.id))}</button>`).join('')}</div></div>`; }).join('')}`;
+    App.show('puzzles'); $('#pzBack').onclick=()=>App.home();
+    el.querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>brief(byId(b.dataset.pz)));
+    const db=$('#pzDaily'); if(db) db.onclick=()=>brief(d);
+  }
+  async function brief(pz){
+    const rec=pz.daily?dailyRec()[pz.daily]:S()[pz.id]; const two=pz.kind==='survive'||pz.kind==='win'||(pz.turns||1)>1;
+    const go=await App.modal(`<h3>🧩 ${esc(pz.title)}</h3>
+      <div class="pzGoal"><b>Goal</b> ${esc(pz.goalText)}</div>${pz.bonusText?`<div class="pzGoal bonus"><b>${pz.bonus?'Bonus ★':'★★★'}</b> ${esc(pz.bonusText)}</div>`:''}
+      <p class="small muted">${pz.kind==='survive'?'Your opponent takes their turn after yours; the goal is checked after it.':pz.kind==='win'?'You get one turn, then your opponent plays; forging at the start of your next turn counts.':'You have one turn.'} The board, hands and decks are fixed, with no luck involved. Undo is allowed.</p>
+      ${rec&&rec.stars?`<p>Best: ${starHtml(rec.stars)}</p>`:''}`,[{label:'Start',value:1},{label:'Back',value:0,cls:'ghost'}]);
+    if(go) play(pz);
+  }
+  function play(pz){ const P=PzCore.newP(pz); P.hints=0; P.undos=0; App.start(P); }
+
+  // ---------- in-game goal bar ----------
+  function bar(){ const g=App.g, P=App.cur; let b=document.getElementById('pzBar'); if(!g||!P||!P.pzMode){ if(b) b.remove(); return; }
+    const pz=P.pz; if(!b){ b=document.createElement('div'); b.id='pzBar'; const top=document.querySelector('#game .gtop'); if(top) top.insertAdjacentElement('afterend',b); else document.getElementById('game').prepend(b); }
+    const N=pz.turns||1, my=Math.max(1,Math.min(N,g.p[0].turns-2));
+    b.innerHTML=`<div class="pzBG"><b>🧩</b> ${esc(pz.goalText)}${pz.bonusText?`<span class="pzBB">Bonus: ${esc(pz.bonusText)}</span>`:''}</div>
+      <div class="pzBA"><span class="small muted">${N>1||pz.kind?`Turn ${my}/${N}`:'One turn'}</span><button class="sm ghost" id="pzHint">💡 ${P.hints||0}/${(pz.hints||[]).length}</button><button class="sm ghost" id="pzRe">↺</button></div>`;
+    $('#pzHint').onclick=()=>hint(); $('#pzRe').onclick=()=>restart();
+  }
+  async function hint(){ const P=App.cur; if(!P||!P.pzMode) return; const H=hintsOf(P.pz); if(!H.length) return;
+    const shown=P.hints||0;
+    if(shown<H.length){ const ok=shown>0||await App.modal(`<h3>💡 Use a hint?</h3><p>Hints cost the ★★ and ★★★ stars for this attempt.</p>`,[{label:'Show hint',value:1},{label:'Cancel',value:0,cls:'ghost'}]); if(!ok) return; P.hints=shown+1; }
+    await App.modal(`<h3>💡 Hints</h3>${H.slice(0,P.hints).map((h,i)=>`<div class="pzHintI"><b>${i+1}.</b> ${esc(h)}</div>`).join('')}`,[...(P.hints<H.length?[{label:'Next hint',value:2}]:[]),{label:'Close',value:0,cls:'ghost'}]).then(v=>{ if(v===2){ P.hints++; hint(); } });
+    bar();
+  }
+  function restart(){ const P=App.cur; if(!P||!App.g) return; const h=P.hints||0, u=(P.undos||0)+1; App.quit(false); const NP=PzCore.newP(P.pz); NP.hints=h; NP.undos=u; App.start(NP); }
+
+  // ---------- results ----------
+  async function afterGame(P,win,r,g){
+    const pz=P.pz; let st=0; const noHint=!(P.hints>0);
+    if(win){ st=1; if(noHint) st=2; if(noHint&&((pz.daily||!pz.bonus)?!(P.undos>0):g._pzBonus)) st=3; }
+    let newBest=false;
+    if(win){ unlock('pz1');
+      if(pz.daily){ const D=dailyRec(); const prev=D[pz.daily]||{}; if(st>(prev.stars||0)){ D[pz.daily]={stars:st,t:Date.now()}; store.set('kf_pz_daily',D); newBest=true; }
+        unlock('daily1'); const s=store.get('kf_pz_streak',{n:0,last:null}); if(s.last!==pz.daily){ const y=new Date(); y.setDate(y.getDate()-1); s.n=(s.last===dayKey(y))?s.n+1:1; s.last=pz.daily; store.set('kf_pz_streak',s); } if(s.n>=7) unlock('daily7'); }
+      else { const A=S(); const prev=A[pz.id]||{}; if(st>(prev.stars||0)){ A[pz.id]={stars:st,t:Date.now()}; save(A); newBest=true; }
+        for(const c of CH) if(PUZZLES.filter(p=>p.ch===c.n).every(p=>stars(p.id)>0)) unlock('pzch'+c.n);
+        if(totalStars()>=30) unlock('pzstars'); if(PUZZLES.every(p=>stars(p.id)===3)) unlock('pzall'); if(pz.ch===4&&noHint) unlock('pzsmart'); }
+      try{ if(typeof Cos!=='undefined'&&Cos&&Cos.victory) Cos.victory(); }catch(e){}
+    }
+    const nextPz=!pz.daily&&PUZZLES[PUZZLES.indexOf(byId(pz.id))+1];
+    const why=win?'':`<p class="muted">${esc(r.reason||'')}</p>`;
+    const extra=win?`<p class="small muted">${st<2?'Solve without hints for ★★.':st<3?((pz.daily||!pz.bonus)?'Solve without hints, undo or restart for ★★★.':`Bonus for ★★★: ${esc(pz.bonusText||'')}`):'Perfect!'}</p>`:'';
+    const v=await App.modal(`<div class="endT ${win?'win':'lose'}">${win?'Solved!':'Not quite'}</div>${win?`<div class="pzBig">${starHtml(st)}</div>${newBest?'<p class="small">New best!</p>':''}`:''}${why}${extra}`,
+      [{label:win?'Play again':'Try again',value:'again'},...(win&&nextPz&&chOpen(nextPz.ch)?[{label:'Next puzzle',value:'next'}]:[]),{label:'Puzzles',value:'menu',cls:'ghost'}]);
+    App.g=null; App.cur=null;
+    if(v==='again') play(pz); else if(v==='next') brief(nextPz); else open();
+  }
+
+  // ---------- hooks ----------
+  { const h0=App.home; App.home=function(){ const r=h0.apply(this,arguments); try{ const t=$('#homeTools'); if(t&&!document.getElementById('btnPz')){ const b=document.createElement('button'); b.className='ghost'; b.id='btnPz'; b.textContent='🧩 Puzzles'; b.onclick=open; t.insertBefore(b,t.firstChild); } }catch(e){} return r; }; }
+  { const r0=GameUI.render; GameUI.render=function(){ const r=r0.apply(this,arguments); try{ bar(); }catch(e){} return r; }; }
+  { const u0=App.undo; App.undo=function(){ if(App.cur&&App.cur.pzMode) App.cur.undos=(App.cur.undos||0)+1; return u0.apply(this,arguments); }; }
+  return {open,play,afterGame,daily,brief};
 })();
 
 </script>

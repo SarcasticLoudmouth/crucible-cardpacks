@@ -1,11 +1,11 @@
 {
- "version": 69,
- "build": "v69",
+ "version": 70,
+ "build": "v70",
  "date": "2026-12-16",
- "notes": "v69: Phantasmaquid log message",
+ "notes": "v70: Puzzles, daily puzzle, puzzle trophies and cosmetics",
  "file": "index.html",
- "size": 10267376,
- "sha256": "99be541d50b743d38b35eda09c7d63a9f661afdcc72a0cf11ff98abe50a85d67",
+ "size": 10324614,
+ "sha256": "70d75621dd65c97e15e7296818f6eeb7dc272578f6ff0edfc0d5a49d6f1e5eca",
  "minShell": 0,
  "android": {
   "shell": 5,
