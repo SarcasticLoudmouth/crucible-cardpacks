@@ -1477,7 +1477,7 @@ class Game{
     p.houses=deck.houses.slice(); p.deckName=deck.name; p.deckRaw=deck.cards;
     p.deck=deck.cards.map(raw=>mkCard(makeDef(raw),p.id));
     // gigantic halves whose data doesn't say which half is which: pair them up (first = top, second = bottom)
-    { const G={}; for(const c of p.deck) if(!c.def.gigantic&&c.def.type==='Creature'&&/play only with the other half/i.test(c.def.text||'')) (G[c.def.name]=G[c.def.name]||[]).push(c);
+    { const G={}; p.deck.forEach((c,i)=>{ const rt=(deck.cards[i]&&(deck.cards[i].card_text||deck.cards[i].text))||c.def.text||''; if(!c.def.gigantic&&c.def.type==='Creature'&&/play only with the other half/i.test(rt)) (G[c.def.name]=G[c.def.name]||[]).push(c); });
       for(const L of Object.values(G)) L.forEach((c,i)=>{ c.def=Object.assign({},c.def,{gigantic:i%2===0?'top':'bottom'}); if(i%2===1) c.def.amber=0; }); }
     shuffle(p.deck,this.rng);
     p.tokenDef=deck.token?makeDef(Object.assign({},deck.token,{card_type:'Creature'})):null;
@@ -9243,7 +9243,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v98';
+const BUILD_ID='v99';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9351,6 +9351,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+{v:'v99',d:'2026-12-17',notes:['New: 🧪 Testing decks in My decks — one deck per special mechanic (prophecies & fate, gigantic, tokens, deploy/alpha/omega, exalt/ward/enrage, treachery/splash/scrap, upgrades/capture/archives).','Fixed: gigantic creatures in random, sealed and built-in decks were not recognised as gigantic.']},
 {v:'v98',d:'2026-12-16',notes:['New: Sync devices (Settings → Sync devices). Show a code on one device, type it on the other, and your decks, trophies, puzzle stars, records and Vault Run history merge on both. Syncing again never double-counts.','Backups now include trophies, puzzles and cosmetics progress too.']},
 {v:'v97',d:'2026-12-16',notes:['Fixed: the Legendary AI\'s "what if" planning moves could show up in the real game log as plays that never happened (e.g. 9 cards on turn 1 with an empty board).']},
   {v:'v96',d:'2026-12-16',notes:['Steam Deck: dropdowns (set for random and sealed decks, deck pickers, online options) now open an in-app list, since Game Mode doesn’t show the normal dropdown pop-up. Also used whenever you play with a controller']},
@@ -12518,7 +12519,7 @@ const ArtDL=(()=>{
 
 // ---------- My decks: tabs (Decks / Import / Card art), grouped sections, search ----------
 const DeckOrg=(()=>{
-  let tab='decks'; const open=store.get('kf_deck_secs',{mine:true,learner:false,starter:false});
+  let tab='decks'; const open=store.get('kf_deck_secs',{mine:true,learner:false,starter:false,testing:false});
   function setup(){
     const scr=document.getElementById('decks'); if(!scr||scr.querySelector('#dkTabs')) return;
     const h2=scr.querySelector('h2'); const list=document.getElementById('deckList');
@@ -12540,15 +12541,15 @@ const DeckOrg=(()=>{
   function show(){ adopt(); document.querySelectorAll('#dkTabs [data-dt]').forEach(b=>b.classList.toggle('on',b.dataset.dt===tab)); document.querySelectorAll('#decks .dkBody').forEach(b=>b.style.display=b.dataset.body===tab?'':'none'); if(tab==='art'){ try{ $('#artCount').textContent=ArtStore.count(); }catch(e){} } }
   function group(){
     const list=document.getElementById('deckList'); if(!list) return; const L=App.allDecks(); const rows=[...list.querySelectorAll(':scope > .deckRow, :scope .dkSec .deckRow')];
-    const mine=new Set(App.decks.map(d=>d.id)); const G={mine:[],learner:[],starter:[]};
-    rows.forEach((row,i)=>{ const d=L[i]; if(!d) return; row.dataset.name=(d.name+' '+(d.houses||[]).join(' ')).toLowerCase(); const k=mine.has(d.id)?'mine':String(d.source||'').startsWith('Starter')?'starter':'learner'; G[k].push(row); });
+    const mine=new Set(App.decks.map(d=>d.id)); const G={mine:[],learner:[],starter:[],testing:[]};
+    rows.forEach((row,i)=>{ const d=L[i]; if(!d) return; row.dataset.name=(d.name+' '+(d.houses||[]).join(' ')).toLowerCase(); const k=mine.has(d.id)?'mine':String(d.source||'').startsWith('Starter')?'starter':String(d.source||'').startsWith('Testing')?'testing':'learner'; G[k].push(row); });
     // move loose elements inserted before the list (random deck button etc.) into the Decks tab, above the search
     const bDecks=document.querySelector('#decks .dkBody[data-body="decks"]');
     for(const sib of [...document.getElementById('decks').children]){ if(sib.id==='rndDeckB'||sib.classList&&sib.classList.contains('rndBox')) bDecks.insertBefore(sib,bDecks.querySelector('.dkTools')); }
     const before=list.previousElementSibling; if(before&&before.id==='rndDeckB'&&before.parentElement!==bDecks) bDecks.insertBefore(before,bDecks.querySelector('.dkTools'));
-    const T={mine:['🗂 Your decks','Decks you imported or saved.'],learner:['🎓 Learner decks','Suggested decks for the adventure you picked.'],starter:['🌱 Starter decks','Built-in decks to get going.']};
+    const T={mine:['🗂 Your decks','Decks you imported or saved.'],learner:['🎓 Learner decks','Suggested decks for the adventure you picked.'],starter:['🌱 Starter decks','Built-in decks to get going.'],testing:['🧪 Testing decks','One deck per special mechanic: prophecies, gigantic, tokens, deploy and more.']};
     list.innerHTML='';
-    for(const k of ['mine','learner','starter']){ if(!G[k].length&&k!=='mine') continue;
+    for(const k of ['mine','learner','starter','testing']){ if(!G[k].length&&k!=='mine') continue;
       const sec=document.createElement('details'); sec.className='dkSec'; sec.dataset.sec=k; if(open[k]) sec.open=true;
       sec.innerHTML=`<summary><b>${T[k][0]}</b><span class="dkN">${G[k].length}</span><span class="muted small">${T[k][1]}</span></summary>`;
       const body=document.createElement('div'); body.className='dkRows'; G[k].forEach(r=>body.appendChild(r));
@@ -13214,6 +13215,43 @@ const Sync=(typeof Online==='undefined'||!Online)?null:(()=>{
   }
   return {screen,merge,snapshot,ownCounters,apply,undo,KEYS,_dev:dev};
 })();
+
+// ---------- Testing decks: one deck per special mechanic, built from real cards ----------
+const TEST_DECKS=(()=>{
+  const nk=s=>String(s).toLowerCase().replace(/[’']/g,"'");
+  const pick=(name,sets)=>{ const L=REAL_CARDS.filter(r=>nk(r[0])===nk(name)); return L.find(r=>!sets||sets.includes(r[10]))||L[0]; };
+  const raw=r=>({id:r[0],card_title:r[0],card_type:r[1],house:r[2],amber:r[3],power:r[4],armor:r[5],card_text:r[6],traits:r[7],front_image:r[8]?(r[8][0]==='~'?REAL_IMG+r[8].slice(1):r[8]):'',rarity:r[9],expansion:r[10]});
+  // spec: houses, sets to draw from, must-have names per house, regexes to prefer
+  function build(name,spec){ const cards=[];
+    for(const h of spec.houses){ const out=[]; const add=r=>{ if(r&&out.length<12) out.push(raw(r)); };
+      for(const n of (spec.must&&spec.must[h])||[]) add(pick(n,spec.sets));
+      const pool=REAL_CARDS.filter(r=>r[2]===h&&(!spec.sets||spec.sets.includes(r[10]))&&!/other half/i.test(r[6]));
+      const seen=new Set(out.map(c=>c.card_title));
+      const take=L=>{ for(const r of L){ if(out.length>=12) return; if(seen.has(r[0])) continue; seen.add(r[0]); add(r); } };
+      for(const re of spec.prefer||[]) take(pool.filter(r=>re.test(r[6])));
+      take(pool.filter(r=>r[1]==='Creature')); take(pool);
+      cards.push(...out); }
+    const d={name:'🧪 '+name,id:'test-'+name.replace(/\W/g,''),houses:spec.houses,source:'Testing · '+spec.note,cards};
+    if(spec.prophecies) d.prophecies=spec.prophecies; if(spec.token) d.token=spec.token;
+    return d; }
+  const L=[];
+  const safe=(n,s)=>{ try{ L.push(build(n,s)); }catch(e){ console.warn('test deck',n,e); } };
+  safe('Prophecies & Fate',{note:'Prophecies to activate, Fate effects (Prophetic Visions)',houses:['Redemption','Star Alliance','Untamed'],sets:['PV'],prefer:[/Fate:/,/prophec/i],
+    prophecies:['Ask Again Later','Bad Omen','Expect the Unexpected','Fate Laughs at Your Plans']});
+  safe('Gigantic',{note:'Gigantic creatures: hold both halves, play them together',houses:['Dis','Sanctum','Logos'],sets:['MoMu','MM'],
+    must:{Dis:['Tormax','Tormax','Wretched Anathema','Wretched Anathema'],Sanctum:['Ascendant Hester','Ascendant Hester','Sirs Colossus','Sirs Colossus'],Logos:['Horizon Saber','Horizon Saber','Ultra Gravitron','Ultra Gravitron']}});
+  safe('Tokens',{note:'Make token creatures (Blorb), Winds of Exchange',houses:['Mars','Brobnar','Ekwidon'],sets:['WoE'],prefer:[/token creature/i],
+    token:{card_title:'Blorb',card_type:'Token Creature',house:'Mars',amber:0,power:1,armor:0,traits:'beast',card_text:'Elusive. Blorb cannot reap.\nDestroyed: Return Blorb Hive from your discard pile to your hand.'}});
+  safe('Deploy, Alpha & Omega',{note:'Deploy between creatures, Alpha first, Omega last',houses:['Shadows','Logos','Brobnar'],prefer:[/Deploy/,/Alpha/,/Omega/]});
+  safe('Exalt, Ward & Enrage',{note:'Exalt, Ward and Enrage counters',houses:['Sanctum','Untamed','Dis'],prefer:[/Exalt/,/Ward/,/Enrage/]});
+  safe('Treachery, Splash & Scrap',{note:'Treachery, Splash-attack, Scrap and Versatile',houses:['Shadows','Mars','Star Alliance'],sets:['GR','AS','PV','DM','CC','WoE'],prefer:[/Treachery/,/Splash-attack/,/Scrap:/,/Versatile/]});
+  safe('Upgrades, Capture & Archives',{note:'Upgrades, capturing Æmber and archiving',houses:['Dis','Shadows','Logos'],prefer:[/^Play: Capture|Capture \d/,/archive/i],
+    must:{Dis:[],Shadows:[],Logos:[]}});
+  // a few upgrades for the last deck
+  { const d=L.find(x=>x.id==='test-UpgradesCaptureArchives'); if(d){ const ups=REAL_CARDS.filter(r=>r[1]==='Upgrade'&&d.houses.includes(r[2])); for(const h of d.houses){ const u=ups.filter(r=>r[2]===h).slice(0,4); let i=d.cards.length-1; for(const r of u){ while(i>=0&&(d.cards[i].house!==h||d.cards[i].card_type!=='Action')) i--; if(i<0) break; d.cards[i]=raw(r); i--; } } } }
+  return L;
+})();
+(()=>{ if(typeof App==='undefined') return; const ad=App.allDecks; App.allDecks=function(){ return [...ad.call(this),...TEST_DECKS]; }; })();
 
 </script>
 </body></html>

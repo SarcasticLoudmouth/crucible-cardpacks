@@ -1,11 +1,11 @@
 {
- "version": 98,
- "build": "v98",
- "date": "2026-12-16",
- "notes": "New: sync decks, trophies and records between devices (Settings \u2192 Sync devices)",
+ "version": 99,
+ "build": "v99",
+ "date": "2026-12-17",
+ "notes": "New testing decks for each special mechanic; gigantic fix",
  "file": "index.html",
- "size": 10497274,
- "sha256": "24b55d98fb49c075c07de30f9b66f561eac7d82c8332414c173a60aef30c5aa0",
+ "size": 10501868,
+ "sha256": "69bb3a9fd9ab5a25215d6dc9e134300485429a9691f8f7b36d7d31ca03fddf18",
  "minShell": 0,
  "android": {
   "shell": 5,
