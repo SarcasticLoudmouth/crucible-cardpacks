@@ -9305,7 +9305,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v100';
+const BUILD_ID='v101';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9413,6 +9413,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+{v:'v101',d:'2026-12-19',notes:["Settings: sidebar on desktop, one scrolling tab strip on phones, and a search box. Look & motion options moved to Display; Controls, tutorial and help have their own tab.", "My decks: each deck is one compact row — tap it to show its buttons. Sort by newest, name or strength. Removing a deck now asks first."]},
 {v:'v100',d:'2026-12-19',notes:["Settings now has tabs: Game, Display, Sound, Data, Records, About.", "Desktop app (version 7): window sizes, full screen, borderless and interface scale in Settings → Display. F11 or Alt+Enter toggles full screen.", "Vault Run: start by drafting your deck — pick one of three house packs, three times. Choose which sets go into the starting packs. Enhance icons are added once the deck is built.", "Sync devices is more reliable (sends the save in small pieces and shows progress), and Sync with a file works with no connection at all.", "Gigantic creatures show both halves together on the battlefield, in the hover pop-up and in the card sheet.", "Upgraded creatures glow and show their upgrades and what changed in the hover pop-up and card sheet.", "Choosing from both players' discard piles (or other zones): tabs for All / Yours / Opponent's, and each card is tagged.", "Hovering a card in your hand no longer cuts off its top; on phones the battlefield no longer draws over your hand.", "63 daily puzzles (was 21). Testing decks removed."]},
 {v:'v99',d:'2026-12-17',notes:['New: 🧪 Testing decks in My decks — one deck per special mechanic (prophecies & fate, gigantic, tokens, deploy/alpha/omega, exalt/ward/enrage, treachery/splash/scrap, upgrades/capture/archives).','Fixed: gigantic creatures in random, sealed and built-in decks were not recognised as gigantic.']},
 {v:'v98',d:'2026-12-16',notes:['New: Sync devices (Settings → Sync devices). Show a code on one device, type it on the other, and your decks, trophies, puzzle stars, records and Vault Run history merge on both. Syncing again never double-counts.','Backups now include trophies, puzzles and cosmetics progress too.']},
@@ -12582,6 +12583,21 @@ const ArtDL=(()=>{
 
 // ---------- My decks: tabs (Decks / Import / Card art), grouped sections, search ----------
 const DeckOrg=(()=>{
+  { const css=document.createElement('style'); css.textContent=`
+    .dkTools{display:flex;gap:8px;margin:0 0 10px}.dkTools input{flex:1;min-width:0}.dkTools select{flex:0 0 auto;max-width:44%}
+    .deckRow.dkCmp{padding:0;overflow:hidden}
+    .dkHead{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer}
+    .dkHead:hover{background:#ffffff08}
+    .dkChev{transition:transform .15s;opacity:.7;flex:0 0 auto}.deckRow.open .dkChev{transform:rotate(90deg)}
+    .dkHead .dh{display:flex;gap:3px;flex:0 0 auto;margin:0}
+    .dkHead .hchip{padding:0!important;width:28px;height:28px;display:inline-grid!important;place-items:center;border-radius:50%!important;font-size:14px;overflow:hidden}
+    .dkHead .hchip img,.dkHead .hchip svg{width:20px;height:20px}
+    .dkMid{flex:1;min-width:0}.dkMid .dn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+    .dkMid .dm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 0}
+    .deckRow.dkCmp>.drb,.deckRow.dkCmp>:not(.dkHead){display:none}
+    .deckRow.dkCmp.open>.drb,.deckRow.dkCmp.open>:not(.dkHead){display:flex}
+    .deckRow.dkCmp.open>.drb{flex-wrap:wrap;gap:6px;padding:0 12px 12px}
+    .deckRow.dkCmp.open{box-shadow:0 0 0 2px #f2c14e66}`; document.head.appendChild(css); }
   let tab='decks'; const open=store.get('kf_deck_secs',{mine:true,learner:false,starter:false,testing:false});
   function setup(){
     const scr=document.getElementById('decks'); if(!scr||scr.querySelector('#dkTabs')) return;
@@ -12595,10 +12611,10 @@ const DeckOrg=(()=>{
     tabs.insertAdjacentElement('afterend',bDecks); bDecks.insertAdjacentElement('afterend',bCards); bCards.insertAdjacentElement('afterend',bImport); bImport.insertAdjacentElement('afterend',bArt);
     const imp=[...scr.querySelectorAll(':scope > .panel')].find(p=>/Import from Master Vault/.test(p.textContent)); if(imp) bImport.appendChild(imp);
     for(const id of ['artDrop','artDL','advArtPanel']){ const p=document.getElementById(id); if(p) bArt.appendChild(p); }
-    const tools=document.createElement('div'); tools.className='dkTools'; tools.innerHTML=`<input id="dkFind" placeholder="Search your decks by name or house…">`; bDecks.appendChild(tools);
+    const tools=document.createElement('div'); tools.className='dkTools'; tools.innerHTML=`<input id="dkFind" type="text" placeholder="🔎 Search by name or house…"><select id="dkSort" title="Sort decks"><option value="default">Sort: as added</option><option value="newest">Newest first</option><option value="name">Name A–Z</option><option value="power">Strongest first</option></select>`; bDecks.appendChild(tools);
     bDecks.appendChild(list);
     tabs.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{ tab=b.dataset.dt; show(); });
-    $('#dkFind').oninput=filter;
+    $('#dkFind').oninput=filter; $('#dkSort').value=sortBy; $('#dkSort').onchange=e=>{ sortBy=e.target.value; store.set('kf_deck_sort',sortBy); sortRows(); };
   }
   function adopt(){ const ds=document.getElementById('dsBox'); const bc=document.querySelector('#decks .dkBody[data-body="cards"]'); if(ds&&bc&&ds.parentElement!==bc) bc.appendChild(ds); const tabs=document.getElementById('dkTabs'); if(tabs){ const h2=document.querySelector('#decks h2'); if(h2&&h2.nextElementSibling!==tabs) h2.insertAdjacentElement('afterend',tabs); } }
   function show(){ adopt(); document.querySelectorAll('#dkTabs [data-dt]').forEach(b=>b.classList.toggle('on',b.dataset.dt===tab)); document.querySelectorAll('#decks .dkBody').forEach(b=>b.style.display=b.dataset.body===tab?'':'none'); if(tab==='art'){ try{ $('#artCount').textContent=ArtStore.count(); }catch(e){} } }
@@ -12619,8 +12635,26 @@ const DeckOrg=(()=>{
       if(k==='mine'&&!G[k].length) body.innerHTML='<p class="muted small" style="margin:6px 2px">No decks yet. Import one in the ➕ Import tab, or open a random deck above.</p>';
       sec.appendChild(body); list.appendChild(sec);
       sec.addEventListener('toggle',()=>{ open[k]=sec.open; store.set('kf_deck_secs',open); }); }
-    filter();
+    compact(); sortRows(); filter();
   }
+  // compact rows: header line only; tap to open that deck's buttons (one open at a time)
+  function compact(){ const L=App.allDecks(); const mine=App.decks.map(d=>d.id);
+    document.querySelectorAll('#deckList .deckRow').forEach(row=>{ if(row.dataset.cmp) return; row.dataset.cmp=1; row.classList.add('dkCmp');
+      const vb=row.querySelector('[data-view]'); const id=vb&&vb.dataset.view; const d=L.find(x=>x.id===id); if(d){ row.dataset.pw=deckPower(d); const dmE=row.querySelector('.dm'); if(dmE){ dmE.title=dmE.textContent; let tier=''; try{ tier=LADDER_TIERS.find(t=>t.id===tierForPower(deckPower(d))).label; }catch(e){} dmE.textContent=`Power ${deckPower(d)}${tier?' ('+tier+')':''} · ${d.cards.length} cards · ${d.source||''}`; } row.dataset.nm=d.name.toLowerCase(); row.dataset.ix=mine.indexOf(d.id); }
+      const head=document.createElement('div'); head.className='dkHead'; head.tabIndex=0; head.setAttribute('role','button');
+      const dh=row.querySelector('.dh'), dn=row.querySelector('.dn'), dm=row.querySelector('.dm');
+      if(dh) dh.querySelectorAll('.hchip').forEach(c=>{ const t=c.textContent.trim(); c.title=t; if(!c.querySelector('img,svg')) c.textContent=t.split(' ')[0]; });
+      head.innerHTML='<span class="dkChev">▸</span>'; if(dh) head.appendChild(dh); const mid=document.createElement('div'); mid.className='dkMid'; if(dn) mid.appendChild(dn); if(dm) mid.appendChild(dm); head.appendChild(mid);
+      row.prepend(head);
+      head.onclick=()=>{ const was=row.classList.contains('open'); document.querySelectorAll('#deckList .deckRow.open').forEach(r=>r.classList.remove('open')); if(!was){ row.classList.add('open'); try{ if(typeof Pad!=='undefined'&&Pad.active) Pad.focus(row.querySelector('.drb button')); }catch(e){} } };
+      head.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); head.onclick(); } };
+      // ask before removing a deck
+      const del=row.querySelector('[data-del]'); if(del&&!del.dataset.conf){ del.dataset.conf=1; const orig=del.onclick; del.onclick=async e=>{ const nm=d?d.name:'this deck'; if(await App.modal(`<p>Remove <b>${esc(nm)}</b> from your decks? Its records stay, but the deck is gone unless you import it again.</p>`,[{label:'Remove',value:true,cls:'red'},{label:'Keep',value:false,cls:'ghost'}])) orig&&orig.call(del,e); }; }
+    }); }
+  let sortBy=store.get('kf_deck_sort','default');
+  function sortRows(){ document.querySelectorAll('#deckList .dkRows').forEach(body=>{ const R=[...body.querySelectorAll(':scope > .deckRow')]; if(R.length<2) return;
+      const k=sortBy; const f=k==='name'?(a,b)=>a.dataset.nm.localeCompare(b.dataset.nm):k==='power'?(a,b)=>(+b.dataset.pw)-(+a.dataset.pw):k==='newest'?(a,b)=>(+b.dataset.ix)-(+a.dataset.ix):null;
+      if(f) R.sort(f); else R.sort((a,b)=>(+a.dataset.ix)-(+b.dataset.ix)); R.forEach(r=>body.appendChild(r)); }); }
   function filter(){ const q=(($('#dkFind')||{}).value||'').toLowerCase().trim();
     document.querySelectorAll('#deckList .dkSec').forEach(sec=>{ let n=0; sec.querySelectorAll('.deckRow').forEach(r=>{ const ok=!q||r.dataset.name.includes(q); r.style.display=ok?'':'none'; if(ok) n++; }); if(q){ sec.open=n>0; } sec.querySelector('.dkN').textContent=q?`${n}`:sec.querySelectorAll('.deckRow').length; }); }
   { const ds=App.deckScreen; App.deckScreen=function(){ const r=ds.apply(this,arguments); try{ setup(); group(); show(); [0,60,250].forEach(t=>setTimeout(()=>{ try{ adopt(); show(); }catch(e){} },t)); }catch(e){ console.warn('deckorg',e); } return r; }; }
@@ -13310,8 +13344,8 @@ const Sync=(typeof Online==='undefined'||!Online)?null:(()=>{
 
 // ---------- Settings: tabs instead of one long page, plus a Display tab ----------
 (()=>{ if(typeof Shell==='undefined') return;
-  const TABS=[['game','🎮 Game'],['display','🖥 Display'],['sound','🔊 Sound'],['data','💾 Data'],['records','🏆 Records'],['about','ℹ️ About']];
-  const RULES=[[/^sound|music|audio/i,'sound'],[/sync|backup|card support|card art|art download|decks of keyforge|api|import/i,'data'],[/record|stat|trophi/i,'records'],[/update|about|version|offline|help/i,'about'],[/display|screen|window|full ?screen|zoom|scale|text size|animation|visual|log/i,'display']];
+  const TABS=[['game','🎮 Gameplay'],['display','🖥 Display'],['sound','🔊 Sound'],['help','❓ Controls & help'],['data','💾 Data & sync'],['records','🏆 Records'],['about','ℹ️ About']];
+  const RULES=[[/^sound|music|audio/i,'sound'],[/sync|backup|card support|card art|art download|decks of keyforge|api|import/i,'data'],[/record|stat|trophi/i,'records'],[/controls|tutorial|offline|help/i,'help'],[/update|about|version/i,'about'],[/display|screen|window|full ?screen|zoom|scale|text size|animation|visual|log/i,'display']];
   const tabOf=t=>{ for(const [re,k] of RULES) if(re.test(t)) return k; return 'game'; };
   const B=()=>window.AndroidBridge&&typeof AndroidBridge.display==='function'?AndroidBridge:null;
   const isDesktopShell=()=>{ try{ return !!(window.AndroidBridge&&AndroidBridge.appInfo&&/windows|linux|mac/i.test(JSON.parse(AndroidBridge.appInfo()).platform||'')); }catch(e){ return false; } };
@@ -13344,22 +13378,42 @@ const Sync=(typeof Online==='undefined'||!Online)?null:(()=>{
   Shell.renderSettings=function(){ const r=rs.apply(this,arguments);
     try{ const box=document.getElementById('settingsBody'); if(!box) return r;
       box.insertAdjacentHTML('beforeend',displayPanel()); wire(box);
+      // move the look-and-feel options out of Game into Display
+      { const disp=box.querySelector('.panel[data-tab="display"]'); const game=[...box.children].find(p=>p.classList.contains('panel')&&/^Game$/.test((p.querySelector('h3')||{}).textContent||''));
+        if(disp&&game){ const lk=document.createElement('div'); lk.className='panel'; lk.dataset.tab='display'; lk.innerHTML='<h3>Look &amp; motion</h3>';
+          for(const k of ['speed','textSize']){ const sg=game.querySelector(`.seg[data-set="${k}"]`); if(sg){ const lb=sg.previousElementSibling; if(lb&&lb.tagName==='LABEL') lk.appendChild(lb); lk.appendChild(sg); } }
+          for(const k of ['reduceMotion','colorblind']){ const t=game.querySelector(`[data-tog="${k}"]`); const l=t&&t.closest('label'); if(l) lk.appendChild(l); }
+          disp.before(lk); const h=game.querySelector('h3'); if(h) h.textContent='Gameplay'; } }
       const panels=[...box.children].filter(e=>e.classList.contains('panel'));
       for(const p of panels) if(!p.dataset.tab){ const h=p.querySelector('h3'); p.dataset.tab=tabOf(h?h.textContent:''); }
       cur=cur||store.get('kf_settab','game');
       const bar=document.createElement('div'); bar.className='setTabs'; bar.id='setTabs';
       bar.innerHTML=TABS.filter(([k])=>panels.some(p=>p.dataset.tab===k)).map(([k,l])=>`<button data-k="${k}" class="${k===cur?'on':''}">${l}</button>`).join('');
-      box.prepend(bar);
-      const show=k=>{ cur=k; store.set('kf_settab',k); bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k)); panels.forEach(p=>p.style.display=p.dataset.tab===k?'':'none'); };
-      bar.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.k));
+      const find=document.createElement('input'); find.id='setFind'; find.type='text'; find.placeholder='🔎 Search settings…'; find.autocomplete='off';
+      const side=document.createElement('div'); side.className='setSide'; side.append(find,bar); box.prepend(side); box.classList.add('setTabbed');
+      find.oninput=()=>{ const q=find.value.trim().toLowerCase(); if(!q){ show(cur); return; }
+        bar.querySelectorAll('button').forEach(b=>b.classList.remove('on'));
+        let any=0; panels.forEach(p=>{ const ok=p.textContent.toLowerCase().includes(q); p.style.display=ok?'':'none'; if(ok) any++; });
+        let e=box.querySelector('#setNone'); if(!any){ if(!e){ e=document.createElement('p'); e.id='setNone'; e.className='muted small'; box.appendChild(e); } e.textContent='No settings match “'+find.value+'”.'; e.style.display=''; } else if(e) e.style.display='none'; };
+      const show=k=>{ cur=k; const ne=box.querySelector('#setNone'); if(ne) ne.style.display='none'; store.set('kf_settab',k); bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k)); panels.forEach(p=>p.style.display=p.dataset.tab===k?'':'none'); };
+      bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{ find.value=''; show(b.dataset.k); if(innerWidth<900) b.scrollIntoView({inline:'center',block:'nearest'}); });
       if(!bar.querySelector(`[data-k="${cur}"]`)) cur='game'; show(cur);
     }catch(e){ console.warn('settings tabs',e); }
     return r; };
   const css=document.createElement('style'); css.textContent=`
-    .setTabs{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;z-index:5;padding:6px 0 10px;background:linear-gradient(var(--bg,#0B0D1A) 80%,transparent)}
-    .setTabs button{flex:1 1 auto;min-width:0;padding:9px 10px;font-size:13px;background:var(--panel2,#1a1e33);border:1px solid rgba(255,255,255,.1);color:inherit}
+    .setSide{position:sticky;top:0;z-index:5;padding:6px 0 10px;background:linear-gradient(var(--bg,#0B0D1A) 85%,transparent)}
+    #setFind{width:100%;margin:0 0 8px;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#11142a;border:1px solid #ffffff26;color:inherit;font-size:14px}
+    .setTabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .setTabs::-webkit-scrollbar{display:none}
+    .setTabs button{flex:0 0 auto;padding:9px 12px;font-size:13px;white-space:nowrap;background:var(--panel2,#1a1e33);border:1px solid rgba(255,255,255,.1);color:inherit}
     .setTabs button.on{background:linear-gradient(#f2c14e,#d9962b);color:#1a1205;border-color:transparent;font-weight:700}
-    @media (max-width:520px){ .setTabs button{flex:1 1 30%;font-size:12px;padding:8px 4px} }`;
+    @media (min-width:900px){
+      #settingsBody.setTabbed{display:grid;grid-template-columns:220px 1fr;gap:4px 18px;align-items:start}
+      #settingsBody.setTabbed>*{grid-column:2}
+      #settingsBody.setTabbed>.setSide{grid-column:1;grid-row:1 / span 40;top:10px;padding:0;background:none}
+      .setSide .setTabs{flex-direction:column;overflow:visible}
+      .setSide .setTabs button{text-align:left;padding:11px 14px;font-size:14px}
+    }`;
   document.head.appendChild(css);
 })();
 

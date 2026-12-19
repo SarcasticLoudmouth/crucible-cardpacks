@@ -1,11 +1,11 @@
 {
- "version": 100,
- "build": "v100",
+ "version": 101,
+ "build": "v101",
  "date": "2026-12-19",
- "notes": "Settings tabs, desktop display options, Vault Run draft, better sync, gigantic & upgrade visuals, 63 daily puzzles",
+ "notes": "Easier Settings and My decks",
  "file": "index.html",
- "size": 10566411,
- "sha256": "94dbde51c2f12ee3d4f1b4f6c0da29faf5fc7dd73c6ab6d9de50840bb445acc1",
+ "size": 10573929,
+ "sha256": "a2324f4f4732a38e224f505c6a94d430e163f01b20fa3e1ebf8d1e5130b518a9",
  "minShell": 0,
  "android": {
   "shell": 5,
