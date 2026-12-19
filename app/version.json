@@ -1,11 +1,11 @@
 {
- "version": 99,
- "build": "v99",
- "date": "2026-12-17",
- "notes": "New testing decks for each special mechanic; gigantic fix",
+ "version": 100,
+ "build": "v100",
+ "date": "2026-12-19",
+ "notes": "Settings tabs, desktop display options, Vault Run draft, better sync, gigantic & upgrade visuals, 63 daily puzzles",
  "file": "index.html",
- "size": 10501868,
- "sha256": "69bb3a9fd9ab5a25215d6dc9e134300485429a9691f8f7b36d7d31ca03fddf18",
+ "size": 10566411,
+ "sha256": "94dbde51c2f12ee3d4f1b4f6c0da29faf5fc7dd73c6ab6d9de50840bb445acc1",
  "minShell": 0,
  "android": {
   "shell": 5,
@@ -13,8 +13,8 @@
   "notes": "New app version: shows SAS ratings from Decks of KeyForge."
  },
  "windows": {
-  "shell": 6,
+  "shell": 7,
   "url": "https://github.com/SarcasticLoudmouth/crucible-cardpacks/releases/latest",
-  "notes": "New app version: opens the Steam Deck keyboard for text boxes, and recovers by itself if the window freezes after sleep."
+  "notes": "New app version: window sizes, full screen, borderless and interface scale in Settings \u2192 Display."
  }
 }
