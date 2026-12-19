@@ -1,11 +1,11 @@
 {
- "version": 101,
- "build": "v101",
+ "version": 102,
+ "build": "v102",
  "date": "2026-12-19",
- "notes": "Easier Settings and My decks",
+ "notes": "Drag a creature onto an enemy to attack, with a live outcome preview",
  "file": "index.html",
- "size": 10573929,
- "sha256": "a2324f4f4732a38e224f505c6a94d430e163f01b20fa3e1ebf8d1e5130b518a9",
+ "size": 10585133,
+ "sha256": "47f3e14ce7834438d4b78cd4e2ada3b864a21cec1e6d7be4d63f86d41e0ad084",
  "minShell": 0,
  "android": {
   "shell": 5,

@@ -9305,7 +9305,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v101';
+const BUILD_ID='v102';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9413,6 +9413,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+{v:'v102',d:'2026-12-19',notes:["Drag to attack: hold one of your ready creatures and drag it onto an enemy creature to fight (mouse: press and drag; touch: hold a moment, then drag). While dragging, every enemy you can attack shows the result (Kill, Trade, Yours dies, or damage), and the one under your finger shows exactly what happens to both creatures. Creatures protected by Taunt say so."]},
 {v:'v101',d:'2026-12-19',notes:["Settings: sidebar on desktop, one scrolling tab strip on phones, and a search box. Look & motion options moved to Display; Controls, tutorial and help have their own tab.", "My decks: each deck is one compact row — tap it to show its buttons. Sort by newest, name or strength. Removing a deck now asks first."]},
 {v:'v100',d:'2026-12-19',notes:["Settings now has tabs: Game, Display, Sound, Data, Records, About.", "Desktop app (version 7): window sizes, full screen, borderless and interface scale in Settings → Display. F11 or Alt+Enter toggles full screen.", "Vault Run: start by drafting your deck — pick one of three house packs, three times. Choose which sets go into the starting packs. Enhance icons are added once the deck is built.", "Sync devices is more reliable (sends the save in small pieces and shows progress), and Sync with a file works with no connection at all.", "Gigantic creatures show both halves together on the battlefield, in the hover pop-up and in the card sheet.", "Upgraded creatures glow and show their upgrades and what changed in the hover pop-up and card sheet.", "Choosing from both players' discard piles (or other zones): tabs for All / Yours / Opponent's, and each card is tagged.", "Hovering a card in your hand no longer cuts off its top; on phones the battlefield no longer draws over your hand.", "63 daily puzzles (was 21). Testing decks removed."]},
 {v:'v99',d:'2026-12-17',notes:['New: 🧪 Testing decks in My decks — one deck per special mechanic (prophecies & fate, gigantic, tokens, deploy/alpha/omega, exalt/ward/enrage, treachery/splash/scrap, upgrades/capture/archives).','Fixed: gigantic creatures in random, sealed and built-in decks were not recognised as gigantic.']},
@@ -13497,6 +13498,95 @@ const BoardFX=(()=>{
     .upCh{margin-top:6px;padding-top:6px;border-top:1px solid #ffffff1a;font-size:12px}.upChH{font-weight:700;opacity:.75;margin-bottom:2px}`;
   document.head.appendChild(css);
   return {changes,halves,hookSheet,hookCard};
+})();
+
+// ---------- Drag to attack: hold one of your creatures and drag it onto an enemy creature to fight ----------
+// Mouse: press and drag. Touch: press and hold for a moment, then drag (a quick swipe still scrolls).
+// While dragging, every creature you can attack shows what would happen, and the one under your finger shows the full outcome.
+const DragFight=(()=>{
+  let F=null, swallowUntil=0;
+  const on=()=>App.settings.dragPlay!==false;
+  const myTurn=()=>App.g&&!App.g.over&&GameUI.mainRes&&!GameUI.busy&&!GameUI.chooseState&&!document.querySelector('#modal.on');
+  const fightAct=uid=>{ const g=App.g; if(!g) return null; const me=g.p[GameUI.me]; return g.legal(me).find(a=>a.t==='fight'&&a.c.uid===uid)||null; };
+  const cardEl=c=>document.querySelector(`#oppLine [data-uid="${c.uid}"]`);
+  function outcome(att,def){ const g=App.g; const r=g.predictFight(att,def);
+    const mine=r.attWard?{t:'◈ Ward blocks the damage',k:'ok'}:r.attDies?{t:`💀 dies${r.attDmg?` (takes ${r.attDmg})`:''}`,k:'bad'}:r.elusive?{t:'✔ survives (no damage)',k:'ok'}:{t:`✔ survives${r.attDmg?` (takes ${r.attDmg})`:''}`,k:'ok'};
+    const theirs=r.elusive?{t:'💨 Elusive: no damage this time',k:'mid'}:r.defWard?{t:'◈ Ward blocks the damage',k:'mid'}:r.defDies?{t:`💀 dies${r.defDmg?` (${r.defDmg} damage)`:''}`,k:'ok'}:{t:r.defDmg?`survives (takes ${r.defDmg})`:'takes no damage',k:'mid'};
+    const short=r.elusive?'💨 Elusive':r.defDies&&!r.attDies?'💀 Kill':r.defDies&&r.attDies?'⚖ Trade':r.attDies?'☠ Yours dies':r.defDmg?`−${r.defDmg}`:'No damage';
+    return {r,mine,theirs,short,good:r.defDies&&!r.attDies,trade:r.defDies&&r.attDies,bad:r.attDies&&!r.defDies}; }
+  // ----- overlay: arrow, target badges, outcome bubble -----
+  function layer(){ let L=document.getElementById('dfLayer'); if(!L){ L=document.createElement('div'); L.id='dfLayer'; L.innerHTML=`<svg id="dfSvg"><defs><marker id="dfHead" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><path id="dfPath" marker-end="url(#dfHead)"/></svg><div id="dfBubble"></div>`; document.body.appendChild(L); } return L; }
+  function clearLayer(){ const L=document.getElementById('dfLayer'); if(L) L.remove(); document.querySelectorAll('.dfBadge').forEach(e=>e.remove()); document.querySelectorAll('.dfTgt,.dfHot,.dfAtt').forEach(e=>e.classList.remove('dfTgt','dfHot','dfAtt')); document.body.classList.remove('dfDragging'); }
+  function badges(){ for(const t of F.targets){ const el=cardEl(t); if(!el) continue; el.classList.add('dfTgt'); const o=outcome(F.att,t); const b=document.createElement('div'); b.className='dfBadge '+(o.good?'good':o.trade?'trade':o.bad?'bad':'mid'); b.textContent=o.short; b.dataset.uid=t.uid; document.body.appendChild(b); } placeBadges(); }
+  function placeBadges(){ document.querySelectorAll('.dfBadge').forEach(b=>{ const el=document.querySelector(`#oppLine [data-uid="${b.dataset.uid}"]`); if(!el) return; const r=el.getBoundingClientRect(); b.style.left=(r.left+r.width/2)+'px'; b.style.top=(r.top+4)+'px'; }); }
+  function draw(x,y){ const L=layer(); const a=F.el.getBoundingClientRect(); const sx=a.left+a.width/2, sy=a.top+a.height/2;
+    const mx=(sx+x)/2, my=Math.min(sy,y)-Math.max(40,Math.abs(x-sx)*0.25);
+    const p=L.querySelector('#dfPath'); p.setAttribute('d',`M${sx},${sy} Q${mx},${my} ${x},${y}`);
+    const hit=document.elementsFromPoint(x,y).map(e=>e.closest&&e.closest('#oppLine [data-uid]')).find(Boolean);
+    const c=hit&&GameUI.findCard(+hit.dataset.uid); const ok=c&&F.targets.includes(c);
+    document.querySelectorAll('.dfHot').forEach(e=>{ if(e!==hit) e.classList.remove('dfHot'); });
+    const bub=L.querySelector('#dfBubble'); F.tgt=null;
+    if(ok){ hit.classList.add('dfHot'); F.tgt=c; const o=outcome(F.att,c);
+      L.dataset.k=o.good?'good':o.trade?'trade':o.bad?'bad':'mid';
+      bub.innerHTML=`<div class="dfTitle">⚔ ${esc(F.att.def.name)} attacks ${esc(c.def.name)}</div><div class="dfLine ${o.mine.k}"><span>Yours</span>${o.mine.t}</div><div class="dfLine ${o.theirs.k}"><span>Theirs</span>${o.theirs.t}</div><div class="dfHint">Let go to attack</div>`;
+      const r=hit.getBoundingClientRect(); bub.style.display='block'; const bw=bub.offsetWidth, bh=bub.offsetHeight;
+      let bx=Math.max(8,Math.min(innerWidth-bw-8,r.left+r.width/2-bw/2)); let by=r.bottom+10; if(by+bh>innerHeight-8) by=Math.max(8,r.top-bh-10);
+      bub.style.left=bx+'px'; bub.style.top=by+'px'; }
+    else if(c&&c.ctrl!==GameUI.me&&App.g.inPlay(c)){ L.dataset.k='no'; bub.innerHTML=`<div class="dfTitle">🚫 Can’t attack ${esc(c.def.name)}</div><div class="dfHint">${F.targets.length?'A creature with Taunt is protecting it.':'Nothing can be attacked right now.'}</div>`; bub.style.display='block'; const r=hit.getBoundingClientRect(); bub.style.left=Math.max(8,Math.min(innerWidth-bub.offsetWidth-8,r.left+r.width/2-bub.offsetWidth/2))+'px'; bub.style.top=Math.min(innerHeight-bub.offsetHeight-8,r.bottom+10)+'px'; }
+    else { L.dataset.k=''; bub.style.display='none'; } }
+  // ----- pointer handling -----
+  function down(e){ if(!on()||e.button>0||F) return; if(typeof DragPlay!=='undefined'&&DragPlay.active) return;
+    const el=e.target.closest&&e.target.closest('#myLine [data-uid]'); if(!el) return; const uid=+el.dataset.uid;
+    if(!myTurn()||!fightAct(uid)) return;
+    F={el,uid,x0:e.clientX,y0:e.clientY,pid:e.pointerId,type:e.pointerType,started:false,armed:e.pointerType==='mouse'};
+    if(!F.armed) F.hold=setTimeout(()=>{ if(F&&!F.started){ F.armed=true; el.classList.add('dfArmed'); try{ Haptic.buzz(15); }catch(x){} try{ KWG.hidePop&&KWG.hidePop(); }catch(x){} } },230); }
+  function start(){ const a=fightAct(F.uid); if(!a||!myTurn()){ F=null; return false; }
+    F.att=a.c; F.act=a; F.targets=App.g.fightTargets(a.c); F.started=true;
+    document.body.classList.add('dfDragging'); F.el.classList.add('dfAtt'); F.el.classList.remove('dfArmed');
+    try{ F.el.setPointerCapture&&F.el.setPointerCapture(F.pid); }catch(x){} try{ KWG.hidePop&&KWG.hidePop(); const kp=document.getElementById('kwPop'); if(kp) kp.remove(); const z=document.getElementById('gpZoom'); if(z) z.remove(); }catch(x){}
+    layer(); badges(); try{ Sound.play('click'); }catch(x){} return true; }
+  function move(e){ if(!F||e.pointerId!==F.pid) return; const dist=Math.hypot(e.clientX-F.x0,e.clientY-F.y0);
+    if(!F.started){ if(!F.armed){ if(dist>10){ clearTimeout(F.hold); F=null; } return; } // moved before the hold finished: it's a scroll
+      if(dist<(F.type==='mouse'?8:6)) return; if(!start()) return; }
+    e.preventDefault(); draw(e.clientX,e.clientY); }
+  async function up(e){ if(!F||e.pointerId!==F.pid) return; const f=F; F=null; clearTimeout(f.hold); f.el.classList.remove('dfArmed');
+    if(!f.started) return;
+    swallowUntil=Date.now()+400; const tgt=f.tgt; clearLayer();
+    if(tgt&&myTurn()&&fightAct(f.uid)&&App.g.fightTargets(f.att).includes(tgt)){ try{ Haptic.buzz(25); }catch(x){}
+      // the game asks which creature to fight: answer with the one it was dropped on
+      let picked=false; const watch=setInterval(()=>{ const cs=GameUI.chooseState; if(!cs||picked) return; if(cs.intent==='fight'&&cs.cands.includes(tgt)){ picked=true; GameUI.tapChoose(tgt); if(cs.max>1&&GameUI.finishChoose) GameUI.finishChoose(); } },30);
+      try{ await GameUI.doAct(f.act,{target:tgt}); }finally{ clearInterval(watch); } } }
+  function cancel(e){ if(!F||(e&&e.pointerId!==F.pid)) return; clearTimeout(F.hold); F.el&&F.el.classList.remove('dfArmed'); F=null; clearLayer(); }
+  document.addEventListener('pointerdown',down,true);
+  document.addEventListener('pointermove',move,{capture:true,passive:false});
+  document.addEventListener('pointerup',up,true);
+  document.addEventListener('pointercancel',cancel,true);
+  // once the hold has armed a drag, stop the page from scrolling under the finger
+  document.addEventListener('touchmove',e=>{ if(F&&(F.armed||F.started)) e.preventDefault(); },{passive:false,capture:true});
+  document.addEventListener('contextmenu',e=>{ if(F&&(F.armed||F.started)) e.preventDefault(); },true);
+  document.addEventListener('click',e=>{ if(Date.now()<swallowUntil&&e.target.closest&&e.target.closest('#game')){ e.stopPropagation(); e.preventDefault(); } },true);
+  addEventListener('keydown',e=>{ if(e.key==='Escape'&&F) cancel(); });
+  addEventListener('scroll',()=>{ if(F&&F.started) placeBadges(); },true);
+  const css=document.createElement('style'); css.textContent=`
+    #dfLayer{position:fixed;inset:0;z-index:84;pointer-events:none}
+    #dfSvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;color:#ffd257}
+    #dfPath{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-dasharray:14 9;filter:drop-shadow(0 0 6px #000c);animation:dfDash .5s linear infinite}
+    @keyframes dfDash{to{stroke-dashoffset:-23}}
+    #dfLayer[data-k=good] #dfSvg{color:#5ee08a}#dfLayer[data-k=trade] #dfSvg{color:#ffb347}#dfLayer[data-k=bad] #dfSvg{color:#ff5d5d}#dfLayer[data-k=no] #dfSvg{color:#8a8fa8}
+    #dfBubble{position:fixed;display:none;min-width:200px;max-width:280px;background:#0d1020f2;border:1px solid #ffffff2a;border-radius:12px;padding:8px 10px;box-shadow:0 8px 24px #000a;font-size:13px}
+    .dfTitle{font-weight:800;margin-bottom:4px}.dfHint{font-size:11px;opacity:.7;margin-top:4px}
+    .dfLine{display:flex;gap:8px;align-items:baseline;margin:2px 0}.dfLine span{flex:0 0 46px;font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.5px}
+    .dfLine.ok{color:#8ef0ae}.dfLine.bad{color:#ff8a8a}.dfLine.mid{color:#e8e8f0}
+    #dfLayer[data-k=good] #dfBubble{border-color:#5ee08a88}#dfLayer[data-k=bad] #dfBubble{border-color:#ff5d5d88}#dfLayer[data-k=trade] #dfBubble{border-color:#ffb34788}
+    .dfBadge{position:fixed;z-index:85;transform:translate(-50%,-60%);font-size:12px;font-weight:800;padding:2px 7px;border-radius:9px;pointer-events:none;box-shadow:0 2px 8px #000a;white-space:nowrap}
+    .dfBadge.good{background:#1f7a45;color:#eafff1}.dfBadge.trade{background:#8a5a12;color:#fff3de}.dfBadge.bad{background:#8a1f1f;color:#ffe9e9}.dfBadge.mid{background:#2a2f4a;color:#e8e8f0}
+    .dfTgt{outline:2px dashed #ffd25788;outline-offset:2px}.dfHot{outline:3px solid #ffd257!important;outline-offset:2px;transform:scale(1.06);transition:transform .12s}
+    .dfAtt{filter:brightness(1.15) drop-shadow(0 0 10px #ffd257)}
+    .dfArmed{transform:scale(1.07);transition:transform .15s;filter:drop-shadow(0 0 8px #ffd257)}
+    body.dfDragging #myLine [data-uid],body.dfDragging #oppLine [data-uid]{touch-action:none}
+    body.dfDragging{user-select:none;-webkit-user-select:none}`;
+  document.head.appendChild(css);
+  return {get active(){ return !!(F&&F.started); },outcome};
 })();
 
 </script>
