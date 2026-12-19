@@ -2,10 +2,10 @@
 // Runs the game (one index.html) in a window. Live updates work like the Android app: the newest game is downloaded
 // from the update channel on GitHub into the user's app data, checked (size + SHA-256), and offered with a
 // "Restart now" button. If a downloaded version fails to start, the built-in copy is used instead.
-const { app, BrowserWindow, ipcMain, shell, dialog, session, powerMonitor } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, session, powerMonitor, screen, globalShortcut } = require('electron');
 const path = require('path'), fs = require('fs'), https = require('https'), crypto = require('crypto');
 
-const SHELL_VERSION = 6;
+const SHELL_VERSION = 7;
 const PLATFORM = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
 const API = 'https://api.github.com/repos/SarcasticLoudmouth/crucible-cardpacks/contents/app/'; // no CDN delay
 const CHANNEL = 'https://raw.githubusercontent.com/SarcasticLoudmouth/crucible-cardpacks/main/app/';
@@ -66,6 +66,28 @@ async function checkForUpdate(manual) {
 }
 
 ipcMain.on('exit', () => app.quit());
+// ---- display: windowed (with a size), full screen, or borderless window covering the screen; UI scale ----
+const displayPrefs = () => Object.assign({ mode: 'windowed', w: 1280, h: 860, zoom: 1 }, prefs().display || {});
+function applyDisplay(d) {
+  const old = displayPrefs(); d = Object.assign({}, old, d); setPrefs({ display: d });
+  if (!win || win.isDestroyed()) return { restart: false };
+  try { win.webContents.setZoomFactor(d.zoom || 1); } catch (e) {}
+  // a window frame can't be added or removed on the fly: borderless <-> other modes needs a restart
+  if ((old.mode === 'borderless') !== (d.mode === 'borderless')) return { restart: true };
+  if (d.mode === 'fullscreen') { win.setFullScreen(true); return { restart: false }; }
+  if (win.isFullScreen()) win.setFullScreen(false);
+  if (d.mode === 'borderless') { win.setBounds(screen.getDisplayMatching(win.getBounds()).bounds); return { restart: false }; }
+  setTimeout(() => { try { const wa = screen.getDisplayMatching(win.getBounds()).workAreaSize; win.setContentSize(Math.min(d.w, wa.width), Math.min(d.h, wa.height)); win.center(); } catch (e) {} }, win.isFullScreen() ? 400 : 0);
+  return { restart: false };
+}
+ipcMain.on('display', (e, json) => {
+  try {
+    if (json) { e.returnValue = JSON.stringify(applyDisplay(JSON.parse(json))); return; }
+    const d = displayPrefs(); const sc = win ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
+    e.returnValue = JSON.stringify(Object.assign({}, d, { screenW: Math.round(sc.size.width * sc.scaleFactor), screenH: Math.round(sc.size.height * sc.scaleFactor), workW: sc.workAreaSize.width, workH: sc.workAreaSize.height, fullscreen: !!(win && win.isFullScreen()) }));
+  } catch (err) { e.returnValue = JSON.stringify({ error: String(err) }); }
+});
+ipcMain.on('relaunch', () => { app.relaunch(); app.exit(0); });
 ipcMain.on('bootOk', () => setPrefs({ pendingBoot: 0 }));
 ipcMain.on('checkUpdate', () => checkForUpdate(true));
 ipcMain.on('restartApp', () => loadGame());
@@ -95,10 +117,16 @@ app.whenReady().then(() => {
   session.defaultSession.webRequest.onHeadersReceived({ urls: ['https://*.amazonaws.com/*', 'https://*.keyforgegame.com/*', 'https://*.archonarcana.com/*'] }, (d, cb) => {
     const h = d.responseHeaders || {}; for (const k of Object.keys(h)) if (/^access-control-allow-origin$/i.test(k)) delete h[k];
     h['Access-Control-Allow-Origin'] = ['*']; cb({ responseHeaders: h }); });
-  win = new BrowserWindow({ width: 1280, height: 860, backgroundColor: '#0B0D1A', autoHideMenuBar: true, title: 'Crucible Adventures',
+  const D = displayPrefs(); const wa = screen.getPrimaryDisplay();
+  const startB = D.mode === 'borderless' ? wa.bounds : { width: Math.min(D.w, wa.workAreaSize.width), height: Math.min(D.h, wa.workAreaSize.height) };
+  win = new BrowserWindow({ ...startB, frame: D.mode !== 'borderless', fullscreen: D.mode === 'fullscreen', backgroundColor: '#0B0D1A', autoHideMenuBar: true, title: 'Crucible Adventures',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: false, nodeIntegration: false, sandbox: false } });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url) || /^steam:\/\/open\/keyboard/.test(url)) shell.openExternal(url).catch(() => {}); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (/^https?:/.test(url)) { e.preventDefault(); shell.openExternal(url); } });
+  if (D.mode !== 'borderless') win.center();
+  win.webContents.on('did-finish-load', () => { try { win.webContents.setZoomFactor(D.zoom || 1); } catch (e) {} });
+  // F11 / Alt+Enter toggle full screen
+  win.webContents.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && (i.key === 'F11' || (i.alt && i.key === 'Enter'))) { e.preventDefault(); const cur = displayPrefs(); applyDisplay(Object.assign({}, cur, { mode: cur.mode === 'windowed' ? 'fullscreen' : 'windowed' })); } });
   loadGame();
   // ---- recover after sleep (Steam Deck / laptops) and from hangs or crashes ----
   // The game saves after every move, so reloading puts the player straight back into their match.

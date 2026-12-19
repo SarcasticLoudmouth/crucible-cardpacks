@@ -10,4 +10,6 @@ window.AndroidBridge = {
   checkUpdate: () => ipcRenderer.send('checkUpdate'),
   restartApp: () => ipcRenderer.send('restartApp'),
   appInfo: () => ipcRenderer.sendSync('appInfo'),
+  display: json => ipcRenderer.sendSync('display', json || ''),
+  relaunch: () => ipcRenderer.send('relaunch'),
 };
