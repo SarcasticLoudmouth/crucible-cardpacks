@@ -1,11 +1,11 @@
 {
- "version": 103,
- "build": "v103",
+ "version": 104,
+ "build": "v104",
  "date": "2026-12-20",
- "notes": "Online joining fix and connection progress for host and guest",
+ "notes": "Online: guest keeps knocking, host reconnects on return, versions shown",
  "file": "index.html",
- "size": 10588421,
- "sha256": "0803a1a50267564e6095723ad84d653359af43510d435edbde0afb3f0c92ff88",
+ "size": 10590617,
+ "sha256": "22275a5e84abe7584938a273d0edd013348d45149821d0bbfc3029224b563dee",
  "minShell": 0,
  "android": {
   "shell": 5,

@@ -9305,7 +9305,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v103';
+const BUILD_ID='v104';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9413,6 +9413,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+{v:'v104',d:'2026-12-20',notes:["Online: joining keeps knocking every few seconds until the host answers, so a host who stepped away to share the invite link is found as soon as they come back.", "Online: the host’s app reconnects to the matchmaking server when you return to it, and the room screen shows whether it is connected. Both screens show your app version, since both players need the same one."]},
 {v:'v103',d:'2026-12-20',notes:["Online: fixed joining getting stuck on “Joining… connecting” when the two devices can’t link directly (e.g. app and browser on different networks). Big messages are now sent in small pieces through the relay.", "Online: the host now sees when someone is joining (“Sam is joining… receiving their deck 60%”), and the joining player sees each step, with advice if it stalls. Different app versions are flagged straight away."]},
 {v:'v102',d:'2026-12-19',notes:["Drag to attack: hold one of your ready creatures and drag it onto an enemy creature to fight (mouse: press and drag; touch: hold a moment, then drag). While dragging, every enemy you can attack shows the result (Kill, Trade, Yours dies, or damage), and the one under your finger shows exactly what happens to both creatures. Creatures protected by Taunt say so."]},
 {v:'v101',d:'2026-12-19',notes:["Settings: sidebar on desktop, one scrolling tab strip on phones, and a search box. Look & motion options moved to Display; Controls, tutorial and help have their own tab.", "My decks: each deck is one compact row — tap it to show its buttons. Sort by newest, name or strength. Removing a deck now asks first."]},
@@ -9637,6 +9638,7 @@ class Link{
       if(this.rq.length) this.rqT=setTimeout(step,90); };
     step(); }
   sync(){ this.txRaw(JSON.stringify({_sync:this.inN})); }
+  resend(){ for(const x of this.out) this.tx(x); }
   rx(str){ let m; try{ m=JSON.parse(str); }catch(e){ return; } this.lastRx=Date.now();
     if(m._p) return; if(m._aw!=null){ this.away=!!m._aw; this.onstatus(); return; } if(m._ro){ if(this.role==='guest'&&!this.manual) this.restartPC(); return; }
     if(m._c){ const P=this.parts[m._c]||(this.parts[m._c]=[]); P[m.i]=m.d; const got=P.filter(x=>x!=null).length; try{ this.onprogress&&this.onprogress(got,m.k); }catch(e){} if(got===m.k){ delete this.parts[m._c]; this.rx(P.join('')); } return; }
@@ -9776,7 +9778,15 @@ setInterval(()=>{ if(!live) { const e=document.getElementById('olTimer2'); if(e)
   let nb=document.getElementById('olNudge'); if(!nb){ nb=document.createElement('button'); nb.id='olNudge'; nb.className='ghost sm'; nb.textContent='⏰ Nudge'; nb.onclick=()=>{ if(!L) return; L.send({k:'nudge'}); nudgeAt=Date.now(); nb.classList.remove('on'); App.toast('Nudge sent.'); }; document.body.appendChild(nb); }
   nb.classList.toggle('on',waiting&&waitSince&&Date.now()-waitSince>20000&&Date.now()-nudgeAt>20000&&!!L&&L.up);
 },500);
-document.addEventListener('visibilitychange',()=>{ if(L&&live) L.txRaw(JSON.stringify({_aw:document.hidden?1:0})); if(!document.hidden&&L&&live&&L.ws&&L.ws.readyState>1) L.reconnect(); });
+let hiddenAt=0;
+function wakeLink(){ if(!L||L.closed) return; const away=hiddenAt?Date.now()-hiddenAt:0; hiddenAt=0;
+  if(!L.ws||L.ws.readyState>1){ L.reconnect(); return; }
+  // a phone can silently drop the server connection while the app is in the background: reconnect to be sure
+  if(away>8000&&!L.direct){ try{ const w=L.ws; L.ws=null; w.onclose=null; w.close(); }catch(e){} clearInterval(L.hb); L.reconnect(); }
+  else try{ L.ws.send('{"type":"HEARTBEAT"}'); }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(L&&live) L.txRaw(JSON.stringify({_aw:document.hidden?1:0})); if(document.hidden) hiddenAt=Date.now(); else wakeLink(); });
+addEventListener('focus',()=>{ if(hiddenAt) wakeLink(); });
+try{ const w0=window.__appResumed; window.__appResumed=function(){ try{ w0&&w0.apply(this,arguments); }catch(e){} hiddenAt=hiddenAt||Date.now()-60000; wakeLink(); }; }catch(e){}
 
 // ---- patch the game UI: decisions for the remote seat come from the network ----
 const decider=(o)=>{ const g=GameUI.g; if(o&&o.p!=null) return typeof o.p==='object'?o.p.id:o.p; return g?g.cur:0; };
@@ -9879,13 +9889,13 @@ function lobby(opt={}){
   const busy=on=>{ ['olHost','olJoin','olMH','olMJ'].forEach(i=>{ const b=document.getElementById(i); if(b) b.disabled=on; }); };
   const cancelBtn=`<button class="ghost sm" id="olCancel" style="margin-top:8px">Cancel</button>`;
   const wireCancel=()=>{ const c=document.getElementById('olCancel'); if(c) c.onclick=()=>{ leave(); busy(false); $('#olStatus').style.display='none'; $('#olManual').innerHTML=''; }; };
-  const mkLink=(role,opts)=>{ if(L) leave(); S={role}; me(); if(S.me.deck.random&&typeof More!=='undefined') setTimeout(()=>More.reveal(S.me.deck,'Your random deck'),50); S.ui={cancelBtn,wireCancel,updConn}; L=new Link(role,opts); L.onmsg=onmsg; L.onstatus=()=>{ netPill(); updConn(); };
+  const mkLink=(role,opts)=>{ if(L) leave(); S={role}; me(); if(S.me.deck.random&&typeof More!=='undefined') setTimeout(()=>More.reveal(S.me.deck,'Your random deck'),50); S.ui={cancelBtn,wireCancel,updConn}; L=new Link(role,opts); L.onmsg=onmsg; L.onstatus=()=>{ netPill(); updConn(); const hs=document.getElementById('olHostSt'); if(hs&&L) hs.textContent=`Waiting for a player · ${L.ws&&L.ws.readyState===1?'server connected ✓':'reconnecting to the server…'} · ${BUILD_ID}`; };
     L.onpeer=()=>{ if(S.role==='host'&&!S.them&&!S.knock){ status('🔌 Someone is joining your room… connecting'+cancelBtn); wireCancel(); try{ Haptic.buzz(15); }catch(e){} } };
     L.onprogress=(a,b)=>{ const e=document.getElementById('olRx'); if(!e||live) return; e.textContent=(S.role==='host'?'receiving their deck… ':'receiving the match… ')+Math.round(a/b*100)+'%'; }; L.onerror=msg=>{ status(esc(msg)+cancelBtn,true); wireCancel(); }; return L; };
   const updConn=()=>{ const e=document.getElementById('olConn'); if(e&&L) e.textContent=L.direct?'Direct connection ✓':L.relay?'Connected via relay':'Connecting…'; };
   $('#olHost').onclick=async()=>{ busy(true); const l=mkLink('host'); status('Creating a room…'+cancelBtn); wireCancel();
     try{ const code=await l.startHost(); if(L!==l) return;
-      status(`<div class="small muted">Room code</div><div class="olCode">${code}</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button id="olLink">🔗 Copy invite link</button>${navigator.share?'<button class="ghost" id="olShare">📤 Share invite</button>':''}<button class="ghost sm" id="olCopy">📋 Copy code</button></div><p class="small muted" style="word-break:break-all">${esc(inviteLink(code))}</p><p class="small">Send the link — your friend can play right in their browser, no download. Or they can type the code in their app. Keep this screen open.</p>`+cancelBtn); wireCancel();
+      status(`<div class="small muted">Room code</div><div class="olCode">${code}</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button id="olLink">🔗 Copy invite link</button>${navigator.share?'<button class="ghost" id="olShare">📤 Share invite</button>':''}<button class="ghost sm" id="olCopy">📋 Copy code</button></div><p class="small muted" style="word-break:break-all">${esc(inviteLink(code))}</p><p class="small">Send the link — your friend can play right in their browser, no download. Or they can type the code in their app. Keep this screen open.</p><p class="small muted" id="olHostSt">Waiting for a player · server connected ✓ · ${BUILD_ID}</p><p class="small muted">After sharing the link, come back to this screen and keep the app open until they join.</p>`+cancelBtn); wireCancel();
       $('#olCopy').onclick=async()=>{ App.toast((await copyText(code))?'Room code copied.':'Copy failed — read the code out instead.'); };
       $('#olLink').onclick=async()=>{ App.toast((await copyText(inviteLink(code)))?'Invite link copied — send it to your friend.':'Copy failed — long-press the link above.'); };
       if(autoShare){ autoShare=false; setTimeout(()=>{ if(navigator.share) navigator.share({title:'Crucible Adventures',text:`Join my KeyForge battle! Room code ${code}`,url:inviteLink(code)}).catch(()=>{}); else $('#olLink').click(); },300); }
@@ -9894,8 +9904,9 @@ function lobby(opt={}){
   $('#olJoin').onclick=async()=>{ const code=($('#olCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(code.length!==6){ App.toast('Room codes have 6 letters and numbers.',true); return; }
     busy(true); const l=mkLink('guest'); status(`Joining room <b>${code}</b>… <span class="small muted" id="olConn"></span>`+cancelBtn); wireCancel();
     try{ await l.startGuest(code); if(L!==l) return; l.send({k:'knock',v:BUILD_ID,name:S.me.name}); l.send({k:'hello',v:BUILD_ID,name:S.me.name,deck:S.me.deck,prof:myProf()});
-      status(`Found room <b>${code}</b> — knocking… <span class="small muted" id="olConn">Connecting…</span><p class="small muted" id="olRx">Waiting for the host’s device to answer.</p>`+cancelBtn); wireCancel(); updConn();
-      setTimeout(()=>{ if(L===l&&!S.seen&&!live) status(`Still trying to reach room <b>${code}</b>… <span class="small muted" id="olConn"></span><p class="small">Check that the host still shows this code with the app open (not in the background). If it keeps waiting, the host can tap Cancel and make a new room.</p>`+cancelBtn,true), wireCancel(), updConn(); },20000);
+      status(`Found room <b>${code}</b> — knocking… <span class="small muted" id="olConn">Connecting…</span><p class="small muted" id="olRx">Waiting for the host’s device to answer.</p><p class="small muted" id="olDiag">Your version: ${BUILD_ID}</p>`+cancelBtn); wireCancel(); updConn();
+      { let tries=0; const knockT=setInterval(()=>{ if(L!==l||S.seen||live||++tries>12){ clearInterval(knockT); return; } if(!l.direct){ l.restartPC(); l.resend(); } const d=document.getElementById('olDiag'); if(d) d.textContent=`Knocking again (${tries})… server ${l.ws&&l.ws.readyState===1?'connected':'reconnecting'} · ${BUILD_ID}`; },5000); }
+      setTimeout(()=>{ if(L===l&&!S.seen&&!live) status(`Still trying to reach room <b>${code}</b>… <span class="small muted" id="olConn"></span><p class="small">Check that the host still shows this code with the app open (not in the background). If it keeps waiting, the host can tap Cancel and make a new room.</p><p class="small muted">Both players need the same version — yours is <b>${BUILD_ID}</b> (Settings → About). In a browser, reload the page to get the newest.</p><p class="small muted" id="olDiag"></p>`+cancelBtn,true), wireCancel(), updConn(); },20000);
       setTimeout(()=>{ if(L===l&&S.seen&&!live) status(`Connected, but the match hasn’t started yet. <span class="small muted" id="olConn"></span><p class="small muted" id="olRx">Still sending your deck… if this doesn’t finish, cancel and join again.</p>`+cancelBtn,true), wireCancel(), updConn(); },45000); }
     catch(e){ if(L!==l) return; status(esc(e.message)+cancelBtn,true); wireCancel(); } };
   let autoShare=false; document.querySelectorAll('[data-reinv]').forEach(b=>b.onclick=()=>{ autoShare=true; App.toast(`Making a room — send the invite to ${b.dataset.reinv}.`); $('#olHost').click(); });
