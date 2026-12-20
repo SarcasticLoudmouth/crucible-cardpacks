@@ -1,11 +1,11 @@
 {
- "version": 102,
- "build": "v102",
- "date": "2026-12-19",
- "notes": "Drag a creature onto an enemy to attack, with a live outcome preview",
+ "version": 103,
+ "build": "v103",
+ "date": "2026-12-20",
+ "notes": "Online joining fix and connection progress for host and guest",
  "file": "index.html",
- "size": 10585133,
- "sha256": "47f3e14ce7834438d4b78cd4e2ada3b864a21cec1e6d7be4d63f86d41e0ad084",
+ "size": 10588421,
+ "sha256": "0803a1a50267564e6095723ad84d653359af43510d435edbde0afb3f0c92ff88",
  "minShell": 0,
  "android": {
   "shell": 5,

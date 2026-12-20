@@ -9305,7 +9305,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v102';
+const BUILD_ID='v103';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9413,6 +9413,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+{v:'v103',d:'2026-12-20',notes:["Online: fixed joining getting stuck on “Joining… connecting” when the two devices can’t link directly (e.g. app and browser on different networks). Big messages are now sent in small pieces through the relay.", "Online: the host now sees when someone is joining (“Sam is joining… receiving their deck 60%”), and the joining player sees each step, with advice if it stalls. Different app versions are flagged straight away."]},
 {v:'v102',d:'2026-12-19',notes:["Drag to attack: hold one of your ready creatures and drag it onto an enemy creature to fight (mouse: press and drag; touch: hold a moment, then drag). While dragging, every enemy you can attack shows the result (Kill, Trade, Yours dies, or damage), and the one under your finger shows exactly what happens to both creatures. Creatures protected by Taunt say so."]},
 {v:'v101',d:'2026-12-19',notes:["Settings: sidebar on desktop, one scrolling tab strip on phones, and a search box. Look & motion options moved to Display; Controls, tutorial and help have their own tab.", "My decks: each deck is one compact row — tap it to show its buttons. Sort by newest, name or strength. Removing a deck now asks first."]},
 {v:'v100',d:'2026-12-19',notes:["Settings now has tabs: Game, Display, Sound, Data, Records, About.", "Desktop app (version 7): window sizes, full screen, borderless and interface scale in Settings → Display. F11 or Alt+Enter toggles full screen.", "Vault Run: start by drafting your deck — pick one of three house packs, three times. Choose which sets go into the starting packs. Enhance icons are added once the deck is built.", "Sync devices is more reliable (sends the save in small pieces and shows progress), and Sync with a file works with no connection at all.", "Gigantic creatures show both halves together on the battlefield, in the hover pop-up and in the card sheet.", "Upgraded creatures glow and show their upgrades and what changed in the hover pop-up and card sheet.", "Choosing from both players' discard piles (or other zones): tabs for All / Yours / Opponent's, and each card is tagged.", "Hovering a card in your hand no longer cuts off its top; on phones the battlefield no longer draws over your hand.", "63 daily puzzles (was 21). Testing decks removed."]},
@@ -9626,12 +9627,19 @@ class Link{
   get relay(){ return !!(this.ws&&this.ws.readyState===1&&this.peer); }
   get up(){ return this.direct||this.relay; }
   send(m){ m=Object.assign({},m,{n:this.out.length}); this.out.push(m); this.tx(m); }
-  tx(m){ const s=JSON.stringify(m); if(s.length<=15000) return this.txRaw(s); const id=rid(6), k=Math.ceil(s.length/15000); for(let i=0;i<k;i++) this.txRaw(JSON.stringify({_c:id,i,k,d:s.slice(i*15000,(i+1)*15000)})); }
-  txRaw(s){ try{ if(this.direct){ this.dc.send(s); return; } if(this.relay) this.ws.send(JSON.stringify({type:'CANDIDATE',dst:this.peer,payload:{r:s}})); }catch(e){ console.warn('online tx',e); } }
+  // through the matchmaking relay, big bursts get dropped: send small pieces, a few at a time
+  tx(m){ const s=JSON.stringify(m); const N=this.direct?15000:3500; if(s.length<=N) return this.txRaw(s); const id=rid(6), k=Math.ceil(s.length/N); for(let i=0;i<k;i++) this.txRaw(JSON.stringify({_c:id,i,k,d:s.slice(i*N,(i+1)*N)})); }
+  txRaw(s){ try{ if(this.direct){ this.dc.send(s); return; } if(this.relay){ (this.rq=this.rq||[]).push(s); this.pump(); } }catch(e){ console.warn('online tx',e); } }
+  pump(){ if(this.rqT) return; const step=()=>{ this.rqT=null; if(!this.rq||!this.rq.length) return;
+      if(this.direct){ const L=this.rq; this.rq=[]; for(const x of L) try{ this.dc.send(x); }catch(e){} return; }
+      if(!this.relay){ this.rqT=setTimeout(step,500); return; }
+      for(let i=0;i<3&&this.rq.length;i++){ const x=this.rq.shift(); try{ this.ws.send(JSON.stringify({type:'CANDIDATE',dst:this.peer,payload:{r:x}})); }catch(e){ this.rq.unshift(x); break; } }
+      if(this.rq.length) this.rqT=setTimeout(step,90); };
+    step(); }
   sync(){ this.txRaw(JSON.stringify({_sync:this.inN})); }
   rx(str){ let m; try{ m=JSON.parse(str); }catch(e){ return; } this.lastRx=Date.now();
     if(m._p) return; if(m._aw!=null){ this.away=!!m._aw; this.onstatus(); return; } if(m._ro){ if(this.role==='guest'&&!this.manual) this.restartPC(); return; }
-    if(m._c){ const P=this.parts[m._c]||(this.parts[m._c]=[]); P[m.i]=m.d; if(P.filter(x=>x!=null).length===m.k){ delete this.parts[m._c]; this.rx(P.join('')); } return; }
+    if(m._c){ const P=this.parts[m._c]||(this.parts[m._c]=[]); P[m.i]=m.d; const got=P.filter(x=>x!=null).length; try{ this.onprogress&&this.onprogress(got,m.k); }catch(e){} if(got===m.k){ delete this.parts[m._c]; this.rx(P.join('')); } return; }
     if(m._sync!=null){ for(const x of this.out.slice(m._sync)) this.tx(x); return; }
     if(m.n==null||m.n<this.inN) return;
     this.buf.set(m.n,m);
@@ -9664,7 +9672,7 @@ class Link{
     if(m.type==='EXPIRE'){ if(this.role==='guest'&&this.inN===0) this.onerror('Room not found. Check the code — and that your friend is still on the hosting screen.'); return; }
     if(m.type==='LEAVE') return;
     if(this.role==='host'&&m.src&&this.peer&&m.src!==this.peer){ if(m.type==='OFFER') try{ this.ws.send(JSON.stringify({type:'CANDIDATE',dst:m.src,payload:{full:1}})); }catch(e){} return; }
-    if(m.src&&!this.peer) this.peer=m.src;
+    if(m.src&&!this.peer){ this.peer=m.src; try{ this.onpeer&&this.onpeer(); }catch(e){} }
     if(m.type==='OFFER'&&this.role==='host'){ if(this.pc){ try{ this.pc.close(); }catch(e){} this.pc=null; this.dc=null; this.cands=[]; } const pc=this.mkPC(); try{ await pc.setRemoteDescription(p.sdp); await this.flushCands(); const a=await pc.createAnswer(); await pc.setLocalDescription(a); this.bsend('ANSWER',{sdp:pc.localDescription}); }catch(e){ console.warn('answer failed',e); } this.onstatus(); return; }
     if(m.type==='ANSWER'&&this.pc){ try{ await this.pc.setRemoteDescription(p.sdp); await this.flushCands(); }catch(e){ console.warn(e); } return; }
     if(m.type==='CANDIDATE'){ if(p.full){ this.onerror('That room already has two players.'); return; } if(p.r!=null){ this.rx(p.r); return; } if(p.c) this.addCand(p.c); }
@@ -9704,6 +9712,9 @@ async function rejoin(){ const x=loadSess(); if(!x) return; if(L) leave(true);
   App.start(Object.assign({},x.P,{events:(x.rec||[]).slice()})); setTimeout(chatBtn,400); }
 function onmsg(m){
   switch(m.k){
+    case 'knock': if(S.role!=='host') return; S.knock=m; L.send({k:'seen',name:S.me.name,v:BUILD_ID});
+      status(`🔌 <b>${esc(m.name||'A player')}</b> is joining… <span class="small muted" id="olRx">receiving their deck</span>${m.v&&m.v!==BUILD_ID?`<p class="small olBad">They have app version ${esc(m.v)}, you have ${BUILD_ID}. You both need the same version — restart the older app to update.</p>`:''}`+(S.ui?S.ui.cancelBtn:'')); S.ui&&S.ui.wireCancel(); try{ Sound.play('click'); Haptic.buzz(20); }catch(e){} return;
+    case 'seen': if(S.role!=='guest') return; S.seen=true; status(`✅ Connected to <b>${esc(m.name||'the host')}</b>’s room. <span class="small muted" id="olConn"></span><p class="small muted" id="olRx">Sending your deck… then the host starts the match.</p>`+(S.ui?S.ui.cancelBtn:'')); S.ui&&S.ui.wireCancel(); S.ui&&S.ui.updConn(); return;
     case 'hello':
       if(S.role!=='host') return;
       if(m.v!==BUILD_ID){ L.send({k:'err',msg:`App versions differ (host ${BUILD_ID}, you ${m.v}). Both players need the latest update — restart the app to update.`}); status(`<b>${esc(m.name)}</b> tried to join with app version ${esc(m.v)} — you have ${BUILD_ID}. You both need the same version.`,true); return; }
@@ -9868,7 +9879,9 @@ function lobby(opt={}){
   const busy=on=>{ ['olHost','olJoin','olMH','olMJ'].forEach(i=>{ const b=document.getElementById(i); if(b) b.disabled=on; }); };
   const cancelBtn=`<button class="ghost sm" id="olCancel" style="margin-top:8px">Cancel</button>`;
   const wireCancel=()=>{ const c=document.getElementById('olCancel'); if(c) c.onclick=()=>{ leave(); busy(false); $('#olStatus').style.display='none'; $('#olManual').innerHTML=''; }; };
-  const mkLink=(role,opts)=>{ if(L) leave(); S={role}; me(); if(S.me.deck.random&&typeof More!=='undefined') setTimeout(()=>More.reveal(S.me.deck,'Your random deck'),50); L=new Link(role,opts); L.onmsg=onmsg; L.onstatus=()=>{ netPill(); updConn(); }; L.onerror=msg=>{ status(esc(msg)+cancelBtn,true); wireCancel(); }; return L; };
+  const mkLink=(role,opts)=>{ if(L) leave(); S={role}; me(); if(S.me.deck.random&&typeof More!=='undefined') setTimeout(()=>More.reveal(S.me.deck,'Your random deck'),50); S.ui={cancelBtn,wireCancel,updConn}; L=new Link(role,opts); L.onmsg=onmsg; L.onstatus=()=>{ netPill(); updConn(); };
+    L.onpeer=()=>{ if(S.role==='host'&&!S.them&&!S.knock){ status('🔌 Someone is joining your room… connecting'+cancelBtn); wireCancel(); try{ Haptic.buzz(15); }catch(e){} } };
+    L.onprogress=(a,b)=>{ const e=document.getElementById('olRx'); if(!e||live) return; e.textContent=(S.role==='host'?'receiving their deck… ':'receiving the match… ')+Math.round(a/b*100)+'%'; }; L.onerror=msg=>{ status(esc(msg)+cancelBtn,true); wireCancel(); }; return L; };
   const updConn=()=>{ const e=document.getElementById('olConn'); if(e&&L) e.textContent=L.direct?'Direct connection ✓':L.relay?'Connected via relay':'Connecting…'; };
   $('#olHost').onclick=async()=>{ busy(true); const l=mkLink('host'); status('Creating a room…'+cancelBtn); wireCancel();
     try{ const code=await l.startHost(); if(L!==l) return;
@@ -9880,7 +9893,10 @@ function lobby(opt={}){
     }catch(e){ if(L!==l) return; status(`${esc(e.message)}<br><span class="small muted">You can still play with connection codes below.</span>`+cancelBtn,true); wireCancel(); } };
   $('#olJoin').onclick=async()=>{ const code=($('#olCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(code.length!==6){ App.toast('Room codes have 6 letters and numbers.',true); return; }
     busy(true); const l=mkLink('guest'); status(`Joining room <b>${code}</b>… <span class="small muted" id="olConn"></span>`+cancelBtn); wireCancel();
-    try{ await l.startGuest(code); if(L!==l) return; l.send({k:'hello',v:BUILD_ID,name:S.me.name,deck:S.me.deck,prof:myProf()}); status(`Joining room <b>${code}</b>… <span class="small muted" id="olConn">Connecting…</span><p class="small muted">Waiting for the host to start.</p>`+cancelBtn); wireCancel(); updConn(); }
+    try{ await l.startGuest(code); if(L!==l) return; l.send({k:'knock',v:BUILD_ID,name:S.me.name}); l.send({k:'hello',v:BUILD_ID,name:S.me.name,deck:S.me.deck,prof:myProf()});
+      status(`Found room <b>${code}</b> — knocking… <span class="small muted" id="olConn">Connecting…</span><p class="small muted" id="olRx">Waiting for the host’s device to answer.</p>`+cancelBtn); wireCancel(); updConn();
+      setTimeout(()=>{ if(L===l&&!S.seen&&!live) status(`Still trying to reach room <b>${code}</b>… <span class="small muted" id="olConn"></span><p class="small">Check that the host still shows this code with the app open (not in the background). If it keeps waiting, the host can tap Cancel and make a new room.</p>`+cancelBtn,true), wireCancel(), updConn(); },20000);
+      setTimeout(()=>{ if(L===l&&S.seen&&!live) status(`Connected, but the match hasn’t started yet. <span class="small muted" id="olConn"></span><p class="small muted" id="olRx">Still sending your deck… if this doesn’t finish, cancel and join again.</p>`+cancelBtn,true), wireCancel(), updConn(); },45000); }
     catch(e){ if(L!==l) return; status(esc(e.message)+cancelBtn,true); wireCancel(); } };
   let autoShare=false; document.querySelectorAll('[data-reinv]').forEach(b=>b.onclick=()=>{ autoShare=true; App.toast(`Making a room — send the invite to ${b.dataset.reinv}.`); $('#olHost').click(); });
   $('#olCode').onkeydown=e=>{ if(e.key==='Enter') $('#olJoin').click(); };
