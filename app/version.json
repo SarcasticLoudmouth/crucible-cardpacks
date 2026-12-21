@@ -1,11 +1,11 @@
 {
- "version": 105,
- "build": "v105",
+ "version": 106,
+ "build": "v106",
  "date": "2026-12-21",
- "notes": "Fix: Customize playmat tab after choosing a puzzle playmat",
+ "notes": "Combined trophy pop-ups, playmat preview, drag to reap/use, online thinking + rematch deck swap, puzzle next-unsolved and streak",
  "file": "index.html",
- "size": 10590780,
- "sha256": "2beb1912f9c2605d7695c28749b94cfd570725f281c53b8437304c4eb4d58276",
+ "size": 10601867,
+ "sha256": "32932f93e2ceb30315faf24e45649ea88ef563a753f2c883fb3c364a4e1d8fe1",
  "minShell": 0,
  "android": {
   "shell": 5,

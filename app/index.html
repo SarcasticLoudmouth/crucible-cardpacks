@@ -377,6 +377,7 @@ body:not(.ingame) #side, body:not(.ingame) #logPanel.desk{display:none}
 
 /* online battles */
 #olWait,#olNet{position:fixed;left:50%;transform:translateX(-50%);z-index:60;display:none;padding:6px 14px;border-radius:999px;font-size:13px;pointer-events:none;white-space:nowrap}
+#olThink{position:fixed;left:50%;transform:translateX(-50%);top:52px;z-index:59;display:none;padding:6px 14px;border-radius:999px;font-size:13px;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;background:#0b0f24d9;border:1px solid #ffffff26;color:#dfe6ff}#olThink.on{display:block}.thDots{display:inline-flex;gap:3px;margin-right:4px;vertical-align:middle}.thDots i{width:5px;height:5px;border-radius:50%;background:#9fb4ff;animation:thB 1.2s infinite}.thDots i:nth-child(2){animation-delay:.2s}.thDots i:nth-child(3){animation-delay:.4s}@keyframes thB{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}.thT{opacity:.6;margin-left:4px}
 #olWait{top:52px;background:#0b0f24e6;border:1px solid #3aa0ff80;color:#cfe6ff}
 #olNet{top:88px;background:#3a0d0de6;border:1px solid #ff6b6b90;color:#ffd0d0}
 #olWait.on,#olNet.on{display:block}
@@ -9305,7 +9306,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v105';
+const BUILD_ID='v106';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9413,6 +9414,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+{v:'v106',d:'2026-12-21',notes:["Trophies earned close together now share one pop-up (compact list when there are many), instead of several in a row.", "Customize → Playmat: a preview board at the top. Hover or tap any playmat, even locked ones, to see it.", "Drag to reap and use: while dragging a creature or artifact, drop zones appear for 🌾 Reap, ✋ Use and 💫 Remove stun, alongside enemy creatures to attack.", "Online: “… is thinking” indicator on the opponent’s turn (shows which card they’re looking at), and you can change deck before a rematch.", "Puzzles: “Next unsolved” button, the end-of-puzzle button goes to the next unsolved one, and the home button shows your daily streak 🔥 and a dot when today’s daily puzzle is waiting."]},
 {v:'v105',d:'2026-12-21',notes:["Fixed: after choosing a puzzle playmat (or puzzle key style / victory effect), the Playmat tab in Customize could not be opened again."]},
 {v:'v104',d:'2026-12-20',notes:["Online: joining keeps knocking every few seconds until the host answers, so a host who stepped away to share the invite link is found as soon as they come back.", "Online: the host’s app reconnects to the matchmaking server when you return to it, and the room screen shows whether it is connected. Both screens show your app version, since both players need the same one."]},
 {v:'v103',d:'2026-12-20',notes:["Online: fixed joining getting stuck on “Joining… connecting” when the two devices can’t link directly (e.g. app and browser on different networks). Big messages are now sent in small pieces through the relay.", "Online: the host now sees when someone is joining (“Sam is joining… receiving their deck 60%”), and the joining player sees each step, with advice if it stalls. Different app versions are flagged straight away."]},
@@ -9728,6 +9730,8 @@ function onmsg(m){
       S.them={name:m.P.names[0],deck:m.P.deck,prof:cleanProf(m.prof)}; begin(m.P,1); return;
     case 'err': status(esc(m.msg),true); App.toast(m.msg,true); return;
     case 'ev': inq.push(m); pump(); save(); return;
+    case 'look': S.look={t:Date.now(),name:String(m.c||'').slice(0,40)}; return;
+    case 'deck': if(S.them&&m.deck){ S.them.deck=m.deck; App.toast(`${S.them.name} switched to ${m.deck.random?'a random deck':'“'+m.deck.name+'”'} for the rematch.`); const e=document.getElementById('olRe'); if(e&&!e.textContent) e.innerHTML=`<span class="small muted">${esc(S.them.name)} changed deck.</span>`; } return;
     case 'nudge': { const nm=S.them?S.them.name:'Your opponent'; App.toast(`⏰ ${nm} nudged you — it’s your move!`); try{ Haptic.buzz([80,60,80]); Sound.play('turn'); }catch(e){} return; }
     case 'emote': { const t=EMOTES[m.i]||''; showEmote(S.them?S.them.name:'Opponent',t,S.them&&S.them.prof&&S.them.prof.avatar); return; }
     case 'concede': if(live&&App.g){ const g=App.g; finish(g,true,`${S.them.name} conceded.`); } return;
@@ -9758,7 +9762,7 @@ function netPill(){ let n=document.getElementById('olNet'); if(!n){ n=document.c
   if(live&&L){ if(!L.up) t='⚠ Connection lost — reconnecting…'; else if(Date.now()-L.lastRx>15000) t=`⚠ ${nm}’s connection dropped — waiting for them to come back…`; else if(L.away) t=`💤 ${nm} switched away from the app`; }
   n.classList.toggle('on',!!t); n.textContent=t; }
 let tKey=null, tStart=0, tFired=false, waitSince=0, nudgeAt=0;
-setInterval(()=>{ if(!live) { const e=document.getElementById('olTimer2'); if(e) e.classList.remove('on'); const nb=document.getElementById('olNudge'); if(nb) nb.classList.remove('on'); return; }
+setInterval(()=>{ if(!live) { const e=document.getElementById('olTimer2'); if(e) e.classList.remove('on'); const th=document.getElementById('olThink'); if(th) th.classList.remove('on'); const nb=document.getElementById('olNudge'); if(nb) nb.classList.remove('on'); return; }
   netPill(); const g=App.g, P=App.cur; if(!g||g.over||!P) return; const me=GameUI.me;
   // turn timer
   let el=document.getElementById('olTimer2'); if(!el){ el=document.createElement('div'); el.id='olTimer2'; document.body.appendChild(el); }
@@ -9776,6 +9780,11 @@ setInterval(()=>{ if(!live) { const e=document.getElementById('olTimer2'); if(e)
   else el.classList.remove('on');
   // nudge: offered while you have been waiting on your opponent for a while
   const waiting=!!waiter||(g.cur!==me&&!GameUI.mainRes); if(!waiting) waitSince=0; else if(!waitSince) waitSince=Date.now();
+  { let th=document.getElementById('olThink'); if(!th){ th=document.createElement('div'); th.id='olThink'; document.body.appendChild(th); }
+    const ow=document.getElementById('olWait'); const show=waiting&&!(ow&&ow.classList.contains('on'))&&!GameUI.replay&&!g.over;
+    if(show){ const nm=S.them?S.them.name:'Your opponent'; const sec=waitSince?Math.floor((Date.now()-waitSince)/1000):0; const lk=S.look&&Date.now()-S.look.t<5000?` — looking at <b>${esc(S.look.name)}</b>`:'';
+      th.innerHTML=`<span class="thDots"><i></i><i></i><i></i></span> ${esc(nm)} is thinking${lk}${sec>=10?` <span class="thT">${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</span>`:''}`; th.classList.add('on'); }
+    else th.classList.remove('on'); }
   let nb=document.getElementById('olNudge'); if(!nb){ nb=document.createElement('button'); nb.id='olNudge'; nb.className='ghost sm'; nb.textContent='⏰ Nudge'; nb.onclick=()=>{ if(!L) return; L.send({k:'nudge'}); nudgeAt=Date.now(); nb.classList.remove('on'); App.toast('Nudge sent.'); }; document.body.appendChild(nb); }
   nb.classList.toggle('on',waiting&&waitSince&&Date.now()-waitSince>20000&&Date.now()-nudgeAt>20000&&!!L&&L.up);
 },500);
@@ -9797,6 +9806,7 @@ function nextRemote(types,msg){ const G=GameUI;
   return wait(types,msg).then(ev=>{ G.rec.push(ev); save(); return ev; }); }
 const localTurn=()=>!!(GameUI.replay&&GameUI.peek());
 const _record=GameUI.record, _option=GameUI.option, _choose=GameUI.choose, _house=GameUI.chooseHouse, _main=GameUI.main, _pick=GameUI.pickList;
+{ let lastLook=0; const os=GameUI.openSheet; if(os) GameUI.openSheet=function(c){ const r=os.apply(this,arguments); try{ if(live&&L&&c&&c.def&&App.g&&App.g.cur===GameUI.me&&Date.now()-lastLook>1000){ lastLook=Date.now(); L.send({k:'look',c:c.def.name}); } }catch(e){} return r; }; }
 GameUI.record=function(ev){ const before=this.rec.length; const h=live&&this.g?hash(this.g):null; _record.call(this,ev); if(live&&!this.replay&&this.rec.length>before&&L){ L.send({k:'ev',ev:this.rec[this.rec.length-1],h}); save(); } };
 GameUI.option=async function(q,opts,o={}){ if(!live||decider(o)===this.me) return _option.call(this,q,opts,o);
   const ev=await nextRemote(['option'],`${oppName()} is choosing…`); return this.revive(ev.v); };
@@ -9821,8 +9831,10 @@ async function afterGame(P,win,r,g,early){ live=false; clearSess(); setWait(null
   if(!early) await sleep(500);
   const head=win==null?'<div class="endT">Match over</div>':`<div class="endT ${win?'win':'lose'}">${win?'Victory':'Defeat'}</div>`;
   const m=$('#modal'); m.className='modal on';
-  m.innerHTML=`<div class="mbox">${head}<p>${esc(r.reason||'')}</p><p class="muted small">Online vs ${esc(S.them?S.them.name:'opponent')} · turn ${g?g.turn:'?'}${(()=>{ const e=store.get('kf_stats',{}).online; return e?` · your online record ${e.w}–${e.l}`:''; })()}</p><p class="small" id="olRe"></p><div class="mbtns"><button id="olReB">⚔ Rematch</button><button class="ghost" id="olMenu">Leave</button></div></div>`;
+  m.innerHTML=`<div class="mbox">${head}<p>${esc(r.reason||'')}</p><p class="muted small">Online vs ${esc(S.them?S.them.name:'opponent')} · turn ${g?g.turn:'?'}${(()=>{ const e=store.get('kf_stats',{}).online; return e?` · your online record ${e.w}–${e.l}`:''; })()}</p><p class="small" id="olRe"></p>${S.opts&&S.opts.sealed?'':`<label class="small muted" style="display:block;margin:4px 0">Deck for the rematch <select id="olReDeck" style="max-width:100%">${App.allDecks().map(d=>`<option value="${esc(d.id)}" ${S.me&&S.me.deck&&S.me.deck.id===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}<option value="__random" ${S.me&&S.me.deck&&S.me.deck.random?'selected':''}>🎲 Random deck</option></select></label>`}<div class="mbtns"><button id="olReB">⚔ Rematch</button><button class="ghost" id="olMenu">Leave</button></div></div>`;
   refreshRematch();
+  { const ds=document.getElementById('olReDeck'); if(ds) ds.onchange=()=>{ if(!L||S.gone) return; const v=ds.value; const d=v==='__random'?'__random':App.allDecks().find(x=>x.id===v); if(!d) return; S.me.deck=packDeck(d,S.opts&&S.opts.set); if(S.me.deck.random&&typeof More!=='undefined') setTimeout(()=>More.reveal(S.me.deck,'Your random deck'),50);
+      if(S.role==='guest') L.send({k:'deck',deck:S.me.deck}); App.toast(`Rematch deck: ${S.me.deck.random?'random':'“'+S.me.deck.name+'”'}`); }; }
   $('#olReB').onclick=()=>{ if(S.gone||!L) return; S.wantRe=true; L.send({k:'rematch'}); if(S.role==='host'&&S.theyRe) newMatch(); refreshRematch(); };
   $('#olMenu').onclick=()=>{ closeModal(); leave(); App.cur=null; App.home(); };
 }
@@ -10430,6 +10442,13 @@ const Cos=typeof App==='undefined'?null:(()=>{
   const emoteOk=i=>i<8||ok(EMO_REQ[i]);
 
   // ---- styles for playmats ----
+  { const st=document.createElement('style'); st.textContent=`.matPrev{position:relative;height:190px;border-radius:14px;overflow:hidden;margin:0 0 12px;background:#0b0e22;border:1px solid #ffffff22;display:flex;flex-direction:column;justify-content:space-between;padding:14px 18px}
+    .matPrev .mpBg{position:absolute;inset:0;width:auto!important;height:auto!important;border-radius:0!important;transition:opacity .2s}
+    .matPrev>*:not(.mpBg){position:relative}
+    .mpRow{display:flex;gap:8px;justify-content:center}.mpRow i{width:38px;height:52px;border-radius:6px;background:linear-gradient(#2a3052,#171b33);border:1px solid #ffffff2a;box-shadow:0 3px 8px #0007}.mpRow.me i{background:linear-gradient(#34406e,#1d2444)}
+    .mpMid{display:flex;justify-content:space-between;align-items:center}.mpKeys{display:flex;gap:4px}.mpKeys .key{font-style:normal;font-size:16px}.mpAe{font-weight:800;color:#ffd77a;text-shadow:0 1px 4px #000}
+    .mpName{position:absolute;left:10px;bottom:8px;font-size:12px;font-weight:700;background:#000a;padding:2px 8px;border-radius:8px}
+    .matPrev.lk .mpBg{filter:saturate(.6) brightness(.85)}`; document.head.appendChild(st); }
   { const st=document.createElement('style'); st.textContent=MATS.filter(m=>m.bg!=='none').map(m=>`#game[data-mat="${m.id}"]::before,.matSw[data-mat="${m.id}"]{background:${m.bg};${m.size?`background-size:${m.size};`:''}}`).join('\n')+
     `\n#game[data-mat]::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none}`; document.head.appendChild(st); }
   function apply(){ const g=document.getElementById('game'); if(!g) return; const m=mat(); if(m.id==='crucible') g.removeAttribute('data-mat'); else g.dataset.mat=m.id; }
@@ -10523,7 +10542,7 @@ const Cos=typeof App==='undefined'?null:(()=>{
         <h3>Title <small class="muted">${n(TITLES,t=>t[1])}</small></h3><div class="cosG ti">${TITLES.map(([t,r])=>tile(s.title===t,!ok(r),`<span>${esc(t)}</span>`,`data-k="title" data-v="${esc(t)}"`,r)).join('')}</div>
         <h3>Banner <small class="muted">${n(BANNERS,b=>b[3])}</small></h3><div class="cosG bn">${BANNERS.map(([id,nm,bg,r])=>tile(s.banner===id,!ok(r),`<span class="cosBn" style="background:${bg}"></span><span>${esc(nm)}</span>`,`data-k="banner" data-v="${id}"`,r)).join('')}</div>
         <p class="small muted">Your profile is shown to your opponent in online battles.</p>`,
-      mat:()=>`<div class="cosG mt">${MATS.map(m=>tile(mat().id===m.id&&s.mat===m.id||(!ok(get(MATS,s.mat).req)&&m.id==='crucible'),!ok(m.req),`<span class="matSw" data-mat="${m.id}"></span><span>${esc(m.name)}</span>`,`data-k="mat" data-v="${m.id}"`,m.req)).join('')}</div>`,
+      mat:()=>`<div class="matPrev"><div class="matSw mpBg" data-mat="${mat().id}"></div><div class="mpRow">${'<i></i>'.repeat(4)}</div><div class="mpMid"><span class="mpKeys"><b class="key kc-yellow on">⚿</b><b class="key kc-red">⚿</b><b class="key kc-blue">⚿</b></span><span class="mpAe">3Æ</span></div><div class="mpRow me">${'<i></i>'.repeat(5)}</div><div class="mpName">${esc(mat().name)}</div></div><div class="cosG mt">${MATS.map(m=>tile(mat().id===m.id&&s.mat===m.id||(!ok(get(MATS,s.mat).req)&&m.id==='crucible'),!ok(m.req),`<span class="matSw" data-mat="${m.id}"></span><span>${esc(m.name)}</span>`,`data-k="mat" data-v="${m.id}"`,m.req)).join('')}</div>`,
       key:()=>`<div class="cosG ky">${KEYS.map(k=>tile(keyStyle().id===k.id,!ok(k.req),`<span class="cosKey ${k.txt?'kst':''}">${['yellow','red','blue'].map(c=>`<i class="key kc-${c} on ${k.txt?'kst':''}">${k.g}</i>`).join('')}</span><span>${esc(k.name)}</span>`,`data-k="key" data-v="${k.id}"`,k.req)).join('')}</div><p class="small muted">Tap an unlocked style twice to preview its forge animation.</p>`,
       emote:()=>`<p class="small muted">Emotes are sent during online battles (💬 button).</p><div class="cosG em">${Online.EMOTES.map((t,i)=>tile(false,!emoteOk(i),`<span>${esc(t)}</span>`,`data-em="${i}"`,EMO_REQ[i])).join('')}</div>`,
       flair:()=>`<div class="cosG fl">${FLAIR.map(f=>tile(flair().id===f.id,!ok(f.req),`<span>${esc(f.name)}</span>`,`data-k="flair" data-v="${f.id}"`,f.req)).join('')}</div><p class="small muted">Plays when you win. Tap an unlocked flair twice to preview it.</p>`};
@@ -10536,6 +10555,10 @@ const Cos=typeof App==='undefined'?null:(()=>{
     el.querySelectorAll('.cosT[data-k]').forEach(b=>b.onclick=()=>{ if(b.classList.contains('locked')){ App.toast('🔒 '+(b.querySelector('.req')||{}).textContent.replace('🔒','').trim()); return; }
       const k=b.dataset.k, v=b.dataset.v; const again=sel()[k]===v; set(k,v);
       if(again&&k==='flair') victory(v); else if(again&&k==='key') previewForge(); else screen(); });
+    { const pv=el.querySelector('.matPrev'); if(pv){ const show=id=>{ const m=get(MATS,id); pv.querySelector('.mpBg').dataset.mat=m.id; pv.querySelector('.mpName').innerHTML=esc(m.name)+(ok(m.req)?'':' <span class="small">🔒</span>'); pv.classList.toggle('lk',!ok(m.req)); };
+        const back=()=>show(mat().id);
+        el.querySelectorAll('.cosT[data-k="mat"]').forEach(t=>{ t.addEventListener('mouseenter',()=>show(t.dataset.v)); t.addEventListener('focus',()=>show(t.dataset.v)); t.addEventListener('mouseleave',back);
+          t.addEventListener('click',()=>{ if(t.classList.contains('locked')) show(t.dataset.v); },true); }); } }
     el.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>{ if(b.classList.contains('locked')) App.toast('🔒 '+(b.querySelector('.req')||{}).textContent.replace('🔒','').trim()); }); }
   async function previewForge(){ const s=keyStyle(); const fake={me:0,render(){},D:x=>x}; if(!document.getElementById('fx')){ return; } if(s.anim==='pop'){ const k=document.createElement('div'); k.className='forge'; k.innerHTML='<span class="kc-yellow on">🔑</span>'; $('#fx').appendChild(k); await k.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.3)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.2)',offset:.4},{opacity:0,transform:'translate(-50%,-50%) scale(.8)'}],{duration:1300}).finished.catch(()=>{}); k.remove(); return; } await forgeFx({p:{id:0,name:''},color:['yellow','red','blue'][(Math.random()*3)|0]},fake); }
 
@@ -12449,11 +12472,15 @@ const Puzzles=(()=>{
 
   // ---------- screen ----------
   function screen(){ let el=document.getElementById('puzzles'); if(!el){ el=document.createElement('div'); el.id='puzzles'; el.className='screen'; $('#home').insertAdjacentElement('afterend',el); } return el; }
+  // first puzzle you can play that you haven't solved; then the first one short of ★★★
+  function nextUnsolved(except){ const L=PUZZLES.filter(p=>chOpen(p.ch)&&p.id!==except); return L.find(p=>!stars(p.id))||L.find(p=>stars(p.id)<3)||null; }
+  const pzLabel=p=>{ const c=CH.find(x=>x.n===p.ch); const i=PUZZLES.filter(x=>x.ch===p.ch).indexOf(p); return `${p.ch}-${i+1} ${p.title}`; };
   function open(){
     const el=screen(); const d=daily(); const dr=d?dailyRec()[d.daily]:null; const st=streak();
     const tot=totalStars(), max=PUZZLES.length*3;
     el.innerHTML=`<button class="ghost sm back" id="pzBack">← Back</button><h2 style="margin:8px 0 2px">🧩 Puzzles</h2>
       <p class="muted small" style="margin:0 0 10px">Fixed scenarios with real cards. ★ solve it · ★★ without hints · ★★★ also hit the bonus goal. <b>${tot}/${max}★</b></p>
+      ${(()=>{ const n=nextUnsolved(); return n?`<button id="pzNext" class="pzNextB">▶ ${stars(n.id)?'Improve':'Next unsolved'}: <b>${esc(pzLabel(n))}</b>${stars(n.id)?' '+starHtml(stars(n.id)):''}</button>`:'<p class="small">🏆 Every puzzle solved with ★★★!</p>'; })()}
       ${d?`<div class="pzDaily" id="pzDaily"><div><div class="pzDT">📅 Daily Puzzle <span class="muted small">${new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</span></div>
         <div class="small">${esc(d.goalText)}</div><div class="small muted">Difficulty ${'◆'.repeat(d.diff||3)}<span style="opacity:.3">${'◆'.repeat(5-(d.diff||3))}</span> · Streak 🔥 ${st}</div></div>
         <div class="pzDR">${dr?starHtml(dr.stars):'<button class="sm">Play</button>'}</div></div>`:''}
@@ -12463,6 +12490,7 @@ const Puzzles=(()=>{
     App.show('puzzles'); $('#pzBack').onclick=()=>App.home();
     el.querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>brief(byId(b.dataset.pz)));
     const db=$('#pzDaily'); if(db) db.onclick=()=>brief(d);
+    const nb=$('#pzNext'); if(nb) nb.onclick=()=>{ const n=nextUnsolved(); if(n) brief(n); };
   }
   async function brief(pz){
     const rec=pz.daily?dailyRec()[pz.daily]:S()[pz.id]; const two=pz.kind==='survive'||pz.kind==='win'||(pz.turns||1)>1;
@@ -12503,20 +12531,24 @@ const Puzzles=(()=>{
         if(totalStars()>=30) unlock('pzstars'); if(PUZZLES.every(p=>stars(p.id)===3)) unlock('pzall'); if(pz.ch===4&&noHint) unlock('pzsmart'); }
       try{ if(typeof Cos!=='undefined'&&Cos&&Cos.victory) Cos.victory(); }catch(e){}
     }
-    const nextPz=!pz.daily&&PUZZLES[PUZZLES.indexOf(byId(pz.id))+1];
+    const seqNext=!pz.daily&&PUZZLES[PUZZLES.indexOf(byId(pz.id))+1]; const nextPz=pz.daily?nextUnsolved():(seqNext&&!stars(seqNext.id)&&chOpen(seqNext.ch)?seqNext:(nextUnsolved(pz.id)||seqNext));
     const why=win?'':`<p class="muted">${esc(r.reason||'')}</p>`;
     const extra=win?`<p class="small muted">${st<2?'Solve without hints for ★★.':st<3?((pz.daily||!pz.bonus)?'Solve without hints, undo or restart for ★★★.':`Bonus for ★★★: ${esc(pz.bonusText||'')}`):'Perfect!'}</p>`:'';
     const v=await App.modal(`<div class="endT ${win?'win':'lose'}">${win?'Solved!':'Not quite'}</div>${win?`<div class="pzBig">${starHtml(st)}</div>${newBest?'<p class="small">New best!</p>':''}`:''}${why}${extra}`,
-      [{label:win?'Play again':'Try again',value:'again'},...(win&&nextPz&&chOpen(nextPz.ch)?[{label:'Next puzzle',value:'next'}]:[]),{label:'Puzzles',value:'menu',cls:'ghost'}]);
+      [{label:win?'Play again':'Try again',value:'again'},...(win&&nextPz&&chOpen(nextPz.ch)?[{label:stars(nextPz.id)?'Next puzzle':'Next unsolved',value:'next'}]:[]),{label:'Puzzles',value:'menu',cls:'ghost'}]);
     App.g=null; App.cur=null;
     open(); if(v==='again') play(pz); else if(v==='next') brief(nextPz);
   }
 
   // ---------- hooks ----------
-  { const h0=App.home; App.home=function(){ const r=h0.apply(this,arguments); try{ const t=$('#homeTools'); if(t&&!document.getElementById('btnPz')){ const b=document.createElement('button'); b.className='ghost'; b.id='btnPz'; b.textContent='🧩 Puzzles'; b.onclick=open; t.insertBefore(b,t.firstChild); } }catch(e){} return r; }; }
+  { const h0=App.home; App.home=function(){ const r=h0.apply(this,arguments); try{ const t=$('#homeTools'); if(t&&!document.getElementById('btnPz')){ const b=document.createElement('button'); b.className='ghost'; b.id='btnPz'; b.textContent='🧩 Puzzles'; b.onclick=open; t.insertBefore(b,t.firstChild); }
+      const b=document.getElementById('btnPz'); if(b){ const d=daily(); const done=d&&dailyRec()[d.daily]; const st=streak();
+        b.innerHTML=`🧩 Puzzles${st?` <span class="pzStreak" title="Daily streak">🔥${st}</span>`:''}${d&&!done?' <span class="pzDot" title="Today’s daily puzzle is waiting"></span>':''}`; b.title=d&&!done?'Today’s daily puzzle is waiting':'Puzzles'; } }catch(e){} return r; }; }
   { const r0=GameUI.render; GameUI.render=function(){ const r=r0.apply(this,arguments); try{ bar(); }catch(e){} return r; }; }
   { const u0=App.undo; App.undo=function(){ if(App.cur&&App.cur.pzMode) App.cur.undos=(App.cur.undos||0)+1; return u0.apply(this,arguments); }; }
-  return {open,play,afterGame,daily,brief};
+  { const css=document.createElement('style'); css.textContent=`.pzNextB{width:100%;margin:0 0 10px;text-align:left;padding:12px 14px;font-size:14px}.pzNextB b{margin-left:2px}
+    .pzStreak{font-size:12px;font-weight:800;color:#ffb347;margin-left:2px}.pzDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff5d5d;box-shadow:0 0 8px #ff5d5d;margin-left:3px;vertical-align:middle;animation:pzP 1.6s infinite}@keyframes pzP{50%{opacity:.4}}`; document.head.appendChild(css); }
+  return {open,play,afterGame,daily,brief,nextUnsolved};
 })();
 
 // ---------- Card art downloads: keep Master Vault art on the device, warm art before a game, bulk download ----------
@@ -12820,13 +12852,14 @@ const TrophyPop=(()=>{
     try{ if(Cos&&Cos.burst) Cos.burst('confetti',{dur:2600}); }catch(e){} try{ Haptic.buzz([30,50,30,50,90]); }catch(e){} }
   const inGame=()=>App.g&&!App.g.over&&document.querySelector('#game.on');
   const busy=()=>document.querySelector('#modal.on')||document.getElementById('trophyPop')||document.querySelector('#restoring.on');
-  function flush(){ if(!Q.length||inGame()||busy()) return; const L=Q.splice(0); show(L); }
+  let lastNew=0;
+  function flush(){ if(!Q.length||inGame()||busy()||Date.now()-lastNew<1200) return; const L=Q.splice(0); show(L); }
   function show(L){
     const R=L.flatMap(a=>rewards(a.id));
     const el=document.createElement('div'); el.id='trophyPop'; el.className='tpWrap';
     el.innerHTML=`<div class="tpBox"><div class="tpRays"></div><div class="tpHead">${L.length>1?`${L.length} trophies earned!`:'Trophy earned!'}</div>
-      ${L.map(a=>`<div class="tpTro"><span class="tpI">${a.icon}</span><div><b>${esc(a.name)}</b><div class="small muted">${esc(a.desc)}</div></div></div>`).join('')}
-      ${R.length?`<div class="tpUn"><div class="tpUnH">✨ Unlocked</div>${R.map(r=>`<div class="tpR"><span>${r[0]}</span><span class="muted small">${r[1]}</span><b>${esc(r[2])}</b></div>`).join('')}</div>`:''}
+      <div class="tpScroll">${L.length>3?`<div class="tpGrid">${L.map(a=>`<div class="tpChip" title="${esc(a.desc)}"><span>${a.icon}</span><b>${esc(a.name)}</b></div>`).join('')}</div>`:L.map(a=>`<div class="tpTro"><span class="tpI">${a.icon}</span><div><b>${esc(a.name)}</b><div class="small muted">${esc(a.desc)}</div></div></div>`).join('')}
+      ${R.length?`<div class="tpUn"><div class="tpUnH">✨ Unlocked${R.length>4?` · ${R.length} new items`:''}</div>${(R.length>6?R.slice(0,6):R).map(r=>`<div class="tpR"><span>${r[0]}</span><span class="muted small">${r[1]}</span><b>${esc(r[2])}</b></div>`).join('')}${R.length>6?`<div class="small muted" style="margin-top:4px">…and ${R.length-6} more in Customize</div>`:''}</div>`:''}</div>
       <div class="mbtns">${R.length?'<button id="tpGo">🎨 See it in Customize</button>':''}<button class="ghost" id="tpOk">${R.length?'Later':'Nice!'}</button></div></div>`;
     document.body.appendChild(el); fanfare();
     const close=()=>{ el.classList.add('out'); setTimeout(()=>{ el.remove(); flush(); },220); };
@@ -12836,9 +12869,13 @@ const TrophyPop=(()=>{
   }
   // watch the saved trophy list: catches every unlock, wherever it happens
   let known=new Set(Object.keys(Ach.got()));
-  function scan(){ const G=Ach.got(); for(const id of Object.keys(G)) if(!known.has(id)){ known.add(id); const a=Ach.LIST.find(x=>x.id===id); if(a){ Q.push(a);
+  function scan(){ const G=Ach.got(); for(const id of Object.keys(G)) if(!known.has(id)){ known.add(id); const a=Ach.LIST.find(x=>x.id===id); if(a){ Q.push(a); lastNew=Date.now();
       if(inGame()){ try{ if(Sound.init()) [[783.99,0],[1046.5,.1],[1318.5,.2]].forEach(([f,at])=>Sound.tone({f,t:0.2,type:'triangle',v:0.1,at})); }catch(e){} } } } flush(); }
   setInterval(scan,700);
+  { const css=document.createElement('style'); css.textContent=`.tpScroll{max-height:min(56vh,460px);overflow:auto;margin:4px 0}
+    .tpGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:6px 0}
+    .tpChip{display:flex;gap:6px;align-items:center;background:#ffffff0d;border:1px solid #f2c14e33;border-radius:10px;padding:6px 8px;font-size:13px;text-align:left}
+    .tpChip span{font-size:18px}.tpChip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`; document.head.appendChild(css); }
   // Pad: the popup is its own layer
   // trophies that arrive by device sync are added quietly (the sync screen reports them)
   function mute(ids){ for(const id of ids||[]) known.add(id); }
@@ -13532,7 +13569,13 @@ const DragFight=(()=>{
   let F=null, swallowUntil=0;
   const on=()=>App.settings.dragPlay!==false;
   const myTurn=()=>App.g&&!App.g.over&&GameUI.mainRes&&!GameUI.busy&&!GameUI.chooseState&&!document.querySelector('#modal.on');
-  const fightAct=uid=>{ const g=App.g; if(!g) return null; const me=g.p[GameUI.me]; return g.legal(me).find(a=>a.t==='fight'&&a.c.uid===uid)||null; };
+  const actsFor=uid=>{ const g=App.g; if(!g) return {}; const me=g.p[GameUI.me]; const o={}; for(const a of g.legal(me)) if(a.c&&a.c.uid===uid&&['fight','reap','action','omni','unstun'].includes(a.t)&&!o[a.t]) o[a.t]=a; return o; };
+  const fightAct=uid=>actsFor(uid).fight||null;
+  const anyAct=uid=>{ const o=actsFor(uid); return Object.keys(o).length?o:null; };
+  const ZONES=[['reap','🌾 Reap','+1Æ'],['action','✋ Use','Action'],['omni','✋ Use','Omni'],['unstun','💫 Remove stun','uses it this turn']];
+  function zones(){ const L=layer(); L.querySelectorAll('.dfZone').forEach(z=>z.remove()); const shown=ZONES.filter(([k])=>F.acts[k]&&!(k==='omni'&&F.acts.action)); if(!shown.length) return;
+    const bar=document.createElement('div'); bar.className='dfZones'; bar.innerHTML=shown.map(([k,l,sub])=>`<div class="dfZone" data-z="${k}"><b>${l}</b><span>${sub}</span></div>`).join(''); L.appendChild(bar);
+    const ref=(document.getElementById('myLine')||F.el).getBoundingClientRect(); const top=Math.max(70,Math.min(innerHeight-200,ref.top-74)); bar.style.top=top+'px'; }
   const cardEl=c=>document.querySelector(`#oppLine [data-uid="${c.uid}"]`);
   function outcome(att,def){ const g=App.g; const r=g.predictFight(att,def);
     const mine=r.attWard?{t:'◈ Ward blocks the damage',k:'ok'}:r.attDies?{t:`💀 dies${r.attDmg?` (takes ${r.attDmg})`:''}`,k:'bad'}:r.elusive?{t:'✔ survives (no damage)',k:'ok'}:{t:`✔ survives${r.attDmg?` (takes ${r.attDmg})`:''}`,k:'ok'};
@@ -13547,7 +13590,10 @@ const DragFight=(()=>{
   function draw(x,y){ const L=layer(); const a=F.el.getBoundingClientRect(); const sx=a.left+a.width/2, sy=a.top+a.height/2;
     const mx=(sx+x)/2, my=Math.min(sy,y)-Math.max(40,Math.abs(x-sx)*0.25);
     const p=L.querySelector('#dfPath'); p.setAttribute('d',`M${sx},${sy} Q${mx},${my} ${x},${y}`);
-    const hit=document.elementsFromPoint(x,y).map(e=>e.closest&&e.closest('#oppLine [data-uid]')).find(Boolean);
+    const els=document.elementsFromPoint(x,y); const zh=els.map(e=>e.closest&&e.closest('.dfZone')).find(Boolean);
+    L.querySelectorAll('.dfZone').forEach(z=>z.classList.toggle('hot',z===zh)); F.zone=zh?zh.dataset.z:null;
+    if(zh){ F.tgt=null; L.dataset.k='zone'; L.querySelector('#dfBubble').style.display='none'; document.querySelectorAll('.dfHot').forEach(e=>e.classList.remove('dfHot')); return; }
+    const hit=els.map(e=>e.closest&&e.closest('#oppLine [data-uid]')).find(Boolean);
     const c=hit&&GameUI.findCard(+hit.dataset.uid); const ok=c&&F.targets.includes(c);
     document.querySelectorAll('.dfHot').forEach(e=>{ if(e!==hit) e.classList.remove('dfHot'); });
     const bub=L.querySelector('#dfBubble'); F.tgt=null;
@@ -13557,27 +13603,28 @@ const DragFight=(()=>{
       const r=hit.getBoundingClientRect(); bub.style.display='block'; const bw=bub.offsetWidth, bh=bub.offsetHeight;
       let bx=Math.max(8,Math.min(innerWidth-bw-8,r.left+r.width/2-bw/2)); let by=r.bottom+10; if(by+bh>innerHeight-8) by=Math.max(8,r.top-bh-10);
       bub.style.left=bx+'px'; bub.style.top=by+'px'; }
-    else if(c&&c.ctrl!==GameUI.me&&App.g.inPlay(c)){ L.dataset.k='no'; bub.innerHTML=`<div class="dfTitle">🚫 Can’t attack ${esc(c.def.name)}</div><div class="dfHint">${F.targets.length?'A creature with Taunt is protecting it.':'Nothing can be attacked right now.'}</div>`; bub.style.display='block'; const r=hit.getBoundingClientRect(); bub.style.left=Math.max(8,Math.min(innerWidth-bub.offsetWidth-8,r.left+r.width/2-bub.offsetWidth/2))+'px'; bub.style.top=Math.min(innerHeight-bub.offsetHeight-8,r.bottom+10)+'px'; }
+    else if(c&&c.ctrl!==GameUI.me&&App.g.inPlay(c)&&F.act){ L.dataset.k='no'; bub.innerHTML=`<div class="dfTitle">🚫 Can’t attack ${esc(c.def.name)}</div><div class="dfHint">${F.targets.length?'A creature with Taunt is protecting it.':'Nothing can be attacked right now.'}</div>`; bub.style.display='block'; const r=hit.getBoundingClientRect(); bub.style.left=Math.max(8,Math.min(innerWidth-bub.offsetWidth-8,r.left+r.width/2-bub.offsetWidth/2))+'px'; bub.style.top=Math.min(innerHeight-bub.offsetHeight-8,r.bottom+10)+'px'; }
     else { L.dataset.k=''; bub.style.display='none'; } }
   // ----- pointer handling -----
   function down(e){ if(!on()||e.button>0||F) return; if(typeof DragPlay!=='undefined'&&DragPlay.active) return;
-    const el=e.target.closest&&e.target.closest('#myLine [data-uid]'); if(!el) return; const uid=+el.dataset.uid;
-    if(!myTurn()||!fightAct(uid)) return;
+    const el=e.target.closest&&e.target.closest('#myLine [data-uid],#myArts [data-uid]'); if(!el) return; const uid=+el.dataset.uid;
+    if(!myTurn()||!anyAct(uid)) return;
     F={el,uid,x0:e.clientX,y0:e.clientY,pid:e.pointerId,type:e.pointerType,started:false,armed:e.pointerType==='mouse'};
     if(!F.armed) F.hold=setTimeout(()=>{ if(F&&!F.started){ F.armed=true; el.classList.add('dfArmed'); try{ Haptic.buzz(15); }catch(x){} try{ KWG.hidePop&&KWG.hidePop(); }catch(x){} } },230); }
-  function start(){ const a=fightAct(F.uid); if(!a||!myTurn()){ F=null; return false; }
-    F.att=a.c; F.act=a; F.targets=App.g.fightTargets(a.c); F.started=true;
+  function start(){ const acts=anyAct(F.uid); if(!acts||!myTurn()){ F=null; return false; }
+    const a=acts.fight; F.acts=acts; F.att=(a||Object.values(acts)[0]).c; F.act=a; F.targets=a?App.g.fightTargets(a.c):[]; F.started=true;
     document.body.classList.add('dfDragging'); F.el.classList.add('dfAtt'); F.el.classList.remove('dfArmed');
     try{ F.el.setPointerCapture&&F.el.setPointerCapture(F.pid); }catch(x){} try{ KWG.hidePop&&KWG.hidePop(); const kp=document.getElementById('kwPop'); if(kp) kp.remove(); const z=document.getElementById('gpZoom'); if(z) z.remove(); }catch(x){}
-    layer(); badges(); try{ Sound.play('click'); }catch(x){} return true; }
+    layer(); badges(); zones(); try{ Sound.play('click'); }catch(x){} return true; }
   function move(e){ if(!F||e.pointerId!==F.pid) return; const dist=Math.hypot(e.clientX-F.x0,e.clientY-F.y0);
     if(!F.started){ if(!F.armed){ if(dist>10){ clearTimeout(F.hold); F=null; } return; } // moved before the hold finished: it's a scroll
       if(dist<(F.type==='mouse'?8:6)) return; if(!start()) return; }
     e.preventDefault(); draw(e.clientX,e.clientY); }
   async function up(e){ if(!F||e.pointerId!==F.pid) return; const f=F; F=null; clearTimeout(f.hold); f.el.classList.remove('dfArmed');
     if(!f.started) return;
-    swallowUntil=Date.now()+400; const tgt=f.tgt; clearLayer();
-    if(tgt&&myTurn()&&fightAct(f.uid)&&App.g.fightTargets(f.att).includes(tgt)){ try{ Haptic.buzz(25); }catch(x){}
+    swallowUntil=Date.now()+400; const tgt=f.tgt, zone=f.zone; clearLayer();
+    if(zone){ const a=anyAct(f.uid); const act=a&&(a[zone]||(zone==='action'&&a.omni)); if(act&&myTurn()){ try{ Haptic.buzz(25); }catch(x){} await GameUI.doAct(act); } return; }
+    if(tgt&&f.act&&myTurn()&&fightAct(f.uid)&&App.g.fightTargets(f.att).includes(tgt)){ try{ Haptic.buzz(25); }catch(x){}
       // the game asks which creature to fight: answer with the one it was dropped on
       let picked=false; const watch=setInterval(()=>{ const cs=GameUI.chooseState; if(!cs||picked) return; if(cs.intent==='fight'&&cs.cands.includes(tgt)){ picked=true; GameUI.tapChoose(tgt); if(cs.max>1&&GameUI.finishChoose) GameUI.finishChoose(); } },30);
       try{ await GameUI.doAct(f.act,{target:tgt}); }finally{ clearInterval(watch); } } }
@@ -13598,6 +13645,11 @@ const DragFight=(()=>{
     #dfPath{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-dasharray:14 9;filter:drop-shadow(0 0 6px #000c);animation:dfDash .5s linear infinite}
     @keyframes dfDash{to{stroke-dashoffset:-23}}
     #dfLayer[data-k=good] #dfSvg{color:#5ee08a}#dfLayer[data-k=trade] #dfSvg{color:#ffb347}#dfLayer[data-k=bad] #dfSvg{color:#ff5d5d}#dfLayer[data-k=no] #dfSvg{color:#8a8fa8}
+    .dfZones{position:fixed;left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto;z-index:86}
+    .dfZone{min-width:120px;padding:10px 14px;border-radius:14px;border:2px dashed #7fd3ffaa;background:#0d1a2ae6;text-align:center;box-shadow:0 6px 18px #000a;transition:transform .12s,background .12s}
+    .dfZone b{display:block;font-size:15px}.dfZone span{font-size:11px;opacity:.75}
+    .dfZone.hot{transform:scale(1.08);background:#1d4a6e;border-style:solid;border-color:#bfe9ff}
+    #dfLayer[data-k=zone] #dfSvg{color:#7fd3ff}
     #dfBubble{position:fixed;display:none;min-width:200px;max-width:280px;background:#0d1020f2;border:1px solid #ffffff2a;border-radius:12px;padding:8px 10px;box-shadow:0 8px 24px #000a;font-size:13px}
     .dfTitle{font-weight:800;margin-bottom:4px}.dfHint{font-size:11px;opacity:.7;margin-top:4px}
     .dfLine{display:flex;gap:8px;align-items:baseline;margin:2px 0}.dfLine span{flex:0 0 46px;font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.5px}
