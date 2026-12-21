@@ -9306,7 +9306,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v106';
+const BUILD_ID='v107';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9414,6 +9414,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+{v:'v107',d:'2026-12-21',notes:["Drag to attack looks and reads better: a glowing curved arrow that snaps onto the target with a spinning reticle, coloured by the result (green kill, orange trade, red you lose it). Other creatures dim so the ones you can attack stand out.", "The outcome card shows both creatures side by side with health bars (e.g. 6 → 1) and a clear verdict, placed beside the arrow instead of on it. Reap/Use drop zones sit at the side of the board."]},
 {v:'v106',d:'2026-12-21',notes:["Trophies earned close together now share one pop-up (compact list when there are many), instead of several in a row.", "Customize → Playmat: a preview board at the top. Hover or tap any playmat, even locked ones, to see it.", "Drag to reap and use: while dragging a creature or artifact, drop zones appear for 🌾 Reap, ✋ Use and 💫 Remove stun, alongside enemy creatures to attack.", "Online: “… is thinking” indicator on the opponent’s turn (shows which card they’re looking at), and you can change deck before a rematch.", "Puzzles: “Next unsolved” button, the end-of-puzzle button goes to the next unsolved one, and the home button shows your daily streak 🔥 and a dot when today’s daily puzzle is waiting."]},
 {v:'v105',d:'2026-12-21',notes:["Fixed: after choosing a puzzle playmat (or puzzle key style / victory effect), the Playmat tab in Customize could not be opened again."]},
 {v:'v104',d:'2026-12-20',notes:["Online: joining keeps knocking every few seconds until the host answers, so a host who stepped away to share the invite link is found as soon as they come back.", "Online: the host’s app reconnects to the matchmaking server when you return to it, and the room screen shows whether it is connected. Both screens show your app version, since both players need the same one."]},
@@ -13572,39 +13573,69 @@ const DragFight=(()=>{
   const actsFor=uid=>{ const g=App.g; if(!g) return {}; const me=g.p[GameUI.me]; const o={}; for(const a of g.legal(me)) if(a.c&&a.c.uid===uid&&['fight','reap','action','omni','unstun'].includes(a.t)&&!o[a.t]) o[a.t]=a; return o; };
   const fightAct=uid=>actsFor(uid).fight||null;
   const anyAct=uid=>{ const o=actsFor(uid); return Object.keys(o).length?o:null; };
-  const ZONES=[['reap','🌾 Reap','+1Æ'],['action','✋ Use','Action'],['omni','✋ Use','Omni'],['unstun','💫 Remove stun','uses it this turn']];
-  function zones(){ const L=layer(); L.querySelectorAll('.dfZone').forEach(z=>z.remove()); const shown=ZONES.filter(([k])=>F.acts[k]&&!(k==='omni'&&F.acts.action)); if(!shown.length) return;
-    const bar=document.createElement('div'); bar.className='dfZones'; bar.innerHTML=shown.map(([k,l,sub])=>`<div class="dfZone" data-z="${k}"><b>${l}</b><span>${sub}</span></div>`).join(''); L.appendChild(bar);
-    const ref=(document.getElementById('myLine')||F.el).getBoundingClientRect(); const top=Math.max(70,Math.min(innerHeight-200,ref.top-74)); bar.style.top=top+'px'; }
+  const ZONES=[['reap','🌾','Reap','+1Æ'],['action','✋','Use','Action'],['omni','✋','Use','Omni'],['unstun','💫','Unstun','uses it']];
+  function zones(){ const L=layer(); L.querySelectorAll('.dfZones').forEach(z=>z.remove()); const shown=ZONES.filter(([k])=>F.acts[k]&&!(k==='omni'&&F.acts.action)); if(!shown.length) return;
+    const bar=document.createElement('div'); bar.className='dfZones'; bar.innerHTML=shown.map(([k,i,l,sub])=>`<div class="dfZone" data-z="${k}"><i>${i}</i><b>${l}</b><span>${sub}</span></div>`).join(''); L.appendChild(bar);
+    // to the side of your battleline, away from the arrow's path
+    const ref=(document.getElementById('myLine')||F.el).getBoundingClientRect(); const h=bar.offsetHeight;
+    bar.style.top=Math.max(70,Math.min(innerHeight-h-12,ref.top+ref.height/2-h/2))+'px'; }
   const cardEl=c=>document.querySelector(`#oppLine [data-uid="${c.uid}"]`);
   function outcome(att,def){ const g=App.g; const r=g.predictFight(att,def);
-    const mine=r.attWard?{t:'◈ Ward blocks the damage',k:'ok'}:r.attDies?{t:`💀 dies${r.attDmg?` (takes ${r.attDmg})`:''}`,k:'bad'}:r.elusive?{t:'✔ survives (no damage)',k:'ok'}:{t:`✔ survives${r.attDmg?` (takes ${r.attDmg})`:''}`,k:'ok'};
-    const theirs=r.elusive?{t:'💨 Elusive: no damage this time',k:'mid'}:r.defWard?{t:'◈ Ward blocks the damage',k:'mid'}:r.defDies?{t:`💀 dies${r.defDmg?` (${r.defDmg} damage)`:''}`,k:'ok'}:{t:r.defDmg?`survives (takes ${r.defDmg})`:'takes no damage',k:'mid'};
-    const short=r.elusive?'💨 Elusive':r.defDies&&!r.attDies?'💀 Kill':r.defDies&&r.attDies?'⚖ Trade':r.attDies?'☠ Yours dies':r.defDmg?`−${r.defDmg}`:'No damage';
-    return {r,mine,theirs,short,good:r.defDies&&!r.attDies,trade:r.defDies&&r.attDies,bad:r.attDies&&!r.defDies}; }
-  // ----- overlay: arrow, target badges, outcome bubble -----
-  function layer(){ let L=document.getElementById('dfLayer'); if(!L){ L=document.createElement('div'); L.id='dfLayer'; L.innerHTML=`<svg id="dfSvg"><defs><marker id="dfHead" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><path id="dfPath" marker-end="url(#dfHead)"/></svg><div id="dfBubble"></div>`; document.body.appendChild(L); } return L; }
-  function clearLayer(){ const L=document.getElementById('dfLayer'); if(L) L.remove(); document.querySelectorAll('.dfBadge').forEach(e=>e.remove()); document.querySelectorAll('.dfTgt,.dfHot,.dfAtt').forEach(e=>e.classList.remove('dfTgt','dfHot','dfAtt')); document.body.classList.remove('dfDragging'); }
-  function badges(){ for(const t of F.targets){ const el=cardEl(t); if(!el) continue; el.classList.add('dfTgt'); const o=outcome(F.att,t); const b=document.createElement('div'); b.className='dfBadge '+(o.good?'good':o.trade?'trade':o.bad?'bad':'mid'); b.textContent=o.short; b.dataset.uid=t.uid; document.body.appendChild(b); } placeBadges(); }
-  function placeBadges(){ document.querySelectorAll('.dfBadge').forEach(b=>{ const el=document.querySelector(`#oppLine [data-uid="${b.dataset.uid}"]`); if(!el) return; const r=el.getBoundingClientRect(); b.style.left=(r.left+r.width/2)+'px'; b.style.top=(r.top+4)+'px'; }); }
-  function draw(x,y){ const L=layer(); const a=F.el.getBoundingClientRect(); const sx=a.left+a.width/2, sy=a.top+a.height/2;
-    const mx=(sx+x)/2, my=Math.min(sy,y)-Math.max(40,Math.abs(x-sx)*0.25);
-    const p=L.querySelector('#dfPath'); p.setAttribute('d',`M${sx},${sy} Q${mx},${my} ${x},${y}`);
+    const mine=r.attWard?{t:'Ward blocks it',k:'ok',i:'◈'}:r.attDies?{t:'Destroyed',k:'bad',i:'💀'}:{t:r.attDmg?'Survives':'Unharmed',k:'ok',i:'✔'};
+    const theirs=r.elusive?{t:'Elusive — no damage',k:'mid',i:'💨'}:r.defWard?{t:'Ward blocks it',k:'mid',i:'◈'}:r.defDies?{t:'Destroyed',k:'ok',i:'💀'}:{t:r.defDmg?'Survives':'Unharmed',k:'mid',i:'❤'};
+    const kind=r.defDies&&!r.attDies?'good':r.defDies&&r.attDies?'trade':r.attDies?'bad':'mid';
+    const short={good:['💀','Kill'],trade:['⚖','Trade'],bad:['☠','You lose it'],mid:[r.elusive?'💨':'⚔',r.elusive?'Elusive':r.defDmg?`−${r.defDmg}`:'No damage']}[kind];
+    return {r,mine,theirs,short,kind,good:kind==='good',trade:kind==='trade',bad:kind==='bad'}; }
+  const COL={good:'#4fe08a',trade:'#ffb347',bad:'#ff5d5d',mid:'#ffd257',no:'#8a8fa8',zone:'#7fd3ff','':'#ffd257'};
+  // ----- overlay: arrow, target badges, outcome card -----
+  function layer(){ let L=document.getElementById('dfLayer'); if(!L){ L=document.createElement('div'); L.id='dfLayer';
+      L.innerHTML=`<svg id="dfSvg"><defs><linearGradient id="dfGrad" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" id="dfGradEnd" stop-color="#ffd257"/></linearGradient>
+        <filter id="dfGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+        <path id="dfGlowP" filter="url(#dfGlow)"/><path id="dfPath"/><path id="dfChev"/>
+        <g id="dfHead"><path d="M-16,-13 L10,0 L-16,13 L-9,0 z"/></g>
+        <g id="dfRet"><circle r="30" class="o"/><circle r="19" class="i"/><path d="M0,-40 V-24 M0,24 V40 M-40,0 H-24 M24,0 H40" class="x"/></g></svg><div id="dfBubble"></div>`;
+      document.body.appendChild(L); } return L; }
+  function clearLayer(){ const L=document.getElementById('dfLayer'); if(L) L.remove(); document.querySelectorAll('.dfBadge').forEach(e=>e.remove()); document.querySelectorAll('.dfTgt,.dfHot,.dfAtt').forEach(e=>{ e.classList.remove('dfTgt','dfHot','dfAtt','dfO-good','dfO-trade','dfO-bad','dfO-mid'); e.style.removeProperty('--dfc'); }); document.body.classList.remove('dfDragging'); }
+  function badges(){ for(const t of F.targets){ const el=cardEl(t); if(!el) continue; const o=outcome(F.att,t); el.classList.add('dfTgt','dfO-'+o.kind); el.style.setProperty('--dfc',COL[o.kind]);
+      const b=document.createElement('div'); b.className='dfBadge '+o.kind; b.innerHTML=`<i>${o.short[0]}</i>${esc(o.short[1])}`; b.dataset.uid=t.uid; document.body.appendChild(b); } placeBadges(); }
+  function placeBadges(){ document.querySelectorAll('.dfBadge').forEach(b=>{ const el=document.querySelector(`#oppLine [data-uid="${b.dataset.uid}"]`); if(!el) return; const r=el.getBoundingClientRect(); b.style.left=(r.left+r.width/2)+'px'; b.style.top=(r.top+r.height*0.55)+'px'; }); }
+  // a health bar: what it has now, and what this fight takes off
+  function hp(c,dmg,dies){ const g=App.g; const max=Math.max(1,g.power(c)), now=Math.max(0,max-(c.damage||0)), after=dies?0:Math.max(0,now-dmg);
+    return `<div class="dfHp"><div class="dfHpBar"><i class="keep" style="width:${after/max*100}%"></i><i class="lose" style="width:${(now-after)/max*100}%"></i></div><span>${now}${now!==after?` → <b>${after}</b>`:''}</span></div>`; }
+  function draw(x,y){ const L=layer(); const a=F.el.getBoundingClientRect(); const sx=a.left+a.width/2, sy=a.top+a.height*0.35;
     const els=document.elementsFromPoint(x,y); const zh=els.map(e=>e.closest&&e.closest('.dfZone')).find(Boolean);
     L.querySelectorAll('.dfZone').forEach(z=>z.classList.toggle('hot',z===zh)); F.zone=zh?zh.dataset.z:null;
-    if(zh){ F.tgt=null; L.dataset.k='zone'; L.querySelector('#dfBubble').style.display='none'; document.querySelectorAll('.dfHot').forEach(e=>e.classList.remove('dfHot')); return; }
-    const hit=els.map(e=>e.closest&&e.closest('#oppLine [data-uid]')).find(Boolean);
+    const hit=zh?null:els.map(e=>e.closest&&e.closest('#oppLine [data-uid]')).find(Boolean);
     const c=hit&&GameUI.findCard(+hit.dataset.uid); const ok=c&&F.targets.includes(c);
-    document.querySelectorAll('.dfHot').forEach(e=>{ if(e!==hit) e.classList.remove('dfHot'); });
-    const bub=L.querySelector('#dfBubble'); F.tgt=null;
-    if(ok){ hit.classList.add('dfHot'); F.tgt=c; const o=outcome(F.att,c);
-      L.dataset.k=o.good?'good':o.trade?'trade':o.bad?'bad':'mid';
-      bub.innerHTML=`<div class="dfTitle">⚔ ${esc(F.att.def.name)} attacks ${esc(c.def.name)}</div><div class="dfLine ${o.mine.k}"><span>Yours</span>${o.mine.t}</div><div class="dfLine ${o.theirs.k}"><span>Theirs</span>${o.theirs.t}</div><div class="dfHint">Let go to attack</div>`;
-      const r=hit.getBoundingClientRect(); bub.style.display='block'; const bw=bub.offsetWidth, bh=bub.offsetHeight;
-      let bx=Math.max(8,Math.min(innerWidth-bw-8,r.left+r.width/2-bw/2)); let by=r.bottom+10; if(by+bh>innerHeight-8) by=Math.max(8,r.top-bh-10);
-      bub.style.left=bx+'px'; bub.style.top=by+'px'; }
-    else if(c&&c.ctrl!==GameUI.me&&App.g.inPlay(c)&&F.act){ L.dataset.k='no'; bub.innerHTML=`<div class="dfTitle">🚫 Can’t attack ${esc(c.def.name)}</div><div class="dfHint">${F.targets.length?'A creature with Taunt is protecting it.':'Nothing can be attacked right now.'}</div>`; bub.style.display='block'; const r=hit.getBoundingClientRect(); bub.style.left=Math.max(8,Math.min(innerWidth-bub.offsetWidth-8,r.left+r.width/2-bub.offsetWidth/2))+'px'; bub.style.top=Math.min(innerHeight-bub.offsetHeight-8,r.bottom+10)+'px'; }
-    else { L.dataset.k=''; bub.style.display='none'; } }
+    document.querySelectorAll('.dfHot').forEach(e=>{ if(e!==hit||!ok) e.classList.remove('dfHot'); });
+    document.querySelectorAll('.dfBadge').forEach(b=>b.classList.toggle('hide',ok&&+b.dataset.uid===c.uid));
+    const bub=L.querySelector('#dfBubble'); F.tgt=null; let k='', ex=x, ey=y, snap=false;
+    if(zh){ k='zone'; const r=zh.getBoundingClientRect(); ex=r.left+r.width/2; ey=r.top+r.height/2; snap=true; bub.style.display='none'; }
+    else if(ok){ hit.classList.add('dfHot'); F.tgt=c; const o=outcome(F.att,c); k=o.kind; const r=hit.getBoundingClientRect(); ex=r.left+r.width/2; ey=r.top+r.height/2; snap=true;
+      bub.className='k-'+k;
+      bub.innerHTML=`<div class="dfVs"><div class="dfSide ${o.mine.k}"><div class="dfNm">${esc(F.att.def.name)}</div><div class="dfPw">⚔ ${App.g.power(F.att)}</div>${hp(F.att,o.r.attDmg||0,o.r.attDies)}<div class="dfRes">${o.mine.i} ${o.mine.t}</div></div>
+        <div class="dfMid">VS</div>
+        <div class="dfSide ${o.theirs.k}"><div class="dfNm">${esc(c.def.name)}</div><div class="dfPw">⚔ ${App.g.power(c)}</div>${hp(c,o.r.defDmg||0,o.r.defDies)}<div class="dfRes">${o.theirs.i} ${o.theirs.t}</div></div></div>
+        <div class="dfVerdict">${{good:'💀 You destroy it and survive',trade:'⚖ Both creatures are destroyed',bad:'☠ Your creature is destroyed',mid:o.r.elusive?'💨 Elusive: this attack does no damage':'Neither creature is destroyed'}[k]}</div>`;
+      bub.style.display='block'; place(bub,r,sx); }
+    else if(c&&c.ctrl!==GameUI.me&&App.g.inPlay(c)&&F.act){ k='no'; bub.className='k-no'; bub.innerHTML=`<div class="dfVerdict">🚫 Can’t attack ${esc(c.def.name)}</div><div class="dfHint">${F.targets.length?'A creature with Taunt is protecting it.':'Nothing can be attacked right now.'}</div>`; bub.style.display='block'; place(bub,hit.getBoundingClientRect(),sx); }
+    else bub.style.display='none';
+    L.dataset.k=k; const col=COL[k]; L.querySelector('#dfGradEnd').setAttribute('stop-color',col); L.style.setProperty('--dfc',col);
+    const gr=L.querySelector('#dfGrad'); gr.setAttribute('x1',sx); gr.setAttribute('y1',sy); gr.setAttribute('x2',ex); gr.setAttribute('y2',ey);
+    // curved arrow from the attacker to the finger (snapped to the target's centre when over one)
+    const dist=Math.hypot(ex-sx,ey-sy); const mx=(sx+ex)/2+(ex-sx)*0.0, my=(sy+ey)/2-Math.min(120,dist*0.28);
+    const ang=Math.atan2(ey-my,ex-mx); const back=snap?34:12; const tx=ex-Math.cos(ang)*back, ty=ey-Math.sin(ang)*back;
+    const d=`M${sx},${sy} Q${mx},${my} ${tx},${ty}`;
+    for(const id of ['dfGlowP','dfPath','dfChev']) L.querySelector('#'+id).setAttribute('d',d);
+    const hd=L.querySelector('#dfHead'); hd.setAttribute('transform',`translate(${tx},${ty}) rotate(${ang*180/Math.PI})`); hd.style.display=snap&&k!=='zone'?'none':'';
+    const rt=L.querySelector('#dfRet'); rt.setAttribute('transform',`translate(${ex},${ey})`); rt.style.display=snap&&k!=='zone'?'':'none'; }
+  // the outcome card goes beside the target, on the side away from the arrow; on narrow screens, above or below the row
+  function place(bub,r,sx){ const bw=bub.offsetWidth, bh=bub.offsetHeight, W=innerWidth, H=innerHeight, cx=r.left+r.width/2;
+    // first choice: just below the enemy row, beside the arrow (not on it)
+    let y=r.bottom+12; if(y+bh>H-8) y=Math.max(8,r.top-bh-12);
+    let x; const gap=34;
+    if(cx-gap-bw>=8&&(sx<=cx||cx+gap+bw>W-8)) x=cx-gap-bw; else if(cx+gap+bw<=W-8) x=cx+gap; else x=cx<W/2?W-bw-8:8;
+    bub.style.left=Math.max(8,x)+'px'; bub.style.top=y+'px'; }
   // ----- pointer handling -----
   function down(e){ if(!on()||e.button>0||F) return; if(typeof DragPlay!=='undefined'&&DragPlay.active) return;
     const el=e.target.closest&&e.target.closest('#myLine [data-uid],#myArts [data-uid]'); if(!el) return; const uid=+el.dataset.uid;
@@ -13640,26 +13671,47 @@ const DragFight=(()=>{
   addEventListener('keydown',e=>{ if(e.key==='Escape'&&F) cancel(); });
   addEventListener('scroll',()=>{ if(F&&F.started) placeBadges(); },true);
   const css=document.createElement('style'); css.textContent=`
-    #dfLayer{position:fixed;inset:0;z-index:84;pointer-events:none}
-    #dfSvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;color:#ffd257}
-    #dfPath{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-dasharray:14 9;filter:drop-shadow(0 0 6px #000c);animation:dfDash .5s linear infinite}
-    @keyframes dfDash{to{stroke-dashoffset:-23}}
-    #dfLayer[data-k=good] #dfSvg{color:#5ee08a}#dfLayer[data-k=trade] #dfSvg{color:#ffb347}#dfLayer[data-k=bad] #dfSvg{color:#ff5d5d}#dfLayer[data-k=no] #dfSvg{color:#8a8fa8}
-    .dfZones{position:fixed;left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto;z-index:86}
-    .dfZone{min-width:120px;padding:10px 14px;border-radius:14px;border:2px dashed #7fd3ffaa;background:#0d1a2ae6;text-align:center;box-shadow:0 6px 18px #000a;transition:transform .12s,background .12s}
-    .dfZone b{display:block;font-size:15px}.dfZone span{font-size:11px;opacity:.75}
-    .dfZone.hot{transform:scale(1.08);background:#1d4a6e;border-style:solid;border-color:#bfe9ff}
-    #dfLayer[data-k=zone] #dfSvg{color:#7fd3ff}
-    #dfBubble{position:fixed;display:none;min-width:200px;max-width:280px;background:#0d1020f2;border:1px solid #ffffff2a;border-radius:12px;padding:8px 10px;box-shadow:0 8px 24px #000a;font-size:13px}
-    .dfTitle{font-weight:800;margin-bottom:4px}.dfHint{font-size:11px;opacity:.7;margin-top:4px}
-    .dfLine{display:flex;gap:8px;align-items:baseline;margin:2px 0}.dfLine span{flex:0 0 46px;font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.5px}
-    .dfLine.ok{color:#8ef0ae}.dfLine.bad{color:#ff8a8a}.dfLine.mid{color:#e8e8f0}
-    #dfLayer[data-k=good] #dfBubble{border-color:#5ee08a88}#dfLayer[data-k=bad] #dfBubble{border-color:#ff5d5d88}#dfLayer[data-k=trade] #dfBubble{border-color:#ffb34788}
-    .dfBadge{position:fixed;z-index:85;transform:translate(-50%,-60%);font-size:12px;font-weight:800;padding:2px 7px;border-radius:9px;pointer-events:none;box-shadow:0 2px 8px #000a;white-space:nowrap}
-    .dfBadge.good{background:#1f7a45;color:#eafff1}.dfBadge.trade{background:#8a5a12;color:#fff3de}.dfBadge.bad{background:#8a1f1f;color:#ffe9e9}.dfBadge.mid{background:#2a2f4a;color:#e8e8f0}
-    .dfTgt{outline:2px dashed #ffd25788;outline-offset:2px}.dfHot{outline:3px solid #ffd257!important;outline-offset:2px;transform:scale(1.06);transition:transform .12s}
-    .dfAtt{filter:brightness(1.15) drop-shadow(0 0 10px #ffd257)}
+    #dfLayer{position:fixed;inset:0;z-index:87;pointer-events:none;--dfc:#ffd257}
+    #dfSvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+    #dfGlowP{fill:none;stroke:var(--dfc);stroke-width:16;stroke-linecap:round;opacity:.45}
+    #dfPath{fill:none;stroke:url(#dfGrad);stroke-width:8;stroke-linecap:round}
+    #dfChev{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 16;opacity:.85;animation:dfDash .45s linear infinite}
+    @keyframes dfDash{to{stroke-dashoffset:-18}}
+    #dfHead path{fill:var(--dfc);stroke:#0008;stroke-width:1.5;filter:drop-shadow(0 0 6px var(--dfc))}
+    #dfRet .o{fill:none;stroke:var(--dfc);stroke-width:4;stroke-dasharray:22 9;filter:drop-shadow(0 0 8px var(--dfc));animation:dfSpin 2.4s linear infinite}
+    #dfRet .i{fill:color-mix(in srgb,var(--dfc) 22%,transparent);stroke:var(--dfc);stroke-width:2}
+    #dfRet .x{stroke:var(--dfc);stroke-width:4;stroke-linecap:round}
+    #dfRet{animation:dfPop .18s ease-out}
+    @keyframes dfSpin{to{transform:rotate(360deg)}}@keyframes dfPop{from{opacity:0}}
+    #dfBubble{position:fixed;display:none;width:272px;max-width:calc(100vw - 16px);box-sizing:border-box;background:linear-gradient(180deg,#151a35f5,#0c0f22f5);border:2px solid var(--dfc);border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px #000c,0 0 22px color-mix(in srgb,var(--dfc) 35%,transparent);font-size:13px;animation:dfIn .14s ease-out}
+    @keyframes dfIn{from{opacity:0;transform:scale(.96)}}
+    .dfVs{display:flex;align-items:stretch;gap:6px}
+    .dfSide{flex:1;min-width:0;background:#ffffff0a;border-radius:10px;padding:6px 7px}
+    .dfNm{font-weight:800;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .dfPw{font-size:11px;opacity:.75;margin:1px 0 4px}
+    .dfMid{align-self:center;font-weight:900;font-size:12px;color:var(--dfc);letter-spacing:1px}
+    .dfHp{display:flex;align-items:center;gap:5px;font-size:11px}.dfHp span{white-space:nowrap;opacity:.9}
+    .dfHpBar{flex:1;height:7px;border-radius:4px;background:#ffffff1a;display:flex;overflow:hidden}
+    .dfHpBar .keep{background:linear-gradient(90deg,#3ccf74,#7ef0a6)}.dfHpBar .lose{background:repeating-linear-gradient(45deg,#ff5d5d,#ff5d5d 3px,#b83434 3px,#b83434 6px);animation:dfBlink 1s infinite}
+    @keyframes dfBlink{50%{opacity:.45}}
+    .dfRes{margin-top:5px;font-weight:800;font-size:12px}.dfSide.ok .dfRes{color:#7ef0a6}.dfSide.bad .dfRes{color:#ff8a8a}.dfSide.mid .dfRes{color:#e8e8f0}
+    .dfVerdict{margin-top:8px;text-align:center;font-weight:800;color:var(--dfc)}
+    #dfBubble.k-no .dfVerdict{margin-top:0}.dfHint{font-size:11px;opacity:.7;margin-top:4px;text-align:center}
+    .dfBadge{position:fixed;z-index:85;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;font-size:13px;font-weight:900;padding:4px 10px 4px 6px;border-radius:999px;pointer-events:none;box-shadow:0 4px 12px #000b;white-space:nowrap;border:2px solid #ffffff55;transition:opacity .12s,transform .12s}
+    .dfBadge i{font-style:normal;font-size:15px}
+    .dfBadge.hide{opacity:0;transform:translate(-50%,-50%) scale(.8)}
+    .dfBadge.good{background:#1f7a45}.dfBadge.trade{background:#9a6514}.dfBadge.bad{background:#9a2323}.dfBadge.mid{background:#2a2f4a}
+    body.dfDragging #oppLine [data-uid]:not(.dfTgt){opacity:.38;filter:grayscale(.8)}
+    body.dfDragging #myLine [data-uid]:not(.dfAtt),body.dfDragging #hand,body.dfDragging #myArts{opacity:.55;transition:opacity .15s}
+    .dfTgt{outline:3px solid color-mix(in srgb,var(--dfc) 70%,transparent);outline-offset:3px;animation:dfPulse 1.2s ease-in-out infinite;border-radius:10px}
+    @keyframes dfPulse{50%{outline-color:color-mix(in srgb,var(--dfc) 25%,transparent)}}
+    .dfHot{outline:4px solid var(--dfc)!important;outline-offset:3px;transform:scale(1.07);transition:transform .12s;animation:none;box-shadow:0 0 26px var(--dfc)}
+    .dfAtt{transform:translateY(-6px) scale(1.05);filter:brightness(1.15) drop-shadow(0 0 12px #ffd257);transition:transform .15s}
     .dfArmed{transform:scale(1.07);transition:transform .15s;filter:drop-shadow(0 0 8px #ffd257)}
+    .dfZones{position:fixed;right:10px;display:flex;flex-direction:column;gap:10px;pointer-events:auto;z-index:88;animation:dfIn .15s ease-out}
+    .dfZone{width:92px;padding:10px 6px;border-radius:16px;border:2px dashed #7fd3ffaa;background:#0d1a2ae8;text-align:center;box-shadow:0 6px 18px #000a;transition:transform .12s,background .12s}
+    .dfZone i{display:block;font-style:normal;font-size:26px;line-height:1.1}.dfZone b{display:block;font-size:14px}.dfZone span{font-size:11px;opacity:.75}
+    .dfZone.hot{transform:scale(1.1);background:#1d4a6e;border-style:solid;border-color:#bfe9ff;box-shadow:0 0 22px #7fd3ff88}
     body.dfDragging #myLine [data-uid],body.dfDragging #oppLine [data-uid]{touch-action:none}
     body.dfDragging{user-select:none;-webkit-user-select:none}`;
   document.head.appendChild(css);

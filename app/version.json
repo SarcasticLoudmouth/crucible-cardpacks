@@ -1,11 +1,11 @@
 {
- "version": 106,
- "build": "v106",
+ "version": 107,
+ "build": "v107",
  "date": "2026-12-21",
- "notes": "Combined trophy pop-ups, playmat preview, drag to reap/use, online thinking + rematch deck swap, puzzle next-unsolved and streak",
+ "notes": "Nicer drag-to-attack visuals",
  "file": "index.html",
- "size": 10601867,
- "sha256": "32932f93e2ceb30315faf24e45649ea88ef563a753f2c883fb3c364a4e1d8fe1",
+ "size": 10607366,
+ "sha256": "395085b915ad36f1e0d1652a31817292b8cd4c1951907babe3def8b86018bebe",
  "minShell": 0,
  "android": {
   "shell": 5,
