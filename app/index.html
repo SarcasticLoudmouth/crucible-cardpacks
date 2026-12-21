@@ -9305,7 +9305,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v104';
+const BUILD_ID='v105';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9413,6 +9413,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+{v:'v105',d:'2026-12-21',notes:["Fixed: after choosing a puzzle playmat (or puzzle key style / victory effect), the Playmat tab in Customize could not be opened again."]},
 {v:'v104',d:'2026-12-20',notes:["Online: joining keeps knocking every few seconds until the host answers, so a host who stepped away to share the invite link is found as soon as they come back.", "Online: the host’s app reconnects to the matchmaking server when you return to it, and the room screen shows whether it is connected. Both screens show your app version, since both players need the same one."]},
 {v:'v103',d:'2026-12-20',notes:["Online: fixed joining getting stuck on “Joining… connecting” when the two devices can’t link directly (e.g. app and browser on different networks). Big messages are now sent in small pieces through the relay.", "Online: the host now sees when someone is joining (“Sam is joining… receiving their deck 60%”), and the joining player sees each step, with advice if it stalls. Different app versions are flagged straight away."]},
 {v:'v102',d:'2026-12-19',notes:["Drag to attack: hold one of your ready creatures and drag it onto an enemy creature to fight (mouse: press and drag; touch: hold a moment, then drag). While dragging, every enemy you can attack shows the result (Kill, Trade, Yours dies, or damage), and the one under your finger shows exactly what happens to both creatures. Creatures protected by Taunt say so."]},
@@ -10383,7 +10384,6 @@ const Cos=typeof App==='undefined'?null:(()=>{
     {id:'sky',name:'Skyward Hunt',req:V('hunt'),bg:'radial-gradient(40% 18% at 20% 25%,#ffffff1a,transparent 70%),radial-gradient(35% 14% at 75% 60%,#ffffff14,transparent 70%),radial-gradient(30% 12% at 40% 85%,#ffffff10,transparent 70%),linear-gradient(180deg,#123a6b,#0b1d3d 60%,#1d1238)'},
     {id:'vault',name:'Vault Steel',req:V('heist'),bg:'radial-gradient(circle,#ffffff22 1.5px,transparent 2px) 0 0/34px 34px,repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 68px),linear-gradient(160deg,#1a1f26,#0d1116)'},
     {id:'core',name:'Forgemind Core',req:V('forgemind'),bg:'linear-gradient(#36ffb00c 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#36ffb00c 1px,transparent 1px) 0 0/40px 40px,radial-gradient(60% 50% at 50% 50%,#0f5a3f66,transparent 70%),linear-gradient(180deg,#03110c,#061a14)'},
-  ,
     {id:'pgrid',name:'Puzzle Grid',req:A('pz1'),bg:'linear-gradient(#7ee0810d 1px,transparent 1px) 0 0/36px 36px,linear-gradient(90deg,#7ee0810d 1px,transparent 1px) 0 0/36px 36px,radial-gradient(70% 50% at 50% 40%,#1f5a3a55,transparent 70%),linear-gradient(180deg,#0d1f17,#08120d)'},
     {id:'mastermind',name:'Mastermind',req:A('pzall'),bg:'repeating-conic-gradient(from 45deg at 50% 50%,#c77dff0c 0deg 15deg,transparent 15deg 30deg),radial-gradient(60% 45% at 50% 45%,#5a2b8a66,transparent 70%),linear-gradient(180deg,#1a0f2a,#0c0714)'}];
   const KEYS=[
@@ -10395,7 +10395,6 @@ const Cos=typeof App==='undefined'?null:(()=>{
     {id:'core',name:'Hex Core',g:'⬢',req:V('forgemind'),anim:'spin',txt:1},
     {id:'spirit',name:'Spirit Key',g:'✧',req:V('gormangeist'),anim:'fade',txt:1},
     {id:'storm',name:'Storm Sigil',g:'ϟ',req:A('wipe'),anim:'burst',txt:1},
-  ,
     {id:'piece',name:'Puzzle Piece',g:'🧩',req:A('pzch4'),anim:'spin'}];
   const FLAIR=[
     {id:'sparkle',name:'Sparkles',req:null},
@@ -10407,7 +10406,6 @@ const Cos=typeof App==='undefined'?null:(()=>{
     {id:'ghosts',name:'Ghost Parade',req:V('gormangeist')},
     {id:'bubbles',name:'Deep Bubbles',req:V('abyssal')},
     {id:'crown',name:'Golden Crown',req:A('legendary')},
-  ,
     {id:'pieces',name:'Falling Pieces',req:A('pzstars')}];
   // the 8 basic emotes are always available; these are unlocked (indices continue Online.EMOTES)
   const EMO_REQ={8:A('online'),9:A('legendary'),10:V('gormangeist'),11:A('quick'),12:A('vault'),13:A('heroic'),14:V('keyraken'),15:A('rich'),16:A('comeback'),17:A('flawless')};
@@ -10425,7 +10423,7 @@ const Cos=typeof App==='undefined'?null:(()=>{
   const advBeaten=()=>store.get('kf_ach_adv',{});
   const ok=r=>!r||(r.ach?!!Ach.got()[r.ach]:r.adv?!!advBeaten()[r.adv]:false);
   const reqText=r=>!r?'':r.ach?((Ach.LIST.find(a=>a.id===r.ach)||{}).desc||r.ach):`Beat ${ADVN(r.adv)}.`;
-  const get=(L,id)=>L.find(x=>x.id===id)||L[0];
+  const get=(L,id)=>L.find(x=>x&&x.id===id)||L[0];
   const mat=()=>{ const m=get(MATS,sel().mat); return ok(m.req)?m:MATS[0]; };
   const keyStyle=id=>{ const k=get(KEYS,id||sel().key); return (id||ok(k.req))?k:KEYS[0]; };
   const flair=()=>{ const f=get(FLAIR,sel().flair); return ok(f.req)?f:FLAIR[0]; };

@@ -1,11 +1,11 @@
 {
- "version": 104,
- "build": "v104",
- "date": "2026-12-20",
- "notes": "Online: guest keeps knocking, host reconnects on return, versions shown",
+ "version": 105,
+ "build": "v105",
+ "date": "2026-12-21",
+ "notes": "Fix: Customize playmat tab after choosing a puzzle playmat",
  "file": "index.html",
- "size": 10590617,
- "sha256": "22275a5e84abe7584938a273d0edd013348d45149821d0bbfc3029224b563dee",
+ "size": 10590780,
+ "sha256": "2beb1912f9c2605d7695c28749b94cfd570725f281c53b8437304c4eb4d58276",
  "minShell": 0,
  "android": {
   "shell": 5,
