@@ -5276,6 +5276,7 @@ const Prophecy=(()=>{
     return d._fateAbs=ab; }
   async function fulfill(g,O,pr){ const A=g.opp(O); const c=pr.under; pr.under=null; pr.active=false; pr.named=null; if(!c) return;
     g.log(`🔮 ${O.name}'s prophecy “${pr.name}” is fulfilled — it reveals ${c.def.name}.`,'house');
+    try{ if(typeof GameUI!=='undefined'&&g===GameUI.g&&O.id===GameUI.me&&!GameUI.replay&&typeof More!=='undefined') More.Ach.unlock('prophet'); }catch(e){}
     await g.fx({type:'banner',t:'🔮 '+pr.name,sub:`Fulfilled — reveals ${c.def.name}`});
     const abs=fateAbilities(c);
     if(abs.length){ g.log(`Fate (${c.def.name}): ${(c.def.fateText||'').replace(/^fate:\s*/i,'')}`); for(const ab of abs){ try{ await g.runAbility(ab,{p:A,self:c,fate:true}); }catch(e){ console.warn('fate',e); } } }
@@ -9306,7 +9307,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v107';
+const BUILD_ID='v108';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9414,6 +9415,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+{v:'v108',d:'2026-12-22',notes:["12 new trophies: Bountiful Harvest, Titan, Swarm, Colossus, Prophet, Legion, Pacifist, Fully Armed, Speedrunner, Marathon, Vault Champion and Dragon’s Hoard — each with its own themed unlocks.", "Every trophy now unlocks something, and every unlock is unique (152 in all): new playmats (Harvest Fields, Colossus Ruins, Endless Night, Treasure Hoard), key styles (Oracle Eye, Comet, Vault Seal), victory effects (Feather Storm, Stolen Gold, Ink Cloud, Circuit Sparks, Peace Petals, The Swarm, Meteor Shower), banners, avatars and titles.", "Key styles redrawn so each looks different: faceted Æmber Gem, ringed Archon Star, circuit Hex Core, floating Spirit Key ghost, plus new Crown and Storm Sigil icons. Bigger previews in Customize.", "Playmats that looked alike were redone (Starfield, Keyraken’s Lair, Skyward Hunt, Puzzle Grid, Mastermind). Victory effects now show an icon."]},
 {v:'v107',d:'2026-12-21',notes:["Drag to attack looks and reads better: a glowing curved arrow that snaps onto the target with a spinning reticle, coloured by the result (green kill, orange trade, red you lose it). Other creatures dim so the ones you can attack stand out.", "The outcome card shows both creatures side by side with health bars (e.g. 6 → 1) and a clear verdict, placed beside the arrow instead of on it. Reap/Use drop zones sit at the side of the board."]},
 {v:'v106',d:'2026-12-21',notes:["Trophies earned close together now share one pop-up (compact list when there are many), instead of several in a row.", "Customize → Playmat: a preview board at the top. Hover or tap any playmat, even locked ones, to see it.", "Drag to reap and use: while dragging a creature or artifact, drop zones appear for 🌾 Reap, ✋ Use and 💫 Remove stun, alongside enemy creatures to attack.", "Online: “… is thinking” indicator on the opponent’s turn (shows which card they’re looking at), and you can change deck before a rematch.", "Puzzles: “Next unsolved” button, the end-of-puzzle button goes to the next unsolved one, and the home button shows your daily streak 🔥 and a dot when today’s daily puzzle is waiting."]},
 {v:'v105',d:'2026-12-21',notes:["Fixed: after choosing a puzzle playmat (or puzzle key style / victory effect), the Playmat tab in Customize could not be opened again."]},
@@ -10142,6 +10144,10 @@ const Ach=(()=>{
     ['bigturn','🌪','Big turn','Play 6 or more cards in one turn.'],['wipe','💥','Board wipe','Destroy 3 enemy creatures in one turn.'],['slayer','🗡','Slayer','Destroy 8 enemy creatures in one game.'],
     ['flawless','🛡','Flawless','Win before your opponent forges a single key.'],['comeback','🔥','Comeback','Win after being 0 keys to 2.'],
     ['houses','🏛','House master','Win with decks of 10 different houses.'],['games50','📅','Regular','Finish 50 games.'],['saved','💾','Collector','Save 3 random decks.'],
+    ['harvest','🌾','Bountiful Harvest','Reap 4 times in one turn.'],['titan','🦖','Titan','Have a creature with 10 or more power.'],['swarm','🐜','Swarm','Have 8 creatures in play at once.'],
+    ['colossus','🗿','Colossus','Play a gigantic creature.'],['prophet','🔮','Prophet','Fulfil one of your prophecies.'],['legion','👥','Legion','Have 4 token creatures in play at once.'],
+    ['pacifist','🕊','Pacifist','Win without destroying an enemy creature.'],['armory','⚒','Fully Armed','Give one creature 2 upgrades.'],['speedrun','☄','Speedrunner','Win on your 6th turn or earlier.'],
+    ['marathon','🌙','Marathon','Win a game that lasts 15 or more of your turns.'],['vaultchamp','🏆','Vault Champion','Finish a whole Vault Run.'],['hoard20','👑','Dragon’s Hoard','Hold 20 or more Æmber at once.'],
   ].map(([id,icon,name,desc])=>({id,icon,name,desc}));
   const got=()=>store.get('kf_ach',{}); const prog=()=>store.get('kf_ach_prog',{});
   let newly=[], T=null;
@@ -10153,7 +10159,11 @@ const Ach=(()=>{
     if(ev.type==='play'&&ev.p&&ev.p.id===me&&!(App.cur&&App.cur.adv&&false)){ T.turnPlays++; if(T.turnPlays>=6) unlock('bigturn'); }
     if(ev.type==='destroy'&&ev.c&&ev.c.ctrl!==me&&ev.c.def&&ev.c.def.type==='Creature'){ T.kills++; T.turnKills++; if(T.turnKills>=3&&g.cur===me&&!(App.cur&&App.cur.adv)) unlock('wipe'); if(T.kills>=8) unlock('slayer'); }
     if(ev.type==='forge'&&ev.p&&ev.p.id===me&&(ev.p.turns||Math.ceil(g.turn/2))<=2) unlock('fastkey');
-    const p=g.p[me], o=g.p[1-me]; if(p&&p.aember>=12) unlock('rich'); if(p&&o&&p.keys===0&&o.keys>=2) T.comeback=true; }
+    if(ev.type==='reap'&&ev.c&&ev.c.ctrl===me&&g.cur===me){ T.turnReaps=(T.lastReapTurn===g.turn?(T.turnReaps||0):0)+1; T.lastReapTurn=g.turn; if(T.turnReaps>=4) unlock('harvest'); }
+    if(ev.type==='play'&&ev.p&&ev.p.id===me&&ev.c&&ev.c.def&&(ev.c.def.origDefs||ev.c.gigPartner)) unlock('colossus');
+    { const P0=g.p[me]; if(P0&&P0.line){ if(P0.line.length>=8) unlock('swarm'); if(P0.line.filter(c=>c.isTokenInst).length>=4) unlock('legion');
+        for(const c of P0.line){ if(g.power(c)>=10) unlock('titan'); if(c.upgrades&&c.upgrades.length>=2) unlock('armory'); } } }
+    const p=g.p[me], o=g.p[1-me]; if(p&&p.aember>=12) unlock('rich'); if(p&&p.aember>=20) unlock('hoard20'); if(p&&o&&p.keys===0&&o.keys>=2) T.comeback=true; }
   function end(P,win,g,mode){ if(!P) return; try{ count('games',1); if((prog().games||0)>=50) unlock('games50'); if(!win) return;
     const me=P.online?P.seat:0; unlock('first');
     if(mode==='duel'&&P.tier&&!P.online&&!P.quick) unlock(P.tier);
@@ -10161,6 +10171,8 @@ const Ach=(()=>{
     if(mode==='online'){ unlock('online'); if(count('onlineWins',1)>=5) unlock('online5'); }
     if(mode==='vault') unlock('vault');
     if(P.sealed) unlock('sealed'); if(P.quick) unlock('quick'); if(P.fresh&&!P.sealed&&!P.online) unlock('fresh');
+    if(g){ const pt=(g.p[me]&&g.p[me].turns)||Math.ceil(g.turn/2); if(pt<=6) unlock('speedrun'); if(pt>=15) unlock('marathon'); if(T&&T.kills===0&&!(App.cur&&App.cur.pzMode)) unlock('pacifist'); }
+    if(mode==='vault') setTimeout(()=>{ try{ if((store.get('kf_rogue_best',{}).victories||0)>=1) unlock('vaultchamp'); }catch(e){} },1500);
     if(g&&!P.quick){ const o=g.p[1-me]; if(o&&o.keys===0) unlock('flawless'); if(T&&T.comeback) unlock('comeback');
       const d=P.online?(me===1?P.opp:P.deck):P.deck; if(d&&d.houses){ const H=store.get('kf_ach_houses',{}); d.houses.forEach(h=>H[h]=1); store.set('kf_ach_houses',H); if(Object.keys(H).length>=10) unlock('houses'); } }
   }catch(e){ console.warn('ach',e); } }
@@ -10389,16 +10401,20 @@ const Cos=typeof App==='undefined'?null:(()=>{
     {id:'aember',name:'Æmber Glow',req:A('first'),bg:'radial-gradient(60% 40% at 20% 30%,#f2a93b33,transparent 70%),radial-gradient(50% 35% at 80% 75%,#ffcf6b2b,transparent 70%),radial-gradient(120% 80% at 50% 50%,#2a1a08,#0b0a14)'},
     {id:'forge',name:'Forge Embers',req:A('fastkey'),bg:'radial-gradient(2px 2px at 12% 22%,#ff9a3c,transparent),radial-gradient(2px 2px at 68% 14%,#ffb35c,transparent),radial-gradient(1.5px 1.5px at 38% 62%,#ff7b2e,transparent),radial-gradient(2px 2px at 86% 48%,#ffa24a,transparent),radial-gradient(1.5px 1.5px at 24% 84%,#ff8a3a,transparent),radial-gradient(90% 50% at 50% 110%,#a8320f88,transparent 70%),linear-gradient(180deg,#160a0a,#2a0e06)',size:'220px 220px,260px 260px,180px 180px,240px 240px,200px 200px,100% 100%,100% 100%'},
     {id:'arena',name:'Online Arena',req:A('online'),bg:'linear-gradient(180deg,#ff3b3b1f 0%,transparent 45%,transparent 55%,#3b8bff24 100%),repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 48px),linear-gradient(180deg,#120c22,#0a1230)'},
-    {id:'stars',name:'Starfield',req:A('houses'),bg:'radial-gradient(1px 1px at 10% 20%,#fff,transparent),radial-gradient(1px 1px at 30% 70%,#cfe3ff,transparent),radial-gradient(1.5px 1.5px at 55% 35%,#fff,transparent),radial-gradient(1px 1px at 75% 80%,#ffe9c4,transparent),radial-gradient(1px 1px at 90% 15%,#fff,transparent),radial-gradient(70% 60% at 70% 30%,#3b2a7a55,transparent),linear-gradient(180deg,#05060f,#0d0b24)',size:'180px 180px,230px 230px,300px 300px,260px 260px,200px 200px,100% 100%,100% 100%'},
+    {id:'stars',name:'Starfield',req:A('houses'),bg:'radial-gradient(1px 1px at 8% 14%,#fff,transparent),radial-gradient(1.5px 1.5px at 22% 64%,#fff,transparent),radial-gradient(1px 1px at 34% 28%,#cfe3ff,transparent),radial-gradient(2px 2px at 47% 52%,#fff,transparent),radial-gradient(1px 1px at 58% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 66% 74%,#ffe9c4,transparent),radial-gradient(1px 1px at 79% 38%,#fff,transparent),radial-gradient(2px 2px at 90% 66%,#cfe3ff,transparent),radial-gradient(1px 1px at 14% 88%,#fff,transparent),radial-gradient(1px 1px at 72% 92%,#fff,transparent),radial-gradient(45% 35% at 30% 40%,#6a3fd055,transparent 70%),radial-gradient(40% 30% at 75% 60%,#2f7ad055,transparent 70%),linear-gradient(180deg,#0a0820,#120a2e)',size:'180px 180px,230px 230px,300px 300px,260px 260px,200px 200px,100% 100%,100% 100%'},
     {id:'legend',name:'Legendary Gold',req:A('legendary'),bg:'repeating-conic-gradient(from 0deg at 50% 50%,#f2c14e10 0deg 6deg,transparent 6deg 18deg),radial-gradient(60% 50% at 50% 50%,#6b4c1188,transparent 70%),linear-gradient(180deg,#0c0904,#1a1206)'},
     {id:'mansion',name:'Haunted Mansion',req:V('gormangeist'),bg:'radial-gradient(circle at 50% 50%,#ffffff08 18%,transparent 19%) 0 0/46px 46px,radial-gradient(circle at 50% 50%,#b45cff10 30%,transparent 32%) 23px 23px/46px 46px,linear-gradient(180deg,#1b0d1e,#2a1020)'},
     {id:'deep',name:'Abyssal Deep',req:V('abyssal'),bg:'repeating-radial-gradient(ellipse at 50% 120%,#1ec8d00d 0 2px,transparent 2px 38px),radial-gradient(80% 60% at 50% 0%,#0f6b8a55,transparent 70%),linear-gradient(180deg,#031a24,#020a14)'},
-    {id:'kraken',name:'Keyraken’s Lair',req:V('keyraken'),bg:'radial-gradient(6px 6px at 20% 80%,#7fe4ff22,transparent),radial-gradient(4px 4px at 70% 60%,#7fe4ff1c,transparent),radial-gradient(8px 8px at 45% 30%,#7fe4ff14,transparent),radial-gradient(100% 70% at 50% 100%,#3b1a5a66,transparent),linear-gradient(180deg,#06102a,#130a2a)',size:'160px 200px,210px 170px,260px 240px,100% 100%,100% 100%'},
-    {id:'sky',name:'Skyward Hunt',req:V('hunt'),bg:'radial-gradient(40% 18% at 20% 25%,#ffffff1a,transparent 70%),radial-gradient(35% 14% at 75% 60%,#ffffff14,transparent 70%),radial-gradient(30% 12% at 40% 85%,#ffffff10,transparent 70%),linear-gradient(180deg,#123a6b,#0b1d3d 60%,#1d1238)'},
+    {id:'kraken',name:'Keyraken’s Lair',req:V('keyraken'),bg:'radial-gradient(ellipse 70% 14% at 10% 88%,#05020acc,transparent 72%),radial-gradient(ellipse 55% 12% at 92% 14%,#05020acc,transparent 72%),radial-gradient(ellipse 40% 10% at 70% 70%,#05020a99,transparent 72%),radial-gradient(3px 3px at 22% 30%,#ff7ad9aa,transparent),radial-gradient(2px 2px at 64% 42%,#ff7ad999,transparent),radial-gradient(3px 3px at 82% 78%,#c77dffaa,transparent),radial-gradient(2px 2px at 38% 76%,#ff7ad988,transparent),radial-gradient(70% 60% at 50% 50%,#4a1a5a88,transparent 75%),linear-gradient(180deg,#14061e,#0a0412)',size:'160px 200px,210px 170px,260px 240px,100% 100%,100% 100%'},
+    {id:'sky',name:'Skyward Hunt',req:V('hunt'),bg:'radial-gradient(40% 14% at 20% 28%,#ffffff55,transparent 70%),radial-gradient(35% 12% at 75% 55%,#ffffff40,transparent 70%),radial-gradient(30% 10% at 40% 82%,#ffffff33,transparent 70%),linear-gradient(180deg,#3d7fc6 0%,#7fb6e6 55%,#f2b27a 100%)'},
     {id:'vault',name:'Vault Steel',req:V('heist'),bg:'radial-gradient(circle,#ffffff22 1.5px,transparent 2px) 0 0/34px 34px,repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 68px),linear-gradient(160deg,#1a1f26,#0d1116)'},
     {id:'core',name:'Forgemind Core',req:V('forgemind'),bg:'linear-gradient(#36ffb00c 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#36ffb00c 1px,transparent 1px) 0 0/40px 40px,radial-gradient(60% 50% at 50% 50%,#0f5a3f66,transparent 70%),linear-gradient(180deg,#03110c,#061a14)'},
-    {id:'pgrid',name:'Puzzle Grid',req:A('pz1'),bg:'linear-gradient(#7ee0810d 1px,transparent 1px) 0 0/36px 36px,linear-gradient(90deg,#7ee0810d 1px,transparent 1px) 0 0/36px 36px,radial-gradient(70% 50% at 50% 40%,#1f5a3a55,transparent 70%),linear-gradient(180deg,#0d1f17,#08120d)'},
-    {id:'mastermind',name:'Mastermind',req:A('pzall'),bg:'repeating-conic-gradient(from 45deg at 50% 50%,#c77dff0c 0deg 15deg,transparent 15deg 30deg),radial-gradient(60% 45% at 50% 45%,#5a2b8a66,transparent 70%),linear-gradient(180deg,#1a0f2a,#0c0714)'}];
+    {id:'pgrid',name:'Puzzle Grid',req:A('pz1'),bg:'conic-gradient(#3b4fb833 25%,transparent 0 50%,#3b4fb833 0 75%,transparent 0) 0 0/64px 64px,radial-gradient(70% 50% at 50% 40%,#2a3a8a55,transparent 70%),linear-gradient(180deg,#121735,#0b0e22)'},
+    {id:'harvest',name:'Harvest Fields',req:A('harvest'),bg:'repeating-linear-gradient(100deg,#e8b44a14 0 3px,transparent 3px 22px),repeating-linear-gradient(80deg,#f2d27a0c 0 2px,transparent 2px 30px),radial-gradient(70% 40% at 50% 100%,#8a5a1a66,transparent 70%),linear-gradient(180deg,#1c1608,#2a1d08 70%,#3a2709)'},
+    {id:'ruins',name:'Colossus Ruins',req:A('colossus'),bg:'linear-gradient(#00000033 2px,transparent 2px) 0 0/120px 60px,linear-gradient(90deg,#00000033 2px,transparent 2px) 0 0/120px 60px,linear-gradient(90deg,#00000026 2px,transparent 2px) 60px 30px/120px 60px,radial-gradient(60% 50% at 50% 40%,#7a706033,transparent 70%),linear-gradient(180deg,#2a2620,#18150f)'},
+    {id:'night',name:'Endless Night',req:A('marathon'),bg:'radial-gradient(70px 70px at 82% 18%,#f4f1dd 45%,#f4f1dd55 52%,transparent 70%),radial-gradient(1px 1px at 15% 30%,#fff,transparent),radial-gradient(1px 1px at 40% 15%,#fff,transparent),radial-gradient(1px 1px at 60% 45%,#cfe3ff,transparent),radial-gradient(1px 1px at 25% 70%,#fff,transparent),linear-gradient(180deg,#05081a,#0d1634 60%,#141c3a)'},
+    {id:'hoard',name:'Treasure Hoard',req:A('vaultchamp'),bg:'radial-gradient(circle at 30% 30%,#ffe08a 0 4px,#c9902a 5px 7px,transparent 8px) 0 0/44px 40px,radial-gradient(circle at 30% 30%,#ffd770 0 3px,#b07a1e 4px 6px,transparent 7px) 22px 20px/44px 40px,radial-gradient(80% 60% at 50% 100%,#8a5a0f88,transparent 70%),linear-gradient(180deg,#140d04,#241604)'},
+    {id:'mastermind',name:'Mastermind',req:A('pzall'),bg:'repeating-radial-gradient(circle at 50% 50%,#e05cff14 0 2px,transparent 2px 26px),radial-gradient(40% 35% at 50% 50%,#b04cff55,transparent 70%),linear-gradient(180deg,#1e0a28,#0c0614)'}];
   const KEYS=[
     {id:'classic',name:'Classic',g:'🔑',req:null,anim:'pop'},
     {id:'ancient',name:'Ancient Key',g:'🗝',req:A('vault'),anim:'spin'},
@@ -10408,7 +10424,13 @@ const Cos=typeof App==='undefined'?null:(()=>{
     {id:'core',name:'Hex Core',g:'⬢',req:V('forgemind'),anim:'spin',txt:1},
     {id:'spirit',name:'Spirit Key',g:'✧',req:V('gormangeist'),anim:'fade',txt:1},
     {id:'storm',name:'Storm Sigil',g:'ϟ',req:A('wipe'),anim:'burst',txt:1},
-    {id:'piece',name:'Puzzle Piece',g:'🧩',req:A('pzch4'),anim:'spin'}];
+    {id:'piece',name:'Puzzle Piece',g:'🧩',req:A('pzch4'),anim:'spin'},
+    {id:'oracle',name:'Oracle Eye',g:'👁',req:A('prophet'),anim:'fade',txt:1},
+    {id:'comet',name:'Comet',g:'☄',req:A('speedrun'),anim:'burst',txt:1},
+    {id:'seal',name:'Vault Seal',g:'⊛',req:A('vaultchamp'),anim:'spin',txt:1}];
+  const KICON=Object.assign({"crown": "<svg class=\"kIco\" viewBox=\"0 0 24 24\"><path d=\"M3 18 2 7l5.5 4.5L12 4l4.5 7.5L22 7l-1 11z\" fill=\"currentColor\" stroke=\"#0007\" stroke-width=\".8\" stroke-linejoin=\"round\"/><rect x=\"3\" y=\"18.6\" width=\"18\" height=\"2.6\" rx=\".8\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"13.5\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"7.2\" cy=\"15\" r=\"1\" fill=\"#fff\" opacity=\".8\"/><circle cx=\"16.8\" cy=\"15\" r=\"1\" fill=\"#fff\" opacity=\".8\"/></svg>", "storm": "<svg class=\"kIco\" viewBox=\"0 0 24 24\"><path d=\"M5 9.5a4.5 4.5 0 0 1 8.6-1.8A3.6 3.6 0 1 1 18 13H6.4A3.3 3.3 0 0 1 5 9.5z\" fill=\"currentColor\" opacity=\".45\"/><path d=\"M13.5 10 8.5 17h3.6l-1.6 6 6-8.4h-3.7l1.9-4.6z\" fill=\"currentColor\" stroke=\"#fff\" stroke-width=\".8\" stroke-linejoin=\"round\"/></svg>", "oracle": "<svg class=\"kIco\" viewBox=\"0 0 24 24\"><path d=\"M1.5 12S6 4.8 12 4.8 22.5 12 22.5 12 18 19.2 12 19.2 1.5 12 1.5 12z\" fill=\"#0006\" stroke=\"currentColor\" stroke-width=\"1.6\"/><circle cx=\"12\" cy=\"12\" r=\"4.6\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"2\" fill=\"#0b0d1a\"/><circle cx=\"13.6\" cy=\"10.4\" r=\".9\" fill=\"#fff\"/><path d=\"M12 1v2.2M5 3.6l1.2 1.8M19 3.6l-1.2 1.8\" stroke=\"currentColor\" stroke-width=\"1.2\" stroke-linecap=\"round\"/></svg>", "comet": "<svg class=\"kIco\" viewBox=\"0 0 24 24\"><path d=\"M2 3.5 14 12.4 11.6 14.8z\" fill=\"currentColor\" opacity=\".35\"/><path d=\"M5 2l11.8 10.6-2.2 2.2z\" fill=\"currentColor\" opacity=\".6\"/><circle cx=\"16.8\" cy=\"15.6\" r=\"5\" fill=\"currentColor\"/><circle cx=\"15.4\" cy=\"14.2\" r=\"1.6\" fill=\"#fff\" opacity=\".85\"/></svg>", "seal": "<svg class=\"kIco\" viewBox=\"0 0 24 24\"><rect x=\"2\" y=\"2\" width=\"20\" height=\"20\" rx=\"3\" fill=\"#0006\" stroke=\"currentColor\" stroke-width=\"1.8\"/><circle cx=\"5\" cy=\"5\" r=\".9\" fill=\"currentColor\"/><circle cx=\"19\" cy=\"5\" r=\".9\" fill=\"currentColor\"/><circle cx=\"5\" cy=\"19\" r=\".9\" fill=\"currentColor\"/><circle cx=\"19\" cy=\"19\" r=\".9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"5.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><path d=\"M12 6.8v10.4M7.5 9.4l9 5.2M16.5 9.4l-9 5.2\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><circle cx=\"12\" cy=\"12\" r=\"1.6\" fill=\"#fff\"/><rect x=\"20\" y=\"9\" width=\"2.4\" height=\"6\" rx=\"1\" fill=\"currentColor\"/></svg>"},{"gem": "<svg class=\"kIco\" viewBox=\"0 0 24 24\"><path d=\"M6.5 3h11L22 9.2 12 22 2 9.2z\" fill=\"currentColor\"/><path d=\"M2 9.2h20M6.5 3 9 9.2 12 3l3 6.2L17.5 3M9 9.2 12 22l3-12.8\" fill=\"none\" stroke=\"#0007\" stroke-width=\".9\" stroke-linejoin=\"round\"/><path d=\"M7 4.2h3.4L8.4 8.4H4z\" fill=\"#fff\" opacity=\".55\"/></svg>", "star": "<svg class=\"kIco\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-dasharray=\"2.2 1.6\"/><path d=\"M12.00,2.80 L13.30,8.86 L18.51,5.49 L15.14,10.70 L21.20,12.00 L15.14,13.30 L18.51,18.51 L13.30,15.14 L12.00,21.20 L10.70,15.14 L5.49,18.51 L8.86,13.30 L2.80,12.00 L8.86,10.70 L5.49,5.49 L10.70,8.86 Z\" fill=\"currentColor\" stroke=\"#0006\" stroke-width=\".5\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\" fill=\"#fff\"/></svg>", "core": "<svg class=\"kIco\" viewBox=\"0 0 24 24\"><path d=\"M12 1.6l9 5.2v10.4l-9 5.2-9-5.2V6.8z\" fill=\"#0005\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 7.2l4.2 2.4v4.8L12 16.8l-4.2-2.4V9.6z\" fill=\"currentColor\" opacity=\".55\"/><path d=\"M12 1.6v5.6M21 6.8l-4.8 2.8M21 17.2l-4.8-2.8M12 22.4v-5.6M3 17.2l4.8-2.8M3 6.8l4.8 2.8\" stroke=\"currentColor\" stroke-width=\"1.1\"/><circle cx=\"12\" cy=\"12\" r=\"2.3\" fill=\"#fff\" class=\"kCore\"/></svg>", "spirit": "<svg class=\"kIco\" viewBox=\"0 0 24 24\"><path d=\"M4.6 21.5V11a7.4 7.4 0 0 1 14.8 0v10.5l-2.5-1.8-2.4 1.8-2.5-1.8-2.5 1.8-2.4-1.8z\" fill=\"currentColor\" fill-opacity=\".45\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><ellipse cx=\"9.4\" cy=\"11.2\" rx=\"1.3\" ry=\"1.8\" fill=\"#0b0d1a\"/><ellipse cx=\"14.6\" cy=\"11.2\" rx=\"1.3\" ry=\"1.8\" fill=\"#0b0d1a\"/><path d=\"M7 7.5c1-1.6 2.6-2.4 4-2.5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1\" opacity=\".6\" stroke-linecap=\"round\"/></svg>"});
+  const kg=s=>KICON[s.id]||s.g;
+  const FLICO={sparkle:'✨',confetti:'🎊',aember:'🟠',keys:'🔑',fireworks:'🎆',lightning:'⚡',ghosts:'👻',bubbles:'🫧',crown:'👑',pieces:'🧩',feathers:'🪶',coins:'🪙',ink:'🦑',circuit:'🔌',petals:'🌸',swarm:'🐜',meteor:'☄'};
   const FLAIR=[
     {id:'sparkle',name:'Sparkles',req:null},
     {id:'confetti',name:'Confetti',req:A('first')},
@@ -10419,17 +10441,31 @@ const Cos=typeof App==='undefined'?null:(()=>{
     {id:'ghosts',name:'Ghost Parade',req:V('gormangeist')},
     {id:'bubbles',name:'Deep Bubbles',req:V('abyssal')},
     {id:'crown',name:'Golden Crown',req:A('legendary')},
-    {id:'pieces',name:'Falling Pieces',req:A('pzstars')}];
+    {id:'pieces',name:'Falling Pieces',req:A('pzstars')},
+    {id:'feathers',name:'Feather Storm',req:V('hunt')},
+    {id:'coins',name:'Stolen Gold',req:V('heist')},
+    {id:'ink',name:'Ink Cloud',req:V('keyraken')},
+    {id:'circuit',name:'Circuit Sparks',req:V('forgemind')},
+    {id:'petals',name:'Peace Petals',req:A('pacifist')},
+    {id:'swarm',name:'The Swarm',req:A('swarm')},
+    {id:'meteor',name:'Meteor Shower',req:A('speedrun')}];
   // the 8 basic emotes are always available; these are unlocked (indices continue Online.EMOTES)
   const EMO_REQ={8:A('online'),9:A('legendary'),10:V('gormangeist'),11:A('quick'),12:A('vault'),13:A('heroic'),14:V('keyraken'),15:A('rich'),16:A('comeback'),17:A('flawless')};
   const AVATARS=[['🧙',null],['🦉',null],['🐺',null],['🦊',null],['🐉',null],['🤖',null],['👽',null],['🦁',null],['🐙',null],['⚔',null],['🛡',null],['🔮',null],
-    ['👻',V('gormangeist')],['🦑',V('keyraken')],['🦅',V('hunt')],['🕵',V('heist')],['🧠',V('forgemind')],['🐋',V('abyssal')],['👑',A('legendary')],['💀',A('slayer')],['🔥',A('comeback')],['⚡',A('quick')],['💎',A('rich')],['🏆',A('advall')],['🎓',A('tutorial')],['🧩',A('pz1')]];
+    ['👻',V('gormangeist')],['🦑',V('keyraken')],['🦅',V('hunt')],['🕵',V('heist')],['🧠',V('forgemind')],['🐋',V('abyssal')],['👑',A('legendary')],['💀',A('slayer')],['🔥',A('comeback')],['⚡',A('quick')],['💎',A('rich')],['🏆',A('advall')],['🎓',A('tutorial')],['🧩',A('pz1')],['🌾',A('harvest')],['🦖',A('titan')],['🐜',A('swarm')],['🗿',A('colossus')],['🧿',A('prophet')],['🪖',A('legion')],['🕊',A('pacifist')],['☄',A('speedrun')],['💰',A('hoard20')],['🗃',A('vaultchamp')],['🐣',A('easy')],['🎲',A('sealed')],['🧭',A('fresh')],['🌪',A('bigturn')],['📆',A('daily1')]];
   const TITLES=[['Archon',null],['Novice Archon',null],['Seeker of the Crucible',null],['Contender',A('normal')],['Hero of the Crucible',A('heroic')],['Legend',A('legendary')],['Adventurer',A('adv')],['Master of Adventures',A('advall')],
     ['Rival',A('online5')],['Slayer',A('slayer')],['Vault Runner',A('vault')],['Æmber Baron',A('rich')],['The Unscathed',A('flawless')],['Comeback Kid',A('comeback')],['Lightning Archon',A('quick')],['Collector',A('saved')],['House Master',A('houses')],['Veteran',A('games50')],['Graduate',A('tutorial')],
-    ['Ghostbane',V('gormangeist')],['Keyraken Tamer',V('keyraken')],['Sky Hunter',V('hunt')],['Master Thief',V('heist')],['Mindbreaker',V('forgemind')],['Abyss Walker',V('abyssal')],['Problem Solver',A('pz1')],['Tactician',A('pzch2')],['Combo Artist',A('pzch3')],['Puzzle Master',A('pzall')],['Daily Devotee',A('daily7')]];
+    ['Ghostbane',V('gormangeist')],['Keyraken Tamer',V('keyraken')],['Sky Hunter',V('hunt')],['Master Thief',V('heist')],['Mindbreaker',V('forgemind')],['Abyss Walker',V('abyssal')],['Problem Solver',A('pz1')],['Tactician',A('pzch2')],['Combo Artist',A('pzch3')],['Puzzle Master',A('pzall')],['Daily Devotee',A('daily7')],['Harvester',A('harvest')],['Titan Tamer',A('titan')],['Hive Mind',A('swarm')],['Colossus',A('colossus')],['Oracle',A('prophet')],['Warlord',A('legion')],['The Merciful',A('pacifist')],['Armorer',A('armory')],['Speedrunner',A('speedrun')],['Marathoner',A('marathon')],['Vault Champion',A('vaultchamp')],['Dragon of the Hoard',A('hoard20')],['Apprentice',A('easy')],['Sealmaster',A('sealed')],['Explorer',A('fresh')],['Whirlwind',A('bigturn')],['Lone Genius',A('pzsmart')],['Early Riser',A('daily1')]];
   const BANNERS=[['blue','Crucible Blue','linear-gradient(120deg,#1d3a8a,#0f1f4d)',null],['ember','Ember','linear-gradient(120deg,#8a2b1d,#3d0f0a)',null],['verdant','Verdant','linear-gradient(120deg,#1d6b3a,#0a2d1a)',null],
     ['gold','Gold','linear-gradient(120deg,#b8862b,#5a3d0c 60%,#d9a94a)',A('heroic')],['shadow','Shadow','linear-gradient(120deg,#4b1d6b,#1a0a2d)',A('adv')],['neon','Neon','linear-gradient(120deg,#0a8ad1,#7a1dd1)',A('online')],
-    ['prism','Prismatic','linear-gradient(120deg,#d13b3b,#d1a13b,#3bd16a,#3b8ad1,#a13bd1)',A('houses')],['royal','Royal','linear-gradient(120deg,#2a0a4d,#6b1d8a 50%,#f2c14e)',A('legendary')],['puzzle','Puzzle Box','linear-gradient(120deg,#2f7a4a,#123a24)',A('pzch1')]];
+    ['prism','Prismatic','linear-gradient(120deg,#d13b3b,#d1a13b,#3bd16a,#3b8ad1,#a13bd1)',A('houses')],['royal','Royal','linear-gradient(120deg,#2a0a4d,#6b1d8a 50%,#f2c14e)',A('legendary')],['puzzle','Puzzle Box','linear-gradient(120deg,#2f7a4a,#123a24)',A('pzch1')],
+    ['prophecy','Prophecy','radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 60%,#e9d5ff,transparent),radial-gradient(1.5px 1.5px at 45% 80%,#fff,transparent),linear-gradient(120deg,#3b1d6b,#160a2d 60%,#5a2b8a)',A('prophet')],
+    ['legion','Legion','repeating-linear-gradient(135deg,#ffffff0d 0 6px,transparent 6px 18px),linear-gradient(120deg,#7a1414,#2a0808 55%,#4a4f5a)',A('legion')],
+    ['armory','Armory','radial-gradient(circle,#ffffff2e 1.2px,transparent 1.6px) 0 0/16px 16px,linear-gradient(120deg,#5a636e,#262b31 55%,#8a939e)',A('armory')],
+    ['hoard','Dragon’s Hoard','radial-gradient(60% 80% at 80% 50%,#ffd77055,transparent 70%),linear-gradient(120deg,#6b1a0c,#2a0a05 55%,#b8862b)',A('hoard20')],
+    ['harvest','Harvest Moon','radial-gradient(40px 40px at 85% 35%,#ffd77a 50%,transparent 60%),linear-gradient(120deg,#7a4a12,#2d1a06 70%)',A('harvest')],
+    ['wax','Wax Seal','radial-gradient(26px 26px at 86% 50%,#c0392b 60%,#7a1d14 66%,transparent 70%),linear-gradient(120deg,#e9dcc0,#cbb88f 60%,#a8956b)',A('sealed')],
+    ['uncharted','Uncharted','repeating-radial-gradient(circle at 80% 40%,#ffffff0a 0 1px,transparent 1px 14px),linear-gradient(120deg,#0f3a4a,#06161d 60%,#1f5a4a)',A('fresh')]];
 
   const sel=()=>Object.assign({mat:'crucible',key:'classic',flair:'sparkle',avatar:'🧙',title:'Archon',banner:'blue'},store.get('kf_cosm',{}));
   const set=(k,v)=>{ const s=sel(); s[k]=v; store.set('kf_cosm',s); apply(); };
@@ -10443,6 +10479,14 @@ const Cos=typeof App==='undefined'?null:(()=>{
   const emoteOk=i=>i<8||ok(EMO_REQ[i]);
 
   // ---- styles for playmats ----
+  { const st=document.createElement('style'); st.textContent=`.kIco{width:1em;height:1em;vertical-align:-.15em;overflow:visible;display:inline-block}
+    .cosKey .key{font-size:26px!important;margin:0 2px}
+    .cosG.fl .cosT{display:flex;flex-direction:column;align-items:center;gap:2px}.flIco{font-size:26px;line-height:1.2}
+    .ks-gem .kIco{animation:kGem 2.8s ease-in-out infinite}@keyframes kGem{0%,100%{filter:brightness(1)}50%{filter:brightness(1.45) saturate(1.2)}}
+    .ks-star .kIco{animation:kStar 9s linear infinite}@keyframes kStar{to{transform:rotate(360deg)}}
+    .ks-core .kCore{animation:kCore 1.6s ease-in-out infinite;transform-origin:12px 12px}@keyframes kCore{50%{opacity:.35;transform:scale(.6)}}
+    .ks-spirit .kIco{animation:kSpirit 2.6s ease-in-out infinite;opacity:.9}@keyframes kSpirit{0%,100%{transform:translateY(0)}50%{transform:translateY(-12%)}}
+    @media (prefers-reduced-motion:reduce){.kIco,.kCore{animation:none!important}}`; document.head.appendChild(st); }
   { const st=document.createElement('style'); st.textContent=`.matPrev{position:relative;height:190px;border-radius:14px;overflow:hidden;margin:0 0 12px;background:#0b0e22;border:1px solid #ffffff22;display:flex;flex-direction:column;justify-content:space-between;padding:14px 18px}
     .matPrev .mpBg{position:absolute;inset:0;width:auto!important;height:auto!important;border-radius:0!important;transition:opacity .2s}
     .matPrev>*:not(.mpBg){position:relative}
@@ -10484,6 +10528,13 @@ const Cos=typeof App==='undefined'?null:(()=>{
       ghosts:()=>{ if(Math.random()<.12) add({x:R(0,W),y:H+30,vy:R(-90,-50),s:R(22,36),life:5,k:'emo',t:'👻',wob:R(0,6)}); },
       bubbles:()=>{ for(let i=0;i<2;i++) add({x:R(0,W),y:H+10,vy:R(-160,-70),s:R(3,12),life:5,c:'#7fe4ff',k:'ring',wob:R(0,6)}); },
       crown:()=>{ if(!P.some(p=>p.k==='crown')) add({x:W/2,y:-60,vy:200,s:Math.min(W,H)*.28,life:6,k:'crown',stop:H*.32}); for(let i=0;i<2;i++) add({x:R(0,W),y:-10,vy:R(160,280),g:60,s:R(4,7),r:R(0,6),vr:R(-3,3),life:4,c:'#f2c14e',k:'gem'}); },
+      feathers:()=>{ if(Math.random()<.3) add({x:R(0,W),y:-20,vy:R(50,100),g:6,s:R(18,28),r:R(-1,1),vr:R(-1.5,1.5),life:6,k:'emo',t:'🪶',wob:R(0,6)}); },
+      coins:()=>{ for(let i=0;i<2;i++) if(Math.random()<.6) add({x:R(0,W),y:-20,vy:R(200,340),g:160,s:R(16,26),r:R(-1,1),vr:R(-6,6),life:4,k:'emo',t:'🪙'}); },
+      ink:()=>{ if(Math.random()<.06){ const cx=R(W*.1,W*.9), cy=R(H*.15,H*.7); for(let i=0;i<28;i++){ const a=R(0,Math.PI*2), v=R(30,170); add({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:40,s:R(4,11),life:R(1.2,2.2),c:['#2a1446','#4b2a7a','#1b0f2e','#6f3fb0'][i%4],k:'dot'}); } } },
+      circuit:()=>{ for(let i=0;i<2;i++){ const hz=Math.random()<.5, v=R(220,420)*(Math.random()<.5?-1:1); add({x:hz?(v>0?-5:W+5):R(0,W),y:hz?R(0,H):(v>0?-5:H+5),vx:hz?v:0,vy:hz?0:v,s:R(2.5,4),life:R(1.5,3),c:'#36ffb0',k:'dot'}); } },
+      petals:()=>{ if(Math.random()<.45) add({x:R(0,W),y:-20,vy:R(40,90),g:5,s:R(14,22),r:R(0,6),vr:R(-2,2),life:7,k:'emo',t:Math.random()<.7?'🌸':'🕊',wob:R(0,6)}); },
+      swarm:()=>{ for(let i=0;i<2;i++){ const left=Math.random()<.5; add({x:left?-20:W+20,y:R(H*.1,H*.9),vx:(left?1:-1)*R(120,260),vy:R(-30,30),s:R(14,20),r:left?Math.PI/2:-Math.PI/2,life:5,k:'emo',t:Math.random()<.5?'🐜':'🪲',wob:R(0,6)}); } },
+      meteor:()=>{ if(Math.random()<.18){ const x=R(W*.2,W*1.1); add({x,y:-20,vx:-R(260,420),vy:R(260,420),s:R(3,5),life:2.2,c:'#ffd27a',k:'dot',tail:1}); } },
       burst:()=>{},
     };
     if(kind==='burst'){ const c=color||'#f2c14e'; for(let i=0;i<60;i++){ const a=R(0,Math.PI*2), v=R(120,420); add({x:W*x,y:H*y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:120,s:R(2,4),life:R(.5,1),c,k:'dot'}); } }
@@ -10496,7 +10547,7 @@ const Cos=typeof App==='undefined'?null:(()=>{
           const al=Math.max(0,Math.min(1,(p.life-p.age)/.5)); ctx.globalAlpha=al; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r);
           if(p.k==='rect'){ ctx.fillStyle=p.c; ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); }
           else if(p.k==='gem'){ ctx.fillStyle=p.c; ctx.beginPath(); for(let j=0;j<6;j++){ const a=j/6*Math.PI*2; ctx.lineTo(Math.cos(a)*p.s,Math.sin(a)*p.s); } ctx.fill(); ctx.fillStyle='#fff6'; ctx.fillRect(-p.s/3,-p.s/3,p.s/3,p.s/3); }
-          else if(p.k==='dot'){ ctx.fillStyle=p.c; ctx.shadowColor=p.c; ctx.shadowBlur=8; ctx.beginPath(); ctx.arc(0,0,p.s,0,7); ctx.fill(); }
+          else if(p.k==='dot'){ if(p.tail){ const gr=ctx.createLinearGradient(0,0,-p.vx*.22,-p.vy*.22); gr.addColorStop(0,p.c); gr.addColorStop(1,'transparent'); ctx.strokeStyle=gr; ctx.lineWidth=p.s*1.4; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-p.vx*.22,-p.vy*.22); ctx.stroke(); } ctx.fillStyle=p.c; ctx.shadowColor=p.c; ctx.shadowBlur=8; ctx.beginPath(); ctx.arc(0,0,p.s,0,7); ctx.fill(); }
           else if(p.k==='star'){ const tw=Math.sin(p.age/p.life*Math.PI); ctx.fillStyle=p.c; ctx.globalAlpha=tw; ctx.beginPath(); for(let j=0;j<8;j++){ const rr=j%2?p.s*.35:p.s*1.6; const a=j/8*Math.PI*2; ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr); } ctx.fill(); }
           else if(p.k==='ring'){ ctx.strokeStyle=p.c; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(0,0,p.s,0,7); ctx.stroke(); }
           else if(p.k==='emo'){ ctx.font=`${p.s}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(p.t,0,0); }
@@ -10508,11 +10559,11 @@ const Cos=typeof App==='undefined'?null:(()=>{
 
   // ---- key rendering + forge animation ----
   function keyGlyph(s,on){ return on?s.g:'○'; }
-  function styleKeys(bar,s){ if(!bar||s.id==='classic') return; bar.querySelectorAll('.key.on').forEach(k=>{ if(/×/.test(k.textContent)) k.textContent=s.g+k.textContent.replace(/^[^×]*/,''); else k.textContent=s.g; k.classList.add('ks'); if(s.txt) k.classList.add('kst'); }); }
+  function styleKeys(bar,s){ if(!bar||s.id==='classic') return; bar.querySelectorAll('.key.on').forEach(k=>{ const rest=/×/.test(k.textContent)?k.textContent.replace(/^[^×]*/,''):''; if(KICON[s.id]) k.innerHTML=kg(s)+esc(rest); else k.textContent=s.g+rest; k.classList.add('ks','ks-'+s.id); if(s.txt) k.classList.add('kst'); }); }
   function oppKey(){ try{ if(App.cur&&App.cur.online&&Online.them&&Online.them.prof) return keyStyle(clean(Online.them.prof).key); }catch(e){} return KEYS[0]; }
   async function forgeFx(ev,ui){ const mine=ev.p.id===ui.me; const s=mine?keyStyle():oppKey(); if(s.anim==='pop') return false;
     ui.render(); const col={yellow:'#f2c14e',red:'#ff5a5a',blue:'#5aa8ff'}[ev.color]||'#f2c14e';
-    const k=document.createElement('div'); k.className='forge'; k.innerHTML=`<span class="kc-${ev.color||'yellow'} on ${s.txt?'kst':''}" style="${s.txt?`color:${col};`:''}">${s.g}</span><small>${mine?`You forge your ${ev.color||''} key!`:esc(ev.p.name)+` forges their ${ev.color||''} key!`}</small>`; $('#fx').appendChild(k);
+    const k=document.createElement('div'); k.className='forge'; k.innerHTML=`<span class="kc-${ev.color||'yellow'} on ks-${s.id} ${s.txt?'kst':''}" style="${s.txt?`color:${col};`:''}">${kg(s)}</span><small>${mine?`You forge your ${ev.color||''} key!`:esc(ev.p.name)+` forges their ${ev.color||''} key!`}</small>`; $('#fx').appendChild(k);
     const KF={spin:[{opacity:0,transform:'translate(-50%,-50%) scale(.2) rotate(-540deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.2) rotate(0deg)',offset:.45},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.8},{opacity:0,transform:'translate(-50%,-50%) scale(.7)'}],
       burst:[{opacity:0,transform:'translate(-50%,-50%) scale(2.4)'},{opacity:1,transform:'translate(-50%,-50%) scale(.9)',offset:.3},{opacity:1,transform:'translate(-50%,-50%) scale(1.05)',offset:.75},{opacity:0,transform:'translate(-50%,-50%) scale(1.4)'}],
       drop:[{opacity:0,transform:'translate(-50%,-260%) scale(1)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.15,.85)',offset:.35},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.75},{opacity:0,transform:'translate(-50%,-50%) scale(1)'}],
@@ -10544,9 +10595,9 @@ const Cos=typeof App==='undefined'?null:(()=>{
         <h3>Banner <small class="muted">${n(BANNERS,b=>b[3])}</small></h3><div class="cosG bn">${BANNERS.map(([id,nm,bg,r])=>tile(s.banner===id,!ok(r),`<span class="cosBn" style="background:${bg}"></span><span>${esc(nm)}</span>`,`data-k="banner" data-v="${id}"`,r)).join('')}</div>
         <p class="small muted">Your profile is shown to your opponent in online battles.</p>`,
       mat:()=>`<div class="matPrev"><div class="matSw mpBg" data-mat="${mat().id}"></div><div class="mpRow">${'<i></i>'.repeat(4)}</div><div class="mpMid"><span class="mpKeys"><b class="key kc-yellow on">⚿</b><b class="key kc-red">⚿</b><b class="key kc-blue">⚿</b></span><span class="mpAe">3Æ</span></div><div class="mpRow me">${'<i></i>'.repeat(5)}</div><div class="mpName">${esc(mat().name)}</div></div><div class="cosG mt">${MATS.map(m=>tile(mat().id===m.id&&s.mat===m.id||(!ok(get(MATS,s.mat).req)&&m.id==='crucible'),!ok(m.req),`<span class="matSw" data-mat="${m.id}"></span><span>${esc(m.name)}</span>`,`data-k="mat" data-v="${m.id}"`,m.req)).join('')}</div>`,
-      key:()=>`<div class="cosG ky">${KEYS.map(k=>tile(keyStyle().id===k.id,!ok(k.req),`<span class="cosKey ${k.txt?'kst':''}">${['yellow','red','blue'].map(c=>`<i class="key kc-${c} on ${k.txt?'kst':''}">${k.g}</i>`).join('')}</span><span>${esc(k.name)}</span>`,`data-k="key" data-v="${k.id}"`,k.req)).join('')}</div><p class="small muted">Tap an unlocked style twice to preview its forge animation.</p>`,
+      key:()=>`<div class="cosG ky">${KEYS.map(k=>tile(keyStyle().id===k.id,!ok(k.req),`<span class="cosKey ${k.txt?'kst':''}">${['yellow','red','blue'].map(c=>`<i class="key kc-${c} on ks-${k.id} ${k.txt?'kst':''}">${kg(k)}</i>`).join('')}</span><span>${esc(k.name)}</span>`,`data-k="key" data-v="${k.id}"`,k.req)).join('')}</div><p class="small muted">Tap an unlocked style twice to preview its forge animation.</p>`,
       emote:()=>`<p class="small muted">Emotes are sent during online battles (💬 button).</p><div class="cosG em">${Online.EMOTES.map((t,i)=>tile(false,!emoteOk(i),`<span>${esc(t)}</span>`,`data-em="${i}"`,EMO_REQ[i])).join('')}</div>`,
-      flair:()=>`<div class="cosG fl">${FLAIR.map(f=>tile(flair().id===f.id,!ok(f.req),`<span>${esc(f.name)}</span>`,`data-k="flair" data-v="${f.id}"`,f.req)).join('')}</div><p class="small muted">Plays when you win. Tap an unlocked flair twice to preview it.</p>`};
+      flair:()=>`<div class="cosG fl">${FLAIR.map(f=>tile(flair().id===f.id,!ok(f.req),`<span class="flIco">${FLICO[f.id]||'✨'}</span><span>${esc(f.name)}</span>`,`data-k="flair" data-v="${f.id}"`,f.req)).join('')}</div><p class="small muted">Plays when you win. Tap an unlocked flair twice to preview it.</p>`};
     el.innerHTML=`<button class="ghost sm back" id="cosBack">← Back</button><h2 style="margin:8px 0 4px">🎨 Customize</h2>
       <div class="cosTabs">${[['profile','🙂 Profile'],['mat','🎨 Playmat'],['key','🔑 Keys'],['emote','💬 Emotes'],['flair','🎉 Victory']].map(([k,l])=>`<button class="ghost sm ${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('')}</div>
       <div class="cosBody">${T[tab]()}</div>`;
