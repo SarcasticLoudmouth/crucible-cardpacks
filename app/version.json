@@ -1,11 +1,11 @@
 {
- "version": 108,
- "build": "v108",
- "date": "2026-12-22",
- "notes": "New trophies and unique unlocks; distinct key styles and playmats",
+ "version": 109,
+ "build": "v109",
+ "date": "2026-12-26",
+ "notes": "Readability and polish: keyword chips, new icons, key progress, home, trophies, end screen",
  "file": "index.html",
- "size": 10622429,
- "sha256": "46d274d6ead10abb2b965a0d6fe5b83cc3151da224bc91b93432bd2c9a07ee37",
+ "size": 10667623,
+ "sha256": "080078a1c7d5e17d8f244656170e035a0060ecabb32394af2b66aa58f3c31160",
  "minShell": 0,
  "android": {
   "shell": 5,
