@@ -8342,7 +8342,7 @@ const GameUI={
     const keys=(p)=>{ const C=p.keyColors||[]; return (g.keysToWin===1?['yellow']:['yellow','red','blue']).map(k=>{ const on=g.keysToWin===1?p.keys>=1:C.includes(k); return `<span class="key kc-${k} ${on?'on':''}" data-l="${k[0].toUpperCase()}" title="${k[0].toUpperCase()+k.slice(1)} key ${on?'forged':'not forged yet'}">${Ico.svg('key')}</span>`; }).join('')+(p.keys>C.length?`<span class="key on" title="${p.keys-C.length} more forged">${Ico.svg('key')}<b>×${p.keys-C.length}</b></span>`:''); };
     // Æmber coin with a ring showing progress towards the next key
     const poolHTML=(p,extra)=>{ const cost=g.keyCost(p); const ok=cost<99; const pct=ok?Math.max(0,Math.min(1,p.aember/cost)):0; const ready=ok&&p.aember>=cost;
-      return `<div class="pool ${ready?'ready':''} ${p.id===this.me?'me':'them'}" id="pool${p.id}" style="--fp:${pct}" title="${p.aember} Æmber${ok?` — a key costs ${cost}${ready?(p.id===this.me?' (you can forge at the start of your next turn)':' (they can forge at the start of their next turn)'):''}`:''}"><span class="aeI">Æ</span><b>${p.aember}</b>${extra||''}</div>`; };
+      return `<div class="pool ${ready?'ready':''} ${p.id===this.me?'me':'them'}" id="pool${p.id}" style="--fp:${pct}" title="${p.aember} Æmber${ok?` — a key costs ${cost}${ready?(p.id===this.me?' (you can forge at the start of your next turn)':' (they can forge at the start of their next turn)'):''}`:''}"><span class="aeI">Æ</span><b>${p.aember}</b>${extra||''}${ready&&!g.over?`<span class="chk" title="${p.id===this.me?'You can forge a key at the start of your next turn':'They can forge a key at the start of their next turn'}">Check</span>`:''}</div>`; };
     const pile=(pid,z,ic,n,tip)=>`<button class="pile" data-pile="${pid}:${z}" title="${tip}">${Ico.svg(ic)}<b>${n}</b></button>`;
     const tr=g.adv&&g.adv.track?g.adv.track(g):null;
     $('#oppBar').innerHTML=`<div class="pn">${g.adv?`<span class="bossName">${esc(op.name)}</span>`:esc(op.name)+` <span class="lvl lvl-${op.aiLevel}">${({easy:'Easy',normal:'Normal',heroic:'Heroic',legendary:'Legendary'})[op.aiLevel]||''}</span>`}</div>
@@ -8680,7 +8680,7 @@ const relicPool=(rare)=>Object.keys(RELICS).filter(k=>!has(k)&&(rare||!RELICS[k]
 
 // ---------- screen ----------
 function screen(){ let el=document.getElementById('rogue'); if(!el){ el=document.createElement('div'); el.id='rogue'; el.className='screen'; document.getElementById('home').after(el); } App.show('rogue'); return el; }
-function header(){ return `<div class="rhead"><button class="ghost sm" id="rgHome">← Menu</button><div class="rstats"><span title="Lives">${'❤'.repeat(S.lives)}${'🖤'.repeat(Math.max(0,S.maxLives-S.lives))}</span><span title="Shards">💠 ${S.shards}</span><span>Act ${S.act}/${ACTS}</span>${S.seedCode?`<span class="small muted" title="Share this seed to let a friend play the same run">🌱 ${esc(S.seedCode)}</span>`:''}</div><button class="ghost sm" id="rgDeck">🗂 Deck (${S.deck.cards.length})</button></div>
+function header(){ return `<div class="rhead"><button class="ghost sm" id="rgHome">← Menu</button><div class="rstats"><span title="Lives" style="white-space:nowrap">${'❤'.repeat(S.lives)}${'🖤'.repeat(Math.max(0,S.maxLives-S.lives))}</span><span title="Shards">💠 ${S.shards}</span><span>Act ${S.act}/${ACTS}</span>${S.seedCode?`<span class="small muted" title="Share this seed to let a friend play the same run">🌱 ${esc(S.seedCode)}</span>`:''}</div><button class="ghost sm" id="rgDeck">🗂 Deck (${S.deck.cards.length})</button></div>
   <div class="rinv">${S.relics.map(r=>`<span class="rchip" title="${esc(RELICS[r].n+': '+RELICS[r].t)}">${RELICS[r].i}</span>`).join('')}<span class="rsep"></span>${S.cons.map(c=>`<span class="rchip cons" title="${esc(CONS[c].n+': '+CONS[c].t)}">${CONS[c].i}</span>`).join('')}${'<span class="rchip empty">·</span>'.repeat(Math.max(0,maxCons()-S.cons.length))}<button class="ghost sm" id="rgInv">ℹ</button></div>`; }
 function bindHeader(){ $('#rgHome').onclick=()=>App.home(); $('#rgDeck').onclick=()=>App.viewDeckObj(S.deck);
   $('#rgInv').onclick=()=>App.modal(`<h3>Relics</h3>${S.relics.length?S.relics.map(r=>`<p>${RELICS[r].i} <b>${esc(RELICS[r].n)}</b> — ${esc(RELICS[r].t)}</p>`).join(''):'<p class="muted">None yet.</p>'}<h3>Consumables</h3>${S.cons.length?S.cons.map(c=>`<p>${CONS[c].i} <b>${esc(CONS[c].n)}</b> — ${esc(CONS[c].t)}</p>`).join(''):'<p class="muted">None. Use them during your turn in a battle.</p>'}`,[{label:'Close',value:0}]); }
@@ -8696,7 +8696,7 @@ function mapView(){
     <div class="rmap"><svg viewBox="0 0 ${W} ${H}" width="100%">${lines}${dots}</svg></div>`;
   bindHeader();
   el.querySelectorAll('[data-node]').forEach(g=>g.onclick=()=>{ const [f,i]=g.dataset.node.split(',').map(Number); enter(f,i); });
-  const sc=el.querySelector('.rmap'); if(sc){ const y=Y(Math.max(0,S.pos.f)); sc.scrollTop=Math.max(0,y-sc.clientHeight+120); }
+  const sc=el.querySelector('.rmap'); if(sc){ const y=Y(Math.max(0,S.pos.f)); const sv=sc.querySelector('svg'); const k=sv&&sv.getBoundingClientRect().height?sv.getBoundingClientRect().height/H:1; sc.scrollTop=Math.max(0,y*k-sc.clientHeight*0.62); }
 }
 function advance(f,i){ S.pos={f,i}; S.path.push([f,i]); S.shop=null; save(); }
 async function enter(f,i){ const n=S.map[f][i];
@@ -9258,7 +9258,7 @@ const Shell={
       <div class="panel"><h3>Tutorial</h3><p class="small muted">Coach tips explain each step the first time you see it.</p>
         <div class="row2"><button class="ghost" id="setTutReset">Show tips again</button><button class="ghost" id="setTutPlay">Play the tutorial game</button></div></div>
       <div class="panel"><h3>App updates</h3>${AppUpdate.native()?`<p class="small muted">Running <b>${esc(AppUpdate.info().build||BUILD_ID)}</b> (${AppUpdate.info().from==='downloaded'?'downloaded update':'built into the app'}). The app checks for updates every time it starts and downloads them in the background.</p>
-        <button id="auCheck" style="width:100%">⟳ Check for updates now</button><p class="small muted" id="auMsg" style="margin-top:6px"></p>`:`<p class="small muted">Build ${esc(BUILD_ID)}. This version updates itself whenever the page is updated.</p>`}</div>
+        <button id="auCheck" style="width:100%">⟳ Check for updates now</button><p class="small muted" id="auMsg" style="margin-top:6px"></p>`:`<p class="small muted">Build ${esc(BUILD_ID)}. This version updates itself whenever the page is updated.</p>`}<button id="wnAll" class="ghost" style="width:100%;margin-top:8px">✨ What's new — recent updates</button></div>
       <div class="panel"><h3>Card support</h3>
         <p class="small" style="margin-top:12px"><b>${Object.keys(MissingCards.all()).length}</b> card(s) in your decks still need support. Send the report to Claude to get them fixed in the next update — the app installs updates by itself.</p>
         <div class="row2"><button class="ghost" id="cpRep">Copy report</button><button class="ghost" id="cpRepSave">Save report file</button></div>
@@ -9276,6 +9276,7 @@ const Shell={
     box.querySelectorAll('[data-sl="sound"]').forEach(i=>i.onchange=()=>Sound.play('aember'));
     $('#setTutReset').onclick=()=>{ store.set('kf_tut_seen',{}); store.set('kf_tut_done',false); App.toast('Tips will show again in your next game.'); };
     $('#setTutPlay').onclick=()=>{ if(App.g){ App.toast('Finish or leave the current game first.'); return; } Tutor.startTutorial(); };
+    const wna=$('#wnAll'); if(wna) wna.onclick=()=>WhatsNew.all();
     const auc=$('#auCheck'); if(auc) auc.onclick=()=>{ $('#auMsg').textContent='Checking…'; AppUpdate.check(); };
     $('#cpRep').onclick=async()=>{ const ok=await Native.copy(MissingCards.report()); App.toast(ok?'Report copied — paste it to Claude.':'Copy failed — use Save report file.',!ok); };
     $('#cpRepSave').onclick=()=>Native.saveFile('crucible-missing-cards.txt',new Blob([MissingCards.report()],{type:'text/plain'}),'text/plain');
@@ -9316,7 +9317,7 @@ const Shell={
     }catch(e){ App.toast('Restore failed: '+e.message,true); }
   }
 };
-const BUILD_ID='v109';
+const BUILD_ID='v110';
 // callbacks from the native Android wrapper
 window.__nativeHttp=(id,ok,text)=>{ const c=Native._cb[id]; if(!c) return; delete Native._cb[id]; ok?c.res(text):c.rej(new Error(text||'network error')); };
 window.__nativeBack=()=>{ try{ Shell.onBack(); }catch(e){ if(window.AndroidBridge) window.AndroidBridge.exit(); } };
@@ -9424,6 +9425,7 @@ setTimeout(()=>{ try{ window.AndroidBridge&&window.AndroidBridge.bootOk&&window.
 
 // ---------- What's new (shown once after each update) ----------
 const CHANGELOG=[
+{v:'v110',d:'2026-12-26',notes:["The “What’s new” popup works again — it had silently stopped showing after updates. Release notes are now tidier, with dates, and you can read recent updates any time under Settings → About.","Æmber ring shows a “Check” tag when a player can forge next turn.","Vault Run map opens scrolled to your next choices instead of the start.","Customize: tabs scroll sideways on phones, and the name field is styled properly.","Phone header fixes: lives and the Quit button no longer wrap; the Suggested house badge fits on small screens."]},
 {v:'v109',d:'2026-12-26',notes:["Battlefield readability: every creature now shows its keywords as coloured icon chips on the left (Taunt, Elusive, Skirmish, Poison, Hazardous, Assault, Splash, Invulnerable) and its status on the right (Ward, Stun, Enrage, counters, upgrades, timers, captured Æmber). Hover or hold a chip to see what it means.", "New icon set drawn for the game, so power, armor, keys and piles look the same on every device — no more missing emoji on the Steam Deck.", "Æmber now shows a ring filling up towards your next key, and glows when you can forge. The opponent’s ring turns red when they can forge next turn. Keys are drawn as proper keys in their colours.", "Home: one tidy menu strip, a single-line title on phones, and a welcome card for new players.", "Trophies screen rebuilt: progress ring, themed sections, progress bars and the rewards each trophy unlocks.", "End of game: stats, trophies and unlocks as tidy chips, with an Open Customize button; Play again stays in reach on phones.", "House choice marks a Suggested house (what the strongest AI would pick). Can be turned off in Settings → Gameplay.", "Words match your device: Click with a mouse, Tap on touch screens. End turn gently pulses when you have nothing left to do.", "Fixed: long dialogs squashed their buttons; Pacifist could be earned in a 3-turn game (now needs 5+ turns and 3+ enemy creatures); the prompt said it was your turn when the opponent went first."]},
 {v:'v108',d:'2026-12-22',notes:["12 new trophies: Bountiful Harvest, Titan, Swarm, Colossus, Prophet, Legion, Pacifist, Fully Armed, Speedrunner, Marathon, Vault Champion and Dragon’s Hoard — each with its own themed unlocks.", "Every trophy now unlocks something, and every unlock is unique (152 in all): new playmats (Harvest Fields, Colossus Ruins, Endless Night, Treasure Hoard), key styles (Oracle Eye, Comet, Vault Seal), victory effects (Feather Storm, Stolen Gold, Ink Cloud, Circuit Sparks, Peace Petals, The Swarm, Meteor Shower), banners, avatars and titles.", "Key styles redrawn so each looks different: faceted Æmber Gem, ringed Archon Star, circuit Hex Core, floating Spirit Key ghost, plus new Crown and Storm Sigil icons. Bigger previews in Customize.", "Playmats that looked alike were redone (Starfield, Keyraken’s Lair, Skyward Hunt, Puzzle Grid, Mastermind). Victory effects now show an icon."]},
 {v:'v107',d:'2026-12-21',notes:["Drag to attack looks and reads better: a glowing curved arrow that snaps onto the target with a spinning reticle, coloured by the result (green kill, orange trade, red you lose it). Other creatures dim so the ones you can attack stand out.", "The outcome card shows both creatures side by side with health bars (e.g. 6 → 1) and a clear verdict, placed beside the arrow instead of on it. Reap/Use drop zones sit at the side of the board."]},
@@ -9511,8 +9513,11 @@ const CHANGELOG=[
 ];
 const WhatsNew={
   ver(){ return parseInt(String(BUILD_ID).replace(/\D/g,''))||0; },
-  show(since){ const L=CHANGELOG.filter(e=>e.v>since&&e.v<=this.ver()); if(!L.length) return;
-    App.modal(`<h3>✨ What's new</h3>${L.map(e=>`<p style="margin:10px 0 4px"><b>v${e.v}</b></p><ul style="margin:0;padding-left:20px">${e.items.map(t=>`<li class="small" style="margin:3px 0">${esc(t)}</li>`).join('')}</ul>`).join('')}`,[{label:'Nice!',value:0}]); },
+  show(since){ const n=x=>parseInt(String(x).replace(/\D/g,''))||0; let L=CHANGELOG.filter(e=>n(e.v)>n(since)&&n(e.v)<=this.ver()); if(!L.length) return; const more=L.length>3?L.length-3:0; L=L.slice(0,3);
+    const dt=d=>{ try{ return new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}); }catch(e){ return d||''; } };
+    App.modal(`<h3>✨ What's new</h3><div class="wnList">${L.map(e=>`<div class="wnV"><div class="wnH"><b>v${n(e.v)}</b><span>${esc(dt(e.d))}</span></div><ul>${(e.notes||e.items||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}${more?`<p class="small" style="opacity:.7;text-align:left">…plus ${more} earlier update${more>1?'s':''}. See them all in Settings → About → What's new.</p>`:''}</div>`,[{label:'Nice!',value:0}]); },
+  all(){ const L=CHANGELOG.slice(0,12); const dt=d=>{ try{ return new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}); }catch(e){ return d||''; } }; const n=x=>parseInt(String(x).replace(/\D/g,''))||0;
+    App.modal(`<h3>✨ Recent updates</h3><div class="wnList">${L.map(e=>`<div class="wnV"><div class="wnH"><b>v${n(e.v)}</b><span>${esc(dt(e.d))}</span></div><ul>${(e.notes||e.items||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>`,[{label:'Close',value:0}]); },
   check(){ const seen=store.get('kf_seen_ver',0), v=this.ver(); if(!seen){ store.set('kf_seen_ver',v); return; } if(seen<v){ store.set('kf_seen_ver',v); setTimeout(()=>{ if(!App.g) this.show(seen); },900); } },
 };
 document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>WhatsNew.check(),1200));
@@ -10600,7 +10605,7 @@ const Cos=typeof App==='undefined'?null:(()=>{
     const name=(store.get('kf_online_name','')||'').trim()||'Archon';
     const T={
       profile:()=>`${card(profile(),name,'big')}
-        <label class="small muted">Archon name</label><input id="cosName" value="${esc(name)}" maxlength="24" style="width:100%;margin:4px 0 12px">
+        <label class="small muted">Archon name</label><input type="text" id="cosName" value="${esc(name)}" maxlength="24" style="width:100%;margin:4px 0 12px">
         <h3>Avatar <small class="muted">${n(AVATARS,a=>a[1])}</small></h3><div class="cosG av">${AVATARS.map(([a,r])=>tile(s.avatar===a,!ok(r),`<span class="cosAv">${a}</span>`,`data-k="avatar" data-v="${a}"`,r)).join('')}</div>
         <h3>Title <small class="muted">${n(TITLES,t=>t[1])}</small></h3><div class="cosG ti">${TITLES.map(([t,r])=>tile(s.title===t,!ok(r),`<span>${esc(t)}</span>`,`data-k="title" data-v="${esc(t)}"`,r)).join('')}</div>
         <h3>Banner <small class="muted">${n(BANNERS,b=>b[3])}</small></h3><div class="cosG bn">${BANNERS.map(([id,nm,bg,r])=>tile(s.banner===id,!ok(r),`<span class="cosBn" style="background:${bg}"></span><span>${esc(nm)}</span>`,`data-k="banner" data-v="${id}"`,r)).join('')}</div>
@@ -13886,6 +13891,9 @@ const Ico=(()=>{
   .pool.ready .aeI{box-shadow:0 0 14px #ffd257,0 0 2px #fff}
   .pool.them.ready::before{background:conic-gradient(#ff6b6b 360deg,#0000 0)}
   .pool.them.ready .aeI{box-shadow:0 0 14px #ff6b6b}
+  .chk{font:800 10px/1 Inter,system-ui,sans-serif;letter-spacing:.8px;text-transform:uppercase;padding:4px 7px;border-radius:999px;color:#2a1a00;background:linear-gradient(#ffe08a,#f2b01e);box-shadow:0 0 10px #f2c14e88;animation:chkIn .35s cubic-bezier(.2,1.6,.4,1)}
+  .pool.them .chk{color:#fff;background:linear-gradient(#ff8a8a,#d93a3a);box-shadow:0 0 10px #ff5d5d88}
+  @keyframes chkIn{from{transform:scale(.4);opacity:0}}
   @keyframes poolGlow{to{filter:drop-shadow(0 0 6px currentColor) brightness(1.3)}}
   /* --- keys: forged keys glow in their colour; empty slots show a faint outline --- */
   .keys{gap:2px!important;align-items:center}
@@ -13909,6 +13917,10 @@ const Ico=(()=>{
   .pst .ico,.pile .ico{width:14px;height:14px;color:#aab0d6}
   .pst.hnt .ico{color:#c9b6ff}.pst.ch .ico{color:#ff9a9a}
   #btnQuit{white-space:nowrap;flex-shrink:0}
+  .rhead #rgHome,.rhead #rgDeck{white-space:nowrap}
+  /* tab rows scroll sideways on phones instead of wrapping (same as Settings) */
+  @media (max-width:520px){ .cosTabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:6px} .cosTabs::-webkit-scrollbar{display:none} .cosTabs button{flex:0 0 auto;white-space:nowrap} }
+  @media (max-width:520px){ .rhead .rstats{gap:8px;font-size:13px} .rhead .rstats .small{display:none} }
   @media (max-width:520px){
     #myBar{flex-wrap:nowrap!important;gap:6px!important}
     #myBar .pmeta{gap:2px;margin-left:auto;flex-shrink:0}
@@ -13940,6 +13952,10 @@ const Ico=(()=>{
   #modal .mbox:has(.endT) .mbtns{overflow:visible;position:sticky;bottom:-20px;margin:0 -6px -20px;padding:18px 6px 20px;background:linear-gradient(180deg,#14183200,#141832 18px);z-index:2}
   @media (max-width:520px){ .endStats{flex-wrap:nowrap;gap:5px} .endStats span{flex:1 1 0;min-width:0;padding:6px 3px} .endStats small{font-size:9px;letter-spacing:.3px} .endStats b{font-size:15px} }
 `; document.head.appendChild(css); })();
+;(()=>{const st=document.createElement('style');st.textContent=`
+.wnList{text-align:left}.wnV{margin:12px 0 4px}.wnH{display:flex;align-items:baseline;gap:8px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:4px;margin-bottom:6px}
+.wnH b{color:#f2cc6e;font-size:15px}.wnH span{font-size:12px;opacity:.6}
+.wnV ul{margin:0;padding-left:18px}.wnV li{font-size:13.5px;line-height:1.45;margin:5px 0;opacity:.92}`;document.head.appendChild(st);})();
 
 // ===== mod: homeui.js =====
 // ---------- Home: one tidy navigation strip (icon above label) instead of mismatched button rows ----------

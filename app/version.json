@@ -1,11 +1,11 @@
 {
- "version": 109,
- "build": "v109",
+ "version": 110,
+ "build": "v110",
  "date": "2026-12-26",
- "notes": "Readability and polish: keyword chips, new icons, key progress, home, trophies, end screen",
+ "notes": "v110: What's new popup fixed, Check tag, Vault map scroll, phone polish",
  "file": "index.html",
- "size": 10667623,
- "sha256": "080078a1c7d5e17d8f244656170e035a0060ecabb32394af2b66aa58f3c31160",
+ "size": 10671033,
+ "sha256": "7b31a8f09eba036e35d1b92ed194c318fe9951e73f24d19c4b750b970b89e1f6",
  "minShell": 0,
  "android": {
   "shell": 5,
